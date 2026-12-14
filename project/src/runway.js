@@ -1,9 +1,10 @@
 import {sportJet} from './vehicles.js'
 import {alignJet} from './aerobatics.js'
-import {inside,nearby,clamp} from './island.js'
+import {inside,nearby,clamp,data} from './island.js'
 
 // Compressed game geography. All runway distances below are metres.
-export const airport={x:3550,z:-2110,yaw:Math.PI*.75,half:1050,width:54}
+const [ax,az]=data.airport||[3550,-2110]
+export const airport={x:ax,z:az,yaw:Math.PI*.75,half:1050,width:54}
 const s=Math.sin(airport.yaw),c=Math.cos(airport.yaw)
 const sport={height:1.96,rotate:56,final:67,accel:16,max:96,brake:10.6}
 const delta={height:5.2,rotate:91,final:98,accel:5.6,max:116,brake:6.6}

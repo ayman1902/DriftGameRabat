@@ -4,7 +4,7 @@ import {alignJet} from './aerobatics.js'
 import {cityStep,traffic} from './city.js'
 export {traffic}
 import {syncRoadSpeed} from './roadPhysics.js'
-import {places,clamp,mix,at,nearest,nearby,inside,onLand,bounds,pad,clearance} from './island.js'
+import {places,clamp,mix,at,nearest,nearby,inside,onLand,bounds,pad,clearance,data} from './island.js'
 import {neutral,wheels,wings,scoreSlide,contact} from './physics.js'
 import {toast,fadeHelp,hints} from './hud.js'
 export const p={type:0,aircraftPitch:true,car:0,plane:0,speed:0,cruise:false,fuel:1,hit:0,impact:0,off:false,waterfront:false}
@@ -140,7 +140,7 @@ function drive(dt,go,turn,drift){
  if(x<bounds[0]||x>bounds[2]||z<bounds[1]||z>bounds[3]){
    p.yaw=Math.atan2(p.x-(bounds[0]+bounds[2])/2,p.z-(bounds[1]+bounds[3])/2)
    p.speed=4;p.side=p.rate=p.slip=p.drift=0;syncRoadSpeed(p)
-   toast('Returning to Agdal');return
+   toast('Returning to '+(data.district||'Rabat'));return
  }
  p.x=x;p.z=z
  const points=scoreSlide(p,dt,priorHit!==p.hit)

@@ -1,4 +1,4 @@
-import {data,roads,nearest,rand,lotX,lotZ,driveway,inside,nearby,pad} from './island.js'
+import {data,roads,nearest,rand,lotX,lotZ,driveway,inside,nearby,pad,onLand} from './island.js'
 import {paint} from './art.js'
 export function landmarks({get,box,tile,palm,pools,surface,stone,solid,detail,flat,road}){
  // Paved figure eight and its signed access road.
@@ -53,14 +53,8 @@ export function landmarks({get,box,tile,palm,pools,surface,stone,solid,detail,fl
    const d=x>lotX?-10:10
    get(x,lotZ,board).quad([x,2,lotZ+d],[x,2,lotZ-d],[x,9,lotZ-d],[x,9,lotZ+d],0xffffff)
  }
- const signs=new Map([
-  ['Avenue Fal Ould Oumeir',sign('FAL OULD OUMEIR','شارع فال ولد عمير')],
-  ['Avenue de France',sign('AV. DE FRANCE','شارع فرنسا')],
-  ['Avenue Ibn Sina',sign('IBN SINA','شارع ابن سينا')],
-  ['Avenue des Nations Unies',sign('NATIONS UNIES','شارع الأمم المتحدة')],
-  ['Avenue Hassan II',sign('HASSAN II','شارع الحسن الثاني')],
-  ['Avenue Ibn Rochd',sign('IBN ROCHD','شارع ابن رشد')]
- ])
+ // Street-name boards in French and Arabic, from the map data.
+ const signs=new Map((data.signs||[]).map(([name,latin,arabic])=>[name,sign(latin,arabic)]))
  const grate=surface(paint(256,128,(c,w,h)=>{
   c.fillStyle='#676460';c.fillRect(0,0,w,h)
   for(let i=0;i<12;i++){c.fillStyle='#28272b';c.fillRect(8+i*20,8,11,112)}
@@ -127,6 +121,46 @@ export function landmarks({get,box,tile,palm,pools,surface,stone,solid,detail,fl
     mesh.quad(point(cross,i,.101),point(cross,i+.44,.101),point(cross+3.1,i+.44,.101),point(cross+3.1,i,.101),0xeae5d9)
    }
    mesh.quad(point(cross+4,-edge+.31,.1),point(cross+4,0,.1),point(cross+4.34,0,.1),point(cross+4.34,-edge+.31,.1),0xefeadd)
+  }
+ }
+
+ // The Corniche: a seafront promenade on the ocean side of the coast road
+ // with paving, a low sea wall, palms, benches and lamp posts.
+ for(const road of roads){
+  if(!data.corniche||road.name!==data.corniche)continue
+  for(const seg of road.segs){
+   const {x,z,len,yaw}=seg,cos=Math.cos(yaw),sin=Math.sin(yaw)
+   const point=(d,r,y)=>[x-sin*d+cos*r,y,z-cos*d-sin*r]
+   // The sea side is whichever side reaches water first (within 260 m).
+   let side=0
+   for(let reach=20;reach<=260&&!side;reach+=20)for(const s of [-1,1]){
+    const [u,,v]=point(len/2,s*(road.w/2+reach),0)
+    if(!side&&!onLand(u,v))side=s
+   }
+   if(!side||len<3)continue
+   const inner=road.w/2+2.45,outer=inner+6.5
+   const walk=get(x,z,flat),wall=get(x,z,stone)
+   walk.quad(point(0,side*inner,.05),point(len,side*inner,.05),point(len,side*outer,.05),point(0,side*outer,.05),0xd8ccb2)
+   for(let d=0;d<len;d+=4)walk.quad(point(d,side*(inner+3.1),.052),point(Math.min(len,d+2),side*(inner+3.1),.052),point(Math.min(len,d+2),side*(inner+3.4),.052),point(d,side*(inner+3.4),.052),0xb3482f)
+   wall.quad(point(0,side*outer,-.6),point(len,side*outer,-.6),point(len,side*outer,.72),point(0,side*outer,.72),0xe2d6bf,len/4,.4)
+   wall.quad(point(0,side*outer,.72),point(len,side*outer,.72),point(len,side*(outer+.55),.72),point(0,side*(outer+.55),.72),0xf1e8d6)
+   for(let d=6+(seg.d%14);d<len-2;d+=14){
+    const [u,,v]=point(d,side*(inner+1.4),0)
+    if(!clear(u,v))continue
+    palm(u,v,rand(8.5,12))
+   }
+   for(let d=13+(seg.d%28);d<len-2;d+=28){
+    const pos=side*(outer-1.1),[u,,v]=point(d,pos,0)
+    if(!clear(u,v))continue
+    box(u,0,v,.14,6.2,.14,0x2a3a44,detail)
+    for(const k of [-.55,.55]){
+     const [a,,b]=point(d+k,pos,0)
+     box(a,6,b,.34,.16,.34,0x2a3a44,detail);box(a,5.86,b,.24,.12,.24,0xffe2a4,detail)
+    }
+    get(u,v,pools).quad(point(d-7,pos-6,.1),point(d+7,pos-6,.1),point(d+7,pos+6,.1),point(d-7,pos+6,.1),0xffc47c)
+    const [j,,k]=point(d+7,side*(outer-1.4),0)
+    if(clear(j,k)){box(j,0,k,1.8,.45,.55,0x8a6a4a,detail);box(j,.45,k,1.8,.06,.55,0xa07c56,detail)}
+   }
   }
  }
 }

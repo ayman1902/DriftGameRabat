@@ -39,11 +39,11 @@ export function world(scene){
    for(let i=0,j=q.length-2;i<q.length;j=i,i+=2)func(q[j],q[j+1],q[i],q[i+1])
  }
  for(const q of lands){
-  tile(q,0,0xb0a58d)
+  tile(q,0,0xa29d87)
   edge(q,(x,z,u,v)=>get(x,z,stone).quad([x,-5,z],[u,-5,v],[u,0,v],[x,0,z],0xbfa991,Math.hypot(u-x,v-z)/9,1))
  }
  // The surrounding blocks are scenery only. Keep the detailed street
- // network, collision queries and traffic inside the Agdal district.
+ // network, collision queries and traffic inside the playable district.
  const [west,north,east,south]=bounds
  for(const q of data.fringe){
   for(let j=2;j<q.length;j+=2){
@@ -60,7 +60,9 @@ export function world(scene){
    }
   }
  }
- for(const q of data.parks)tile(q,.016,pick([0x748650,0x687e52,0x74845a]))
+ for(const q of data.parks)tile(q,.016,pick([0x6f8a4c,0x63804e,0x7a8c56]))
+ // Atlantic beaches along the Corniche: dry sand above a darker wet band.
+ for(const q of data.beaches||[])tile(q,.02,pick([0xe4cf9f,0xdfc897,0xe8d6aa]))
  for(const road of roads){
   const {w,poly:q,bridge}=road
   const color=0xffffff,mat=asphalt[w>13?2:w>=8?1:0]
@@ -93,10 +95,13 @@ export function world(scene){
    const x=q[0],z=q[1],h=floors*3.35+.7
    obstacle(q,h)
    const mat=windows[floors<3?pick([1,2,3]):pick([0,0,1,3])]
-   const tint=pick([0xffffff,0xfbeedc,0xf7eed9,0xe8e6dd,0xf8efe5,0xfffbf3])
-   const roof=pick([0xc6b9a7,0xe1d9cb,0xd9cabb,0xbba28a,0xd5c8bd])
+   // Rabat palette: mostly white and cream, with ochre, sand and rose walls.
+   const tint=rand()<.62?pick([0xffffff,0xfbeedc,0xf7eed9,0xf8efe5,0xfffbf3]):
+     pick([0xf0d7b0,0xe9c9a1,0xf2dccb,0xe8d2c4,0xdfe3dc,0xf3e2bd])
+   const roof=pick([0xd8d3c8,0xe4e0d6,0xcfc8ba,0xc9bfae,0xdcd5c9])
    const store=floors>2&&rand()<.73
    const start=store?3.65:0
+   const band=pick([0x236457,0x2f526a,0x905239,0xb5862f,0x3c6e8f])
    edge(q,(a,b,c,d)=>{
      const width=Math.hypot(a-c,b-d)
      if(width<.2)return
@@ -118,8 +123,15 @@ export function world(scene){
        rail.quad(pt(.02,.54,y),pt(width-.02,.54,y),pt(width-.02,.54,y+.18),pt(.02,.54,y+.18),0xf7e7d8)
       }
      }
+     // Stone plinth under plain ground floors and a painted band under the parapet.
+     const base=get(a,b)
+     if(!store)base.quad(pt(0,.06,0),pt(width,.06,0),pt(width,.06,.95),pt(0,.06,.95),0xb9a68c)
+     base.quad(pt(0,.05,h-.62),pt(width,.05,h-.62),pt(width,.05,h-.4),pt(0,.05,h-.4),band)
+     // Roof terrace parapet: inner face and cap, so roofs read from the air.
+     base.quad(pt(width,-.28,h),pt(0,-.28,h),pt(0,-.28,h+.57),pt(width,-.28,h+.57),0xd9cfbf)
+     base.quad(pt(0,0,h+.57),pt(width,0,h+.57),pt(width,-.28,h+.57),pt(0,-.28,h+.57),0xfdf6ea)
      // Projecting balconies, tile ledges and shaded porticoes along street edges.
-     if(width>6&&width<55&&(Math.abs(a+c)%5<2||Math.hypot(a+1230,b-2560)<190)&&nearest(mid[0],mid[2],false,true).dist<12){
+     if(width>6&&width<55&&(Math.abs(a+c)%5<2||Math.hypot(a-data.places[0][1],b-data.places[0][2])<190)&&nearest(mid[0],mid[2],false,true).dist<12){
       const bld=get(a,b,detail),bays=Math.min(5,Math.max(1,Math.floor(width/5.3))),span=width/bays
       const trim=floors%3===0?0x236457:floors%3===1?0x2f526a:0x905239
       function stripFace(l,r,out,y,t,col){
@@ -159,9 +171,38 @@ export function world(scene){
      get(x,z).quad([a,h,b],[c,h,d],[c,h+.57,d],[a,h+.57,b],0xf7eddd)
    })
    tile(q,h,roof,solid)
-   if(rand()<.74){
-    const b=nearby(x,z).at(-1),cx=(b.l+b.r)/2,cz=(b.k+b.f)/2
-    if(inside(q,cx,cz))box(cx,h,cz,3.7,rand(.65,2.55),3,0xcbbeaa)
+   // Rooftop clutter seen from the air: stair heads, water tanks, dishes.
+   const b=nearby(x,z).at(-1),cx=(b.l+b.r)/2,cz=(b.k+b.f)/2
+   // Tall blocks get a set-back penthouse storey, which breaks up the skyline.
+   let top=null
+   if(floors>=5&&rand()<.6){
+    let mx=0,mz=0
+    for(let i=0;i<q.length;i+=2){mx+=q[i];mz+=q[i+1]}
+    mx/=q.length/2;mz/=q.length/2
+    const inset=q.map((v,i)=>i%2?mz+(v-mz)*.62:mx+(v-mx)*.62)
+    let fits=true
+    for(let i=0;i<inset.length;i+=2)fits&&=inside(q,inset[i]*.98+mx*.02,inset[i+1]*.98+mz*.02)
+    if(fits)top=inset
+   }
+   if(top){
+    const ph=h+3.25
+    edge(top,(a,b,c,d)=>{
+     const width=Math.hypot(a-c,b-d)
+     if(width<.2)return
+     get(x,z,mat).quad([a,h,b],[c,h,d],[c,ph,d],[a,ph,b],tint,Math.max(.25,Math.round(width/4.1)/4),1/4)
+     get(x,z).quad([a,ph,b],[c,ph,d],[c,ph+.4,d],[a,ph+.4,b],0xf7eddd)
+    })
+    tile(top,ph,roof,solid);obstacle(top,ph+.4)
+   }else if(rand()<.74&&inside(q,cx,cz))box(cx,h,cz,3.7,rand(.65,2.55),3,0xcbbeaa)
+   const span=Math.min(b.r-b.l,b.f-b.k)
+   if(span>8)for(let i=0,n=Math.floor(rand(0,3.2));i<n;i++){
+    const tx=cx+rand(-.3,.3)*(b.r-b.l),tz=cz+rand(-.3,.3)*(b.f-b.k)
+    if(!inside(q,tx,tz)||top&&inside(top,tx,tz))continue
+    if(rand()<.6){
+     box(tx,h,tz,.12,.9,.12,0x6d6d6d);box(tx,h+.9,tz,1.3,1.05,1.3,pick([0xf1f1ec,0x2f6f9e,0xe7e2d2]))
+    }else{
+     box(tx,h,tz,.1,.75,.1,0x777777);box(tx,h+.75,tz,.95,.95,.06,0xe9e9e4)
+    }
    }
  }
 

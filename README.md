@@ -1,14 +1,14 @@
 # Rabat Rush
 
-An offline 3D driving and flight game set in Agdal, Rabat. Pick a route through the city, practise linked drifts on a figure eight, or fly a loop above the same streets.
+An offline 3D driving and flight game set in Yacoub El Mansour, Rabat, along the Atlantic Corniche. Pick a route through the city, practise linked drifts on a figure eight, or fly a loop above the same streets.
 
 **[Download for Windows](https://github.com/ayman1902/DriftGameRabat/releases/latest)** · [Controls](#controls) · [Build and test](#build-and-test) · [Physics](project/src/roadPhysics.js) · [Routing](project/src/streets.js)
 
-![Street navigation in Agdal with route arrows and a minimap](project/docs/screenshots/route.png)
+![Street navigation in Rabat with route arrows and a minimap](project/docs/screenshots/route.png)
 
 | Driver's view | Aerobatic flight |
 | --- | --- |
-| ![Dashboard and street view](project/docs/screenshots/driver.png) | ![Banked jet above Agdal](project/docs/screenshots/acro.png) |
+| ![Dashboard and street view](project/docs/screenshots/driver.png) | ![Banked jet above Rabat](project/docs/screenshots/acro.png) |
 
 ## Play on Windows
 
@@ -31,11 +31,11 @@ The [route tests](project/tests/city.mjs) exercise all 42 ordered trips between 
 
 Auto mode starts at up to 1920 × 1080 and adjusts rendering resolution as load changes. Native holds the initial resolution. Use Eco for a lower fixed resolution.
 
-The [driving model](project/src/roadPhysics.js) is a two-axle tyre model: a Pacejka-shaped grip curve that peaks and then falls away, one friction budget per tyre shared between drive, braking and cornering, smoothed weight transfer, and caster that turns the wheels toward the direction of travel when the rear steps out. A sideslip damper keeps long corners steady, and a separate drift assist holds the slide angle you ask for with the steering. The [handling tests](project/tests/handling.mjs) measure how long chassis rotation takes to reverse after a half-second coasting turn: 158–208 ms for the Veloce GT between 35 and 180 km/h. Steering builds up more slowly at highway speed, so a short tap makes a lane correction rather than a swerve. These timings measure simulated rotation and exclude display and keyboard latency.
+The [driving model](project/src/roadPhysics.js) is a two-axle tyre model: a Pacejka-shaped grip curve that peaks and then falls away, one friction budget per tyre shared between drive, braking and cornering, smoothed weight transfer, and caster that turns the wheels toward the direction of travel when the rear steps out. A sideslip damper keeps long corners steady, and a separate drift assist holds the slide angle you ask for with the steering: about 26° neutral and up to 47° steering into the slide. Like a drift build, the car has an angle kit (up to 58° of countersteer), looser rear tyres while sliding and enough power to hold speed sideways. A full-lock flick on full throttle (clutch kick) also starts a slide. The [handling tests](project/tests/handling.mjs) measure how long chassis rotation takes to reverse after a half-second coasting turn: 158–208 ms for the Veloce GT between 35 and 180 km/h. Steering builds up more slowly at highway speed, so a short tap makes a lane correction rather than a swerve. These timings measure simulated rotation and exclude display and keyboard latency.
 
-## Agdal edition
+## Yacoub El Mansour edition
 
-Start on Avenue Fal Ould Oumeir. This edition focuses the drivable map on Agdal and nearby streets. It has a 4.7 km cruise loop, six named street destinations and a dedicated Drift Park connected by an access road. The streets beyond the driving boundary are scenery for flying.
+Start on the Corniche, Avenue Mustapha Assayeh. This edition focuses the drivable map on the Yacoub El Mansour quarter and its seafront: a 6.6 km cruise loop that runs along the Corniche and back through Avenue Al Kifah and Avenue Assalam, six named destinations and a Drift Park built on a quay over the ocean, reached by a causeway from the Corniche. A palm-lined promenade with a sea wall and lamps runs on the ocean side, above the beaches. Taller residences face the sea and lower R+2/R+3 housing fills the quarter behind. The streets beyond the driving boundary are scenery for flying.
 
 ## Choose a vehicle
 
@@ -96,7 +96,7 @@ Airspeed drops during sustained climbs. Increase power with **W** or ease off th
 | WASD, ZQSD or arrows | Drive, brake, reverse and steer on the ground. |
 | Space | Handbrake on the ground |
 | Jet ↓ / ↑ | Pull up / dive. Space also pulls up. |
-| Jet ← / → | Bank and turn. Combine with ↓ or ↑ to climb or descend. |
+| Jet ← / → | Roll into a bank, up to about 63°. Release and the jet holds the bank and keeps turning, like a fly-by-wire fighter. **X** levels the wings. Combine with ↓ or ↑ to climb or descend. |
 | A / D or Q / E | Continuous sport jet roll |
 | J / L / V | Runway start / landing practice / toggle landing gear |
 | Y | Cycle sunset, night, morning and noon |
@@ -125,13 +125,13 @@ Gear changes interrupt torque briefly. The engine note, tachometer and driven wh
 
 Watch the climb rate when reversing pitch. Changing the nose attitude takes effect before the climb reverses. Banking diverts some lift into the turn. A steep climb costs speed, and you can stall if you run out of lift. Release the climb key and increase power to recover. The game assists near terrain and the map edge.
 
-The sport jet tracks its direction of travel with a quaternion. The simulation resolves gravity along the moving axes and tilts the lift vector as the plane banks. The same calculations drive turns, loops and inverted flight. Free roll directly controls the roll rate. A coordinated descending turn reduces lift while keeping the turn in the requested direction.
+The sport jet tracks its direction of travel with a quaternion. The simulation resolves gravity along the moving axes and tilts the lift vector as the plane banks. The same calculations drive turns, loops and inverted flight. The arrows and free roll both command a roll rate, and the jet holds its bank when you release them. Only Level (X), auto-return and the landing configuration fly the wings level. A coordinated descending turn reduces lift while keeping the turn in the requested direction.
 
 The flight model uses [NASA’s lift equation](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/lift-equation/) and [induced drag relationship](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/induced-drag-coefficient/). The Concorde model draws on [British Airways’ published dimensions](https://www.britishairways.com/en-us/information/about-ba/history-and-heritage/celebrating-concorde) and [the Museum of Flight’s description of the delta wing](https://www.museumofflight.org/Exhibits-and-Events/Aircraft/concorde). All four aircraft are tuned for local subsonic flight and support runway operations. Both flight models are designed for gameplay and omit supersonic travel.
 
 ## The city
 
-The game uses real road alignments and building footprints in and around Agdal in Rabat. The street map, coastline and parks come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via [Geofabrik’s Morocco extract](https://download.geofabrik.de/africa/morocco.html). The December 12, 2026 extract was simplified and projected into local metres. The modified map database in [src/rabat.json](project/src/rabat.json) is provided under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+The game uses real road alignments and building footprints in and around Yacoub El Mansour in Rabat. The street map, coastline and parks come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via [Geofabrik’s Morocco extract](https://download.geofabrik.de/africa/morocco.html). The December 12, 2026 extract was simplified and projected into local metres. The modified map database in [src/rabat.json](project/src/rabat.json) is provided under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 
 Up to 40 nearby vehicles follow lanes, brake and turn at junctions. Up to 43 pedestrians walk along the sidewalks. They are scenery and have no collision response. The game populates nearby streets as you travel, so individual cars and pedestrians can change when you return. Traffic uses simplified junction rules. Occasional overlaps are possible at intersections. The vehicles use keyboard assists. The neighborhood, controls, intersections and vehicle dynamics have been tested locally. Performance can vary with graphics settings and other applications.
 
