@@ -2,7 +2,7 @@ import {craft} from './vehicles.js'
 // Local Web Audio synthesis. No files or network requests during play.
 export function audioSystem(){
  let ac,master,limiter,noise,motor,intake,whine,wind,skid,road,jet,boost,bump,passing,pan,surf,alert
- let meter,samples,chop,depth,peak=0
+ let meter,samples,chop,depth,beat,peak=0
  let level=.26,lastHit=0,muted=false
  const set=(param,v,time=.052)=>param.setTargetAtTime(v,ac.currentTime,time)
  function voice(type,filter,frequency,q=1){
@@ -50,7 +50,7 @@ export function audioSystem(){
   thump.buffer=noise;thump.loop=true;low.type='lowpass';low.frequency.value=260
   chop=ac.createGain();chop.gain.value=0;amount.gain.value=0;lfo.frequency.value=11.5
   lfo.connect(amount).connect(chop.gain);thump.connect(low).connect(chop).connect(limiter)
-  thump.start();lfo.start();depth=amount.gain
+  thump.start();lfo.start();depth=amount.gain;beat=lfo.frequency
   boost=voice('noise','bandpass',850,.89)
   bump=voice('noise','lowpass',164,1.6)
   passing=voice([0,.9,.43,.77,.24,.14,.08],'lowpass',660)
@@ -71,7 +71,8 @@ export function audioSystem(){
   intake.tune(f*(bike?2.015:2.012),amp*.41,300+rpm*.16)
   const alarm=fly&&!p.grounded&&!p.crashed&&!!p.warning,urgent=p.warning==='PULL UP'
   alert.tune(urgent?920:620,alarm&&(t%(urgent?.34:1.1)<.125)?.235:0,2100,.012)
-  set(chop.gain,heli?1.3:0);set(depth,heli?1.1:0)
+  const spool=heli?p.rotor??1:0
+  set(chop.gain,1.3*spool);set(depth,1.1*spool);if(heli)set(beat,4+7.5*spool)
   whine.tune(fly?(heli?620:liner?200:430)+v*265+load*(heli?160:975):1150+210*Math.sin(t*17),fly?.046+.036*load:Math.abs(p.slip)>.19?.024:0)
   jet.tune(0,fly?heli?.2:.65+load*.82+Math.min(.5,p.brakeAir*.41):0,(liner?238:355)+load*882+v*354, .17)
   wind.tune(0,.042+v*v*1.02,310+v*1120)

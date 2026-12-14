@@ -95,7 +95,7 @@ export function hud(p){
  if(fly){
   $('horizon').style.transform='translateY('+climbOffset(p)+'px) rotate('+p.bank+'rad)'
   $('flightState').classList.toggle('critical',!!p.warning&&!p.grounded)
-  $('flightState').textContent=p.warning?p.warning:p.returning?'RETURNING':p.stall?'STALL  •  POWER UP':p.recovery?'RECOVERING':heli?(p.grounded?'ON THE PAD':Math.abs(p.speed)<4?'HOVER':speedOf(p.speed)+' '+$('unit').textContent):(p.loadG.toFixed(1)+' G   '+(p.brakeAir>.4?'AIR BRAKE':Math.round(p.bank*57.3)+'° BANK'))
+  $('flightState').textContent=p.warning?p.warning:p.returning?'RETURNING':p.stall?'STALL  •  POWER UP':p.recovery?'RECOVERING':heli?(p.grounded?(p.rotor<.92?'ROTOR '+Math.round(p.rotor*100)+'%':'ON THE PAD'):Math.abs(p.speed)<4?'HOVER':speedOf(p.speed)+' '+$('unit').textContent):(p.loadG.toFixed(1)+' G   '+(p.brakeAir>.4?'AIR BRAKE':Math.round(p.bank*57.3)+'° BANK'))
   $('flightState').style.color=p.stall||p.recovery?'#ffbd71':''
  }
  $('nitro').textContent=(fly?'BOOST':p.boost?'NITRO ACTIVE':'NITRO')+'  '+Math.ceil(p.fuel*100)+'%'

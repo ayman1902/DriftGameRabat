@@ -25,7 +25,7 @@ export function startRun(p,mode){
   // Helipad start, or a hover above the field to practise the touchdown.
   Object.assign(p,runwayPoint(-airport.half+95),{runwayStart:mode,gearDown:false,grounded:!land,crashed:false,
    speed:0,side:0,climb:0,rate:0,yaw:airport.yaw,bank:0,pitch:0,flightPath:0,alpha:0,y:cfg.height+(land?60:0),
-   lever:0,throttle:0,cruise:false,off:false,warning:'',fuel:1,frame:null})
+   lever:0,throttle:0,cruise:false,off:false,warning:'',fuel:1,frame:null,rotor:land?1:.15})
   return
  }
  const speed=land?cfg.final:0

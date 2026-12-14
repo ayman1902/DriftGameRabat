@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {foil} from './aircraft.js'
 import {camo,morocco,roundel} from './livery.js'
+import {helicopter} from './helimodels.js'
 const pi=Math.PI
 
 function badge(root,size,x,y,z,rx,ry){
@@ -121,55 +122,6 @@ function liner(d,{box,cyl,ball,faces,root},{gloss,carbon,chrome,glass,sprite}){
  foil(faces,tail,[[0,R*.6,L*.31],[0,R*3.3,L*.47],[0,R*3.3,L*.525],[0,R*.6,L*.47]],.12)
 }
 
-// Rotor blades live in their own named groups so the game can spin them.
-function helicopter(name,{box,cyl,ball,hull,faces,root,spin},{gloss,carbon,chrome,glass,sprite}){
- const apache=name==='AH-64 Apache',hind=name==='Mi-24 Hind'
- const coat=gloss(apache?0x5d5a3c:hind?0x8a7548:0x3f4a36,.08),trim=gloss(hind?0x4a5a3c:0x2b3026,.1)
- if(apache){
-  hull(coat,[[-6,.2,-.3,.5],[-4.8,.56,-.75,1.25],[-2.8,.72,-.95,1.95],[.4,.85,-.95,2],[2.2,.55,-.45,1.5],[4,.22,.15,.65],[8.8,.13,.45,.4]])
-  ball(glass,0,.72,-3.75,.5,.58,1.05,-.2);ball(glass,0,1.15,-2.2,.55,.62,1.1,-.16)
-  ball(carbon,0,-.5,-5.8,.38,.34,.42)
- }else if(hind){
-  hull(coat,[[-7,.18,-.5,.5],[-5.8,.66,-.95,1.3],[-3.6,1.02,-1.1,2.15],[1.4,1.18,-1.1,2.45],[3,.72,-.45,1.75],[5,.34,.2,.9],[9.4,.18,.5,.55]])
-  ball(glass,0,.3,-5.35,.55,.62,.95,-.3);ball(glass,0,1.05,-3.85,.66,.7,1.15,-.15)
- }else{
-  hull(coat,[[-5.6,.4,-.55,.9],[-4.4,1.05,-1,1.85],[-2.4,1.22,-1.1,2.4],[1.6,1.22,-1.1,2.4],[3.2,.7,-.45,1.7],[5.2,.3,.2,.85],[9.2,.17,.5,.5]])
-  ball(glass,0,.3,-4.6,.92,.7,1,-.35)
- }
- for(const t of [-1,1]){
-  if(!apache)for(let i=0;i<(hind?4:3);i++)box(glass,t*(hind?1.17:1.22),.35,-1.9+i*.92,.07,.55,.58)
-  // Engine pods, stub wings, landing gear and roundels.
-  cyl(trim,t*.78,1.2,.1,.4,2.6,pi/2);cyl(carbon,t*.78,1.2,1.45,.28,.2,pi/2)
-  if(apache||hind){
-   foil(faces,coat,[[t*.7,.05,-.2],[t*3,hind?-.45:0,.15],[t*3,hind?-.45:0,.9],[t*.7,.05,1.3]],.09)
-   cyl(trim,t*2.55,hind?-.75:-.35,.45,.26,1.9,pi/2)
-  }
-  badge(root,.8,t*(apache?.9:1.24),.15,1.3,0,t*pi/2)
-  box(carbon,t*1.05,-1.35,-.9,.12,.9,.14,0,0,t*.35)
-  cyl(carbon,t*1.25,-1.73,-.9,.37,.28,0,0,pi/2)
-  sprite(root,t*(apache||hind?3:1.25),-.1,.4,.6,.55,t>0?0x39ffb7:0xff4539)
-  foil(faces,coat,[[t*.1,.6,7.3],[t*1.9,.6,7.8],[t*1.9,.6,8.6],[t*.1,.6,8.5]],.05)
- }
- const rear=hind?-4.6:7.6
- cyl(carbon,0,-1.73,rear,.26,.24,0,0,pi/2);box(carbon,0,hind?-1.35:-.75,rear,.1,hind?.8:1.9,.1)
- foil(faces,coat,[[0,.6,7.2],[0,2.6,8.8],[0,2.6,9.6],[0,.6,9]],.05)
- cyl(chrome,0,1.65,0,.18,.95)
- ball(trim,0,1.25,.1,.62,.45,1.6)
- const blades=hind?5:4,reach=apache?7.3:hind?8.6:8.1
- spin(0,2.15,0,'y',27,()=>{
-  cyl(carbon,0,2.15,0,.3,.22)
-  for(let i=0;i<blades;i++){
-   const a=i*pi*2/blades
-   box(carbon,Math.cos(a)*reach/2,2.15,Math.sin(a)*reach/2,reach,.05,.4,0,-a)
-   box(chrome,Math.cos(a)*(reach-.2),2.18,Math.sin(a)*(reach-.2),.4,.03,.42,0,-a)
-  }
- })
- spin(.34,1.7,8.9,'x',43,()=>{
-  cyl(chrome,.34,1.7,8.9,.14,.2,0,0,pi/2)
-  for(let i=0;i<4;i++){const a=i*pi/2;box(carbon,.34,1.7+Math.cos(a)*.7,8.9+Math.sin(a)*.7,.04,1.4,.17,a)}
- })
-}
-
 // One mesh builder per entry of the aircraft table that this file provides.
 export function fleet(assemble,materials,jets){
  return name=>{
@@ -179,6 +131,8 @@ export function fleet(assemble,materials,jets){
    return model
   }
   if(liners[name])return assemble(kit=>liner(liners[name],kit,materials))
-  return assemble(kit=>helicopter(name,kit,materials))
+  const model=assemble(kit=>helicopter(name,kit,materials))
+  camo(model,model.userData.coat,morocco);delete model.userData.coat
+  return model
  }
 }

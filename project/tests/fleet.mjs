@@ -20,8 +20,9 @@ for(const [i,a] of aircraft.entries()){
   hold('Space');run(3);assert(p.y>y+12,a.name+' climb')
   hold();run(8);assert(Math.abs(p.speed)<5,a.name+' did not settle into a hover '+p.speed)
   airportStart('departure');hold();run(1);assert(p.grounded&&!p.crashed,a.name+' pad')
-  hold('Space');run(4);assert(!p.grounded&&p.y>15,a.name+' lift off')
-  hold('ShiftLeft');run(12);assert(p.grounded&&!p.crashed,a.name+' landing')
+  hold('Space');run(1);assert(p.grounded,a.name+' lifted before the rotor spooled up')
+  run(7);assert(!p.grounded&&p.y>15,a.name+' lift off')
+  hold('ShiftLeft');run(20);assert(p.grounded&&!p.crashed,a.name+' landing')
  }else{
   airportStart('departure')
   let t=0

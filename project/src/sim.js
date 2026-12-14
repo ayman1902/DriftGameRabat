@@ -25,7 +25,7 @@ export const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 function takeoff(){
  if(isHeli(p)){
   Object.assign(p,{y:Math.max(clearance(p.x,p.z)+28,60),speed:0,side:0,climb:0,rate:0,bank:0,pitch:0,flightPath:0,
-   frame:null,grounded:false,crashed:false,gearDown:false,cruise:false,off:false,warning:'',throttle:.55,lever:.55})
+   frame:null,grounded:false,crashed:false,gearDown:false,cruise:false,off:false,warning:'',throttle:.55,lever:.55,rotor:1})
   return
  }
  p.y=Math.max(clearance(p.x,p.z)+94,sportJet(p)?485:315)
