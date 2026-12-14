@@ -14,10 +14,15 @@ assert.doesNotMatch(attributes, /\bsrc\s*=/i, 'Game must run offline')
 assert.doesNotMatch(html, /<!--(?:GAME|LICENSE)-->/)
 new Script(code, { filename: 'Rabat Rush.html' })
 
-// Check the actual payload shipped to the browser, including non-ASCII street names.
-const payload = code.match(/atob\('([A-Za-z0-9+/=]+)'\)/)
-assert.ok(payload, 'Embedded map not found')
-const embedded = gunzipSync(Buffer.from(payload[1], 'base64')).toString('utf8')
-const source = readFileSync('src/rabat.json', 'utf8').replace(/^\uFEFF/, '')
-assert.ok(embedded === source, 'Map differs from the source database')
-console.log('Offline script compiled and embedded map verified')
+// Check the actual payloads shipped to the browser, including non-ASCII street
+// names. Every Rabat quarter is embedded as its own compressed map.
+const embedded = code.match(/const maps=(\{[^}]*\});/)
+assert.ok(embedded, 'Embedded maps not found')
+const maps = JSON.parse(embedded[1])
+assert.deepEqual(Object.keys(maps), ['yacoub', 'agdal_riad', 'souissi', 'takadoum', 'medina'])
+for (const [quarter, payload] of Object.entries(maps)) {
+  const unpacked = gunzipSync(Buffer.from(payload, 'base64')).toString('utf8')
+  const source = readFileSync('src/maps/' + quarter + '.json', 'utf8').replace(/^\uFEFF/, '')
+  assert.ok(unpacked === source, quarter + ' map differs from the source database')
+}
+console.log('Offline script compiled and embedded maps verified')
