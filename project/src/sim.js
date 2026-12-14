@@ -1,4 +1,5 @@
-import {sportJet} from './vehicles.js'
+import {sportJet,isHeli,craft} from './vehicles.js'
+import {heliFlight} from './heli.js'
 import {startRun,taxi,contactAir} from './runway.js'
 import {alignJet} from './aerobatics.js'
 import {cityStep,traffic} from './city.js'
@@ -9,19 +10,26 @@ import {neutral,wheels,wings,scoreSlide,contact} from './physics.js'
 import {toast,fadeHelp,hints} from './hud.js'
 export const p={type:0,aircraftPitch:true,car:0,plane:0,speed:0,cruise:false,fuel:1,hit:0,impact:0,off:false,waterfront:false}
 export const keys=new Set()
-const padInput={gas:0,brake:0,turn:0,lock:false}
+const padInput={gas:0,brake:0,turn:0,lock:false,stickY:0,roll:0,up:0,down:0}
 export function readController(pad){
  const x=pad?.axes[0]||0
  const stick=clamp((Math.abs(x)-.095)/.905,0,1)
  const trigger=i=>clamp(((pad?.buttons[i]?.value||0)-.045)/.955,0,1)
+ const y=pad?.axes[1]||0,b=i=>+!!pad?.buttons[i]?.pressed
  Object.assign(padInput,{turn:-Math.sign(x)*stick*(.56+.44*stick),
-   gas:trigger(7),brake:trigger(6),nitro:!!pad?.buttons[1]?.pressed,lock:!!pad?.buttons[0]?.pressed,pull:!!pad?.buttons[3]?.pressed})
+   gas:trigger(7),brake:trigger(6),nitro:!!b(1),lock:!!b(0),pull:!!b(3),
+   stickY:Math.abs(y)>.2?y:0,roll:b(4)-b(5),up:b(0),down:b(2)})
 }
 export const damp=(a,b,d,t)=>mix(a,b,1-Math.exp(-d*t))
 export const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 function takeoff(){
+ if(isHeli(p)){
+  Object.assign(p,{y:Math.max(clearance(p.x,p.z)+28,60),speed:0,side:0,climb:0,rate:0,bank:0,pitch:0,flightPath:0,
+   frame:null,grounded:false,crashed:false,gearDown:false,cruise:false,off:false,warning:'',throttle:.55,lever:.55})
+  return
+ }
  p.y=Math.max(clearance(p.x,p.z)+94,sportJet(p)?485:315)
- p.speed=sportJet(p)?115:p.plane===3?112:134;p.bank=p.pitch=0;p.cruise=false;p.off=false
+ p.speed=sportJet(p)?115:Math.round(craft(p).runway.final*1.32);p.bank=p.pitch=0;p.cruise=false;p.off=false
  p.throttle=p.lever=sportJet(p)?.42:.52
  p.alpha=sportJet(p)?.0365:.109
  if(sportJet(p))alignJet(p)
@@ -162,6 +170,7 @@ function drive(dt,go,turn,drift){
  if(p.off&&!onLand(x,z)){reset();toast('Back on the road')}
 }
 function fly(dt,go,turn,up,roll,level){
+ turn=turn||0
  if(sportJet(p)||p.gearDown||p.crashed){
   if(p.crashed){p.boost=false;return}
   if(p.grounded){taxi(p,dt,go,turn,up);return}
@@ -199,13 +208,14 @@ export function step(dt){
  const gas=held('KeyW','ArrowUp')||padInput.gas,brake=held('KeyS','ArrowDown')||padInput.brake
  const go=p.type===2?held('KeyW')-held('KeyS'):brake?(gas?-2:-brake):gas
  const sport=p.type===2&&sportJet(p)
- const turn=sport?held('ArrowLeft')-held('ArrowRight'):held('KeyA','ArrowLeft')-held('KeyD','ArrowRight')||(p.type!==2?padInput.turn:0)
- const roll=sport?held('KeyQ','KeyA')-held('KeyE','KeyD'):0
+ const heli=p.type===2&&isHeli(p)
+ const turn=(sport?held('ArrowLeft')-held('ArrowRight'):held('KeyA','ArrowLeft')-held('KeyD','ArrowRight'))||padInput.turn
+ const roll=sport?held('KeyQ','KeyA')-held('KeyE','KeyD')||padInput.roll:0
  const space=held('Space')||(p.type!==2&&padInput.lock), boost=held('ShiftLeft','ShiftRight')||padInput.nitro
  cityStep(p,dt)
- if(go||turn||roll||space||boost||keys.has("ArrowUp")||keys.has("ArrowDown")){p.cruise=false;fadeHelp()}
+ if(go||turn||roll||space||boost||padInput.gas||keys.has("ArrowUp")||keys.has("ArrowDown")){p.cruise=false;fadeHelp()}
  const flying=p.type===2
- p.boost=boost&&p.fuel>0&&(flying?!p.grounded&&!p.crashed:go>0&&!space&&p.speed>=0)
+ p.boost=boost&&!heli&&p.fuel>0&&(flying?!p.grounded&&!p.crashed:go>0&&!space&&p.speed>=0)
  const cleanSlide=!flying&&p.slide&&!p.off&&p.speed>7&&!p.brake
  if(!boost||p.boost)p.fuel=clamp(p.fuel+dt*(p.boost?(flying?-.19:-.24):cleanSlide?.32:.085),0,1)
  if(p.cruise){
@@ -228,10 +238,19 @@ export function step(dt){
    p.rate=damp(p.rate,angle(p.yaw-before)/dt,6,dt)
    p.lean=damp(p.lean,clamp(p.rate*p.speed,-11,11)*(p.type===1?.051:-.003),7,dt)
    fadeHelp()
+ }else if(heli){
+   const clamp1=v=>Math.max(-1,Math.min(1,v))
+   heliFlight(p,dt,{
+    ahead:clamp1(held('KeyW')-held('KeyS')-padInput.stickY),
+    turn:clamp1(held('KeyA','ArrowLeft')-held('KeyD','ArrowRight')+padInput.turn),
+    lift:clamp1(held('Space','ArrowUp')-held('ShiftLeft','ShiftRight','ArrowDown')+padInput.gas-padInput.brake),
+    strafe:clamp1(held('KeyQ')-held('KeyE')+padInput.roll)
+   })
  }else if(p.type===2){
    const pull=held('Space',p.aircraftPitch?'ArrowDown':'ArrowUp')
    const dive=held(p.aircraftPitch?'ArrowUp':'ArrowDown')||(!sport&&held('KeyE','KeyQ'))
-   fly(dt,go,turn,pull-dive,roll,keys.has('KeyX'))
+   const stick=(p.aircraftPitch?1:-1)*padInput.stickY
+   fly(dt,go||padInput.gas-padInput.brake,turn,Math.max(-1,Math.min(1,pull-dive+stick+(padInput.up||0))),roll,keys.has('KeyX'))
  }
  else drive(dt,go,turn,space)
 }

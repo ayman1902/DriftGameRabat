@@ -1,3 +1,4 @@
+import {craft} from './vehicles.js'
 import * as T from 'three'
 import {glow} from './art.js'
 import {nearby} from './island.js'
@@ -20,7 +21,8 @@ export function effects(scene){
     const s=pool[n++%pool.length]
     s.visible=true;s.age=0;s.vapor=fly
     s.material.color.set(fly?0xb7eeff:0xffe4d3)
-    s.position.set(sign*(fly?[6.48,12.74,5.48,37][p.plane]:p.type===1?.12:.94),fly?[.16,-.1,.16,2][p.plane]:.12,fly?[2.7,12.2,2,11][p.plane]:p.type===1?.91:1.6)
+    const tip=fly?craft(p).tip:null
+    s.position.set(sign*(fly?tip[0]:p.type===1?.12:.94),fly?tip[1]:.12,fly?tip[2]:p.type===1?.91:1.6)
       .applyQuaternion(p.frame||orientation.setFromEuler(angles.set(p.pitch,p.yaw,p.bank,'YXZ')))
     s.position.x+=p.x;s.position.y+=p.y;s.position.z+=p.z
    }

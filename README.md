@@ -21,7 +21,10 @@
 - **Drive real Rabat.** Five quarters to choose from on the title screen: **Yacoub El Mansour · Corniche**, **Agdal · Hay Riad**, **Souissi**, **Takadoum · Hay Nahda** and **Rabat ancienne · Médina**. They are built from real streets, real building footprints and real floor counts, with mosques, schools and shops.
 - **Drift.** The cars have a drift-car setup with an angle kit: hold a 30–50° slide on the throttle, link slides left and right for a ×5 multiplier, and hit the six clipping zones in the Drift Park for big bonuses.
 - **Navigate.** Open the map (**M**), pick a destination or click any street, and follow the turn-by-turn arrows. Or let the car cruise on its own (**T**).
-- **Fly.** Take the Raptor 22 or F-35 Sport for loops and rolls. Like a real fly-by-wire fighter, it holds its bank when you let go. Or fly the Concorde and the Maghreb 800 airliner from the runway.
+- **Fly 10 fighter jets** in Moroccan desert camouflage: Raptor 22, F-35, F-16, F-15, F/A-18, F-14, Su-27, Su-57, MiG-29 and Mitsubishi F-2. Like real fly-by-wire fighters, they hold their bank when you let go.
+- **Fly airliners:** Boeing 737, 747 and 787, Concorde and the Maghreb 800.
+- **Fly helicopters:** AH-64 Apache, UH-60 Black Hawk and Mi-24 Hind. Hover, and land on streets or flat rooftops.
+- **Play with a controller** (Xbox layout) in the game and the menus.
 - **Ride.** The Koi RS sport bike pulls wheelies.
 
 ## Install and play on Windows
@@ -46,6 +49,10 @@ Built it yourself from source? `npm run build:laptop` writes **Rabat Rush.exe** 
 **Driving:** **W** gas, **S** brake and reverse, **A/D** steer, **Space** handbrake/drift, **Shift** nitro, **C** camera, **R** reset. Stuck after a crash or a glitch? Press **R** or the **↻** button in the top bar. **Esc → Restart game** reloads everything.
 
 **Drifting:** build speed, turn in and tap **Space** (or flick full lock on full throttle), then keep the gas on and steer into the slide to widen it or out of it to straighten. Switch sides within 1.7 s to raise the multiplier. In the Drift Park (**B**), pass through the yellow-ringed clipping zones while sideways. All six in one chain is a **full run**.
+
+**Helicopters:** **W/S** forward and back, **A/D** turn, **Space** up, **Shift** down, **Q/E** slide sideways.
+
+**Controller:** left stick steers, **RT** gas, **LT** brake, **A** drift (helicopter up), **B** nitro, **LB/RB** roll, **Back** camera, **Start** pause.
 
 **Flying:** **1 / 2 / 3** switch between car, bike and jet. **← / →** roll into a bank, and the jet keeps it when you let go. **↓** pulls up, **↑** dives, **W/S** set power, **A/D** do full rolls, **X** levels the wings, **V** lowers the gear, **J** and **L** start a runway take-off or a landing.
 

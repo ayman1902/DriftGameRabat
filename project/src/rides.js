@@ -1,4 +1,6 @@
 import {desert} from './livery.js'
+import {fleet} from './fleet.js'
+import {aircraft} from './vehicles.js'
 import {solo,jumbo} from './aircraft.js'
 import {body} from './coachwork.js'
 import {concorde} from './concorde.js'
@@ -113,7 +115,17 @@ function assemble(make){
   root.add(wheel)
   pieces=body
  }
- make({box,cyl,ball,hull,wheel,root,faces,part})
+ function spin(x,y,z,axis,speed,draw){
+  const keep=pieces
+  pieces=new Map()
+  draw()
+  const rotor=new T.Group()
+  rotor.name='rotor';rotor.userData={axis,speed};rotor.position.set(x,y,z)
+  for(const [mat,arr] of pieces)rotor.add(new T.Mesh(mergeGeometries(arr).translate(-x,-y,-z),mat))
+  root.add(rotor)
+  pieces=keep
+ }
+ make({box,cyl,ball,hull,wheel,root,faces,part,spin})
  for(const [mat,arr] of pieces)root.add(new T.Mesh(mergeGeometries(arr),mat))
  return root
 }
@@ -189,7 +201,9 @@ export function rides(){
  desert(single,single.userData.coat,1)
  delete single.userData.coat
  const airbus=assemble(kit=>jumbo(kit,materials))
- return {models:[...cars,bike,jet,liner,single,airbus],lamps,jets}
+ const ready={'Raptor 22':jet,'Concorde':liner,'F-35 Sport':single,'Maghreb 800':airbus}
+ const build=fleet(assemble,materials,jets)
+ return {models:[...cars,bike,...aircraft.map(a=>ready[a.name]||build(a.name))],lamps,jets}
 }
 export function trafficModel(col){
  return assemble(({box,cyl,hull})=>{

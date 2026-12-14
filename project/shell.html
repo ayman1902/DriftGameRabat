@@ -169,6 +169,20 @@ p{color:#bfc0d9;line-height:1.5;margin:14px 0}
 #menu .panel{scrollbar-width:thin;scrollbar-color:#ffffff45 transparent}
 #menu .panel .options{gap:6px}#menu .options button{padding:8px 10px}#menu #resume{margin-top:8px}
 #menu #goHome{color:#ffab7c}
+#tabs{position:absolute;left:5vw;width:90vw;bottom:calc(4vh + 2 * clamp(40px,5.6vh,62px) + 22px);display:flex;gap:6px;flex-wrap:wrap}
+#tabs button{padding:.55em 1.1em;border-radius:20px;background:#12162bcc;border:1px solid #ffffff30;font-size:clamp(11px,.92vw,17px);font-weight:700}
+#tabs button.chosen{background:#ff603e;border-color:#ff8a6a;color:white}
+#lineup{grid-template-columns:repeat(11,1fr);gap:8px;bottom:4vh}
+#lineup button{height:clamp(40px,5.6vh,62px);padding:2px 4px;font-size:clamp(10px,.82vw,16px);line-height:1.15}
+#garageHint{bottom:calc(4vh + 2 * clamp(40px,5.6vh,62px) + 74px)}
+#spec{top:40%}#rotate{bottom:30vh}
+@media(max-width:1100px){#lineup{grid-template-columns:repeat(6,1fr);max-height:24vh;overflow:auto}#tabs{bottom:calc(29vh + 8px)}#garageHint{display:none}}
+#config{max-height:92vh;overflow:auto}#config button,#config label{padding:11px 15px;margin:5px 0}
+#config #prefBack{background:#ff5436;justify-content:center;font-weight:800}
+#hud[data-big=true] #location,#hud[data-big=true] #stat,#hud[data-big=true] #nitro{font-size:19px}
+#hud[data-big=true] #trip,#hud[data-big=true] #hint,#hud[data-big=true] #toast{font-size:18px}
+.padHelp{font-size:11px;margin:8px 0 0}
+body.pad button:focus,body.pad input:focus{outline:3px solid var(--mint);outline-offset:2px}
 </style></head><body>
 <canvas id="view"></canvas>
 <main id="home" hidden aria-label="Rabat Rush main menu">
@@ -196,8 +210,8 @@ p{color:#bfc0d9;line-height:1.5;margin:14px 0}
  <div class="rrCard"><p id="rrInfo"></p><div id="rrStats"></div><div class="rrKeys" id="rrKeys"></div></div>
  <div class="selector"><button id="prevCar" aria-label="Previous vehicle">‹</button><div><small id="rrType"></small><strong id="rrName"></strong></div><button id="nextCar" aria-label="Next vehicle">›</button></div>
  </footer>
- <dialog id="config"><h2>Settings</h2><button id="prefGraphics"></button><button id="prefPitch"></button><label>Effects volume<input type="range" id="prefSound" min="0" max="100"/></label><button id="prefBack">Done</button></dialog>
 </main>
+<dialog id="config"><h2>Settings</h2><button id="prefGraphics"></button><button id="prefUnits"></button><button id="prefMinimap"></button><button id="prefHud"></button><button id="prefShake"></button><button id="prefPitch"></button><label>Field of view <span id="fovValue"></span><input type="range" id="prefFov" min="-8" max="14" step="2"/></label><label>Effects volume<input type="range" id="prefSound" min="0" max="100"/></label><button id="prefBack">Done</button></dialog>
 <div id="hud" hidden>
 <div class="brand"><div><b>RABAT <em>RUSH</em></b><small>Rabat · Corniche</small></div></div>
 <nav><button id="openGarage" title="Garage · G">G &nbsp; Garage</button><div id="rides">
@@ -213,7 +227,8 @@ p{color:#bfc0d9;line-height:1.5;margin:14px 0}
  <div id="garageTitle">RABAT RUSH <span>RABAT &nbsp; / &nbsp; GARAGE</span></div>
  <button id="leave">Esc &nbsp; Close</button><div id="rotate"></div>
  <div id="spec"><h2 id="category"></h2><h1 id="vehicleTitle"></h1><p id="description"></p><div id="values"></div><button id="choose"></button></div>
- <div id="garageHint">← → &nbsp; Browse &nbsp; · &nbsp; Drag to rotate &nbsp; · &nbsp; Enter to select</div>
+ <div id="garageHint">← → &nbsp; Browse &nbsp; · &nbsp; ↑ ↓ &nbsp; Category &nbsp; · &nbsp; Drag to rotate &nbsp; · &nbsp; Enter</div>
+ <div id="tabs"></div>
  <div id="lineup"></div>
 </div>
 <div id="menu" hidden><div class="panel">
@@ -233,14 +248,15 @@ p{color:#bfc0d9;line-height:1.5;margin:14px 0}
 <tr><td>Jet pitch · I to swap</td><td><button id="pitchMode">↓ Pull up  /  ↑ Dive</button></td></tr>
 <tr><td>Jet power / bank</td><td>W S / ← →</td></tr>
 <tr><td>Jet roll / Level / Gear</td><td>A D / X / V</td></tr>
+<tr><td>Helicopter</td><td>W S · A D · Space / Shift</td></tr>
 <tr><td>Auto cruise / Reset</td><td>T / R</td></tr>
 <tr><td>Camera / Look around</td><td>C / Drag</td></tr>
 <tr><td>HUD / Fullscreen</td><td>H / F</td></tr>
 <tr><td>Map / Pause</td><td>M / Esc</td></tr>
 </table>
-<div class="options"><button id="resetRide">Reset ride · R</button><button id="restartGame">Restart game</button><button id="goHome">Main menu</button><button id="fromPause">Garage · G</button><button id="daytime"></button><button id="quality"></button><button id="full">Fullscreen</button><button id="quit" hidden>Quit</button></div>
+<div class="options"><button id="resetRide">Reset ride · R</button><button id="restartGame">Restart game</button><button id="goHome">Main menu</button><button id="menuSettings">Settings</button><button id="fromPause">Garage · G</button><button id="daytime"></button><button id="quality"></button><button id="full">Fullscreen</button><button id="quit" hidden>Quit</button></div>
 <div id="audio"><button id="sound" title="N · Toggle sound effects"></button><input aria-label="Sound effects volume" id="volume" type="range" min="0" max="100" value="26"><kbd>N</kbd></div><p id="performance"></p>
-<button id="resume">Resume ride</button></section>
+<button id="resume">Resume ride</button><p class="padHelp">Controller: stick steer · RT gas · LT brake · A drift / lift · B nitro · LB RB roll · Back camera · Start pause</p></section>
 </div></div>
 <section id="error" hidden><h2>RABAT RUSH &nbsp; / &nbsp; Rabat</h2><h1 id="reason"></h1><p id="advice"></p><code id="detail"></code><button id="retry"></button></section>
 <div id="loading">RABAT RUSH &nbsp; / &nbsp; LOADING RABAT</div>

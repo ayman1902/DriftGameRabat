@@ -3,7 +3,9 @@ import {airfield} from './src/airfield.js'
 import {cockpit} from './src/cockpit.js'
 import {guide} from './src/guide.js'
 import {showroom} from './src/garage.js'
-import {vehicleIndex,lineup,sportJet} from './src/vehicles.js'
+import {vehicleIndex,lineup,aircraft,craft,isHeli} from './src/vehicles.js'
+import {settings,save} from './src/settings.js'
+import {pads} from './src/gamepad.js'
 import {cityView} from './src/cityView.js'
 import {people,cityStep} from './src/city.js'
 import {controls} from './src/navigation.js'
@@ -69,13 +71,16 @@ function run(){
  scene.add(...models,shadow)
  const population=cityView(scene),directions=guide(scene)
  stage='controls'
- let jolt=0,lastHit=0,savedCar=p.car,savedPlane=p.plane,home=true,startMode="air",paused=true,hide=false,cam=0,quality=desktop?1:0,scale=1,yaw=p.yaw,orbit=-.36,lift=0,intro=true,drag,fps=0
+ // Come back to the last ride.
+ Object.assign(p,{type:settings.type,car:settings.car,plane:aircraft[settings.plane]?settings.plane:0,aircraftPitch:settings.pullDown})
+ let jolt=0,lastHit=0,savedCar=p.car,savedPlane=p.plane,home=true,startMode="air",paused=true,hide=false,cam=0,quality=settings.quality??(desktop?1:0),scale=1,yaw=p.yaw,orbit=-.36,lift=0,intro=true,drag,fps=0
  const sfx=audioSystem()
  const buttons=Array.from($('rides').children)
  function select(i,variant){
   change(i,variant);intro=false;orbit=lift=0;yaw=p.yaw
   buttons[i].title=(i+1)+' · '+lineup[vehicleIndex(p)][0]
   buttons.forEach((b,j)=>b.classList.toggle('on',i===j))
+  Object.assign(settings,{type:p.type,car:p.car,plane:p.plane});save()
  }
  function size(){
   let dpr=Math.min(devicePixelRatio,Math.max(1920/innerWidth,1080/innerHeight))
@@ -121,9 +126,10 @@ function run(){
    $('volume').value=level
    $('sound').textContent=level?'Sound  '+level+'%':'Muted'
  }
- function mute(){sfx.toggle();volume();sfx.pause(paused)}
+ function mute(){sfx.toggle();volume();settings.volume=Math.round(sfx.volume*100);save();sfx.pause(paused)}
+ sfx.set(settings.volume/100)
  window.addEventListener('pointerdown',()=>{if(!paused)sfx.unlock()})
- $('volume').oninput=e=>{sfx.set(e.target.value/100);volume();sfx.pause(paused)}
+ $('volume').oninput=e=>{sfx.set(e.target.value/100);settings.volume=+e.target.value;save();volume();sfx.pause(paused)}
  window.addEventListener('resize',()=>{size();if(home&&$('garage').hidden)showHome()})
  window.addEventListener('blur',()=>{if(!paused&&!intro)pause(true);keys.clear()})
  $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();pause(true);$('loading').textContent='Restoring graphics…';$('loading').hidden=false})
@@ -136,12 +142,13 @@ function run(){
  }
  function switchPitch(){
   p.aircraftPitch=!p.aircraftPitch
+  settings.pullDown=p.aircraftPitch;save()
   $('pitchMode').textContent=p.aircraftPitch?'↓ Pull up  /  ↑ Dive':'↑ Pull up  /  ↓ Dive'
   if(p.type===2)hints(true,p)
  }
  function flyFrom(mode){
   clearRoute();airportStart(mode);select(2);cam=0;keys.clear();pause(false)
-  toast(mode==='departure'?'Rabat–Salé  ·  W for power  ·  Pull up at '+Math.ceil(runwayData(p).rotate*3.6)+' km/h':'Final approach  ·  Keep wings level  ·  S to brake on touchdown')
+  toast(isHeli(p)?(mode==='departure'?'Helipad  ·  Hold Space to lift off':'Hover above the field  ·  Shift to descend'):mode==='departure'?'Rabat–Salé  ·  W for power  ·  Pull up at '+Math.ceil(runwayData(p).rotate*3.6)+' km/h':'Final approach  ·  Keep wings level  ·  S to brake on touchdown')
  }
  $('depart').onclick=()=>flyFrom('departure')
  $('approach').onclick=()=>flyFrom('approach')
@@ -154,7 +161,7 @@ function run(){
  $('resetRide').onclick=()=>{resetRide();pause(false)}
  $('restartGame').onclick=()=>location.reload()
  $('full').onclick=full;$('sound').onclick=mute;volume()
- $('quality').onclick=()=>{quality=(quality+1)%3;scale=1;size()}
+ $('quality').onclick=()=>{quality=(quality+1)%3;settings.quality=quality;save();scale=1;size()}
  buttons.forEach((b,i)=>b.onclick=()=>select(i))
  const refreshMap=controls(p,()=>map(p,true),()=>pause(false),place=>{
    if(place===places.at(-1))select(0)
@@ -183,7 +190,7 @@ function run(){
   if(k==='KeyJ'||k==='KeyL'){flyFrom(k==='KeyJ'?'departure':'approach');return}
   if(k==='KeyI'){switchPitch();return}
   if(paused)return
-  if(k==='KeyV'&&p.type===2&&!p.grounded&&!p.crashed){
+  if(k==='KeyV'&&p.type===2&&!isHeli(p)&&!p.grounded&&!p.crashed){
    p.gearDown=!p.gearDown;p.returning=false;toast(p.gearDown?'Gear down  ·  Approach trim':'Gear up')
   }
   keys.add(k)
@@ -208,9 +215,10 @@ function run(){
  let flightFrame=null,rollOffset=0
  function render(dt,t){
   const fly=p.type===2,bike=p.type===1,sp=Math.abs(p.speed),hood=cam===2
-  const index=vehicleIndex(p),liner=fly&&!sportJet(p)
+  const index=vehicleIndex(p),ride=craft(p),liner=fly&&ride.kind==='airliner',heli=fly&&ride.kind==='heli'
   models.forEach((m,i)=>m.visible=i===index&&!hood)
   field(p)
+  if(fly)for(const part of models[index].children)if(part.name==='rotor')part.rotation[part.userData.axis]+=dt*part.userData.speed*(p.grounded?.3:1)
   if(!fly){
    const flames=models[index].getObjectByName('nitro')
    flames.visible=!!p.boost
@@ -220,7 +228,7 @@ function run(){
   model.position.set(p.x,p.y+p.roadLift,p.z)
   let tilt=fly?0:p.lean
   model.rotation.set(p.pitch+(fly?0:p.heave),p.yaw,p.bank+tilt,'YXZ')
-  if(p.frame){
+  if(p.frame&&fly){
    model.quaternion.copy(p.frame)
    model.rotateX(p.grounded?0:p.alpha-.0365)
   }
@@ -253,7 +261,7 @@ function run(){
   shadow.visible=!fly||p.y<23
   shadow.position.copy(model.position);shadow.position.y=fly?.18:shadow.position.y+.066
   shadow.rotation.set(p.pitch,p.yaw,p.bank,'YXZ')
-  shadow.scale.setScalar(fly?liner?15:3.8:bike?.53:1)
+  shadow.scale.setScalar(fly?liner?ride.view*.15:3.8:bike?.53:1)
   population(p,quality===2)
   directions(p,!hide)
   if(!intro&&!drag){orbit=damp(orbit,0,4,dt);lift=damp(lift,0,4,dt)}
@@ -261,18 +269,18 @@ function run(){
   const lead=fly?0:clamp(p.rate*.045,-.054,.054)
   yaw+=angle(p.yaw+lead-(fly?0:p.slip*.65)-yaw)*(1-Math.exp(-(fly?5:13)*dt))
   let a=(hood?p.yaw:yaw)+orbit,wide=cam===1
-  let back=hood?0:liner?(p.plane===3?1.37:1)*(wide?115:79):fly?(wide?45:28):bike?(wide?8:5.58):wide?10.5:intro?6.78:7.35
+  let back=hood?0:liner?ride.chase*(wide?115:79):heli?(wide?36:23):fly?(wide?45:28):bike?(wide?8:5.58):wide?10.5:intro?6.78:7.35
   let pitch=fly?p.flightPath*(hood?1:.89):p.pitch*.72+clamp(p.ax*.0042,-.05,.038)
-  let height=hood?(fly?1.5:bike?1.45:1.18):liner?(wide?29:19.2):fly?(wide?11:6.7):wide?4.45:intro?2.05:2.47
+  let height=hood?(fly?1.5:bike?1.45:1.18):liner?ride.chase*(wide?27:18):heli?(wide?10:6.4):fly?(wide?11:6.7):wide?4.45:intro?2.05:2.47
   if(bike){height+=p.wheelie*(hood?.78:.47);pitch+=p.wheelie*(hood?.27:.057)}
-  if(!fly&&!hood&&!intro)back+=clamp(p.ax*.067,-.55,.47)+Math.min(.74,sp*.017)
+  if(!fly&&!hood&&!intro&&settings.shake)back+=clamp(p.ax*.067,-.55,.47)+Math.min(.74,sp*.017)
   let elev=lift-pitch
   camera.position.set(p.x+Math.sin(a)*back*Math.cos(elev),p.y+height+back*Math.sin(elev)+p.roadLift*(hood?1:.4),p.z+Math.cos(a)*back*Math.cos(elev))
   if(hood&&!fly&&!bike){camera.position.x-=Math.cos(a)*.31;camera.position.z+=Math.sin(a)*.31}
   camera.position.y=Math.max(camera.position.y,ground(camera.position.x,camera.position.z)+.59)
   camera.rotation.set(pitch-lift-(hood?.036:fly?.148:wide?.233:intro?.101:.143),a,fly?p.bank*(hood?.92:.36):p.lean*(bike?(hood?.72:.18):.34),'YXZ')
   // Weight: road buzz that grows with speed, and a jolt on hard contact.
-  if(!fly&&!home){
+  if(!fly&&!home&&settings.shake){
    const now=performance.now()/1000,v=Math.abs(p.speed)
    if(p.hit!==lastHit){jolt=Math.min(.022,(p.impact||5)*.0016);lastHit=p.hit}
    jolt=Math.max(0,jolt-dt*.05)
@@ -280,7 +288,8 @@ function run(){
    camera.rotation.x+=Math.sin(now*43)*buzz+Math.sin(now*17.3)*buzz*.6
    camera.rotation.z+=Math.sin(now*31.7)*buzz*.7
   }
-  if(p.frame){
+  if(heli&&!hood&&!home)camera.rotation.x-=.11
+  if(p.frame&&fly){
    if(flightFrame!==p.frame){chase.copy(p.frame);rollOffset=0}
    // Hold the horizon during a free roll so the whole rotation is visible.
    if(!hood&&!p.crashed&&Math.abs(p.rollRate)>.14&&Math.abs(p.flightPath)<1.15)
@@ -296,7 +305,7 @@ function run(){
   }
   flightFrame=p.frame
   if(home){
-   const distance=fly?(p.plane===1?72:p.plane===3?101:19):bike?4.18:6.93
+   const distance=fly?ride.view:bike?4.18:6.93
    const az=p.yaw+(fly?-2.21:-.61)
    const radius=distance*Math.max(1,1.7/camera.aspect)
    const height=fly?radius*.46:bike?1.24:1.48
@@ -305,7 +314,7 @@ function run(){
    camera.setViewOffset(innerWidth,innerHeight,-innerWidth*(fly?.169:.155),innerHeight*(fly?.029:.056),innerWidth,innerHeight)
   }
   camera.near=fly?1.25:.12
-  camera.fov=damp(camera.fov,(hood&&!fly?69:intro?52:56)+Math.min(hood?7:16,sp*(fly?.105:.355))+(p.boost?7:0),4,dt);camera.updateProjectionMatrix()
+  camera.fov=damp(camera.fov,(hood&&!fly?69:intro?52:56)+Math.min(hood?7:16,sp*(fly?.105:.355))+(p.boost?7:0)+settings.fov,4,dt);camera.updateProjectionMatrix()
   if(home){camera.fov=fly?43:44;camera.updateProjectionMatrix()}
   scene.fog.density=fly?.00055:quality===2?.0026:.00172
   if(!home)sfx.run(p,traffic,t,dt,cam)
@@ -335,7 +344,7 @@ function run(){
   $('roadModes').hidden=p.type===2
   $('rrInfo').textContent=lineup[i][2]
   $('rrStats').replaceChildren(...lineup[i].slice(3).map(t=>Object.assign(document.createElement('span'),{textContent:t})))
-  $('rrKeys').innerHTML=p.type===2?'<kbd>←</kbd><kbd>→</kbd> roll &amp; hold bank &nbsp; <kbd>↓</kbd> pull &nbsp; <kbd>X</kbd> level &nbsp; <kbd>W</kbd><kbd>S</kbd> power'
+  $('rrKeys').innerHTML=p.type===2&&isHeli(p)?'<kbd>W</kbd><kbd>S</kbd> forward / back &nbsp; <kbd>A</kbd><kbd>D</kbd> turn &nbsp; <kbd>Space</kbd> up &nbsp; <kbd>Shift</kbd> down':p.type===2?'<kbd>←</kbd><kbd>→</kbd> roll &amp; hold bank &nbsp; <kbd>↓</kbd> pull &nbsp; <kbd>X</kbd> level &nbsp; <kbd>W</kbd><kbd>S</kbd> power'
    :'<kbd>W</kbd> gas &nbsp; <kbd>A</kbd><kbd>D</kbd> steer &nbsp; <kbd>Space</kbd> drift &nbsp; <kbd>Shift</kbd> nitro &nbsp; <kbd>R</kbd> reset'
   document.activeElement?.blur()
   cityStep(p,0);render(0,0)
@@ -367,14 +376,25 @@ function run(){
  function settingsLabels(){
   $('prefGraphics').textContent=$('quality').textContent
   $('prefSound').value=$('volume').value
-  $('prefPitch').textContent='Pitch   ·   '+$('pitchMode').textContent
+  $('prefPitch').textContent='Jet pitch   ·   '+$('pitchMode').textContent
+  $('prefUnits').textContent='Speed units   ·   '+(settings.units==='mph'?'MPH':'KM/H')
+  for(const [id,key,label] of [['prefMinimap','minimap','Minimap'],['prefHud','bigHud','Large HUD text'],['prefShake','shake','Camera motion']])
+   $(id).textContent=label+'   ·   '+(settings[key]?'On':'Off')
+  $('prefFov').value=settings.fov
+  $('fovValue').textContent=(settings.fov>0?'+':'')+settings.fov+'°'
  }
  $('prefs').onclick=()=>{settingsLabels();$('config').showModal()}
- $('prefGraphics').onclick=()=>{$('quality').click();showHome();settingsLabels()}
+ $('prefGraphics').onclick=()=>{$('quality').click();if(home)showHome();settingsLabels()}
  $('prefPitch').onclick=()=>{switchPitch();settingsLabels()}
  $('prefSound').oninput=e=>{sfx.set(e.target.value/100);sfx.pause(true);volume()}
  $('prefBack').onclick=()=>$('config').close()
  $('lightKey').onclick=()=>{setTime(period+1);showHome()}
+ const toggles=[['prefMinimap','minimap','Minimap'],['prefHud','bigHud','Large HUD text'],['prefShake','shake','Camera motion']]
+ $('menuSettings').onclick=()=>{settingsLabels();$('config').showModal()}
+ $('prefUnits').onclick=()=>{settings.units=settings.units==='mph'?'kmh':'mph';save();settingsLabels()}
+ for(const [id,key] of toggles)$(id).onclick=()=>{settings[key]=!settings[key];save();settingsLabels()}
+ $('prefFov').oninput=e=>{settings.fov=+e.target.value;save();settingsLabels()}
+ $('config').onclose=()=>{if(!home)hud(p);size()}
  $('screenKey').onclick=full
  $('goHome').onclick=showHome
  $('prevCar').onclick=()=>cycle(-1);$('nextCar').onclick=()=>cycle(1)
@@ -409,8 +429,8 @@ function run(){
  function frame(now){
   const raw=(now-last)/1000,dt=clamp(raw,0,.2);last=now
   if(!paused){
-   const pad=navigator.getGamepads?.()[0]
-   readController(pad?.mapping==='standard'?pad:null)
+   const pad=controller.current
+   readController(pad)
    if(pad&&p.type!==2&&(Math.abs(pad.axes[0])>.1||pad.buttons[7]?.pressed||pad.buttons[6]?.pressed))intro=false
    carry+=dt
    while(carry>=1/120){step(1/120);carry-=1/120}
@@ -429,9 +449,12 @@ function run(){
    }
   }
   if(paused&&!$('garage').hidden)garage.draw(dt)
+  controller.poll(dt)
   requestAnimationFrame(frame)
  }
- showHome();frame(performance.now());$('loading').hidden=true
+ const controller=pads()
+ if(!p.aircraftPitch)$('pitchMode').textContent='↑ Pull up  /  ↓ Dive'
+ showHome();buttons.forEach((b,j)=>b.classList.toggle('on',p.type===j));frame(performance.now());$('loading').hidden=true
 }
 try{run()}catch(e){
  console.error('Rabat Rush startup failed at '+stage,e)

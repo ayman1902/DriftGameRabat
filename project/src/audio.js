@@ -1,7 +1,8 @@
+import {craft} from './vehicles.js'
 // Local Web Audio synthesis. No files or network requests during play.
 export function audioSystem(){
  let ac,master,limiter,noise,motor,intake,whine,wind,skid,road,jet,boost,bump,passing,pan,surf,alert
- let meter,samples,peak=0
+ let meter,samples,chop,depth,peak=0
  let level=.26,lastHit=0,muted=false
  const set=(param,v,time=.052)=>param.setTargetAtTime(v,ac.currentTime,time)
  function voice(type,filter,frequency,q=1){
@@ -44,6 +45,12 @@ export function audioSystem(){
   skid=voice('noise','bandpass',1380,13)
   jet=voice('noise','lowpass',840,.87)
   surf=voice('noise','bandpass',1100,.76)
+  // Rotor thump: low noise pulsed by a slow oscillator.
+  const thump=ac.createBufferSource(),low=ac.createBiquadFilter(),lfo=ac.createOscillator(),amount=ac.createGain()
+  thump.buffer=noise;thump.loop=true;low.type='lowpass';low.frequency.value=260
+  chop=ac.createGain();chop.gain.value=0;amount.gain.value=0;lfo.frequency.value=11.5
+  lfo.connect(amount).connect(chop.gain);thump.connect(low).connect(chop).connect(limiter)
+  thump.start();lfo.start();depth=amount.gain
   boost=voice('noise','bandpass',850,.89)
   bump=voice('noise','lowpass',164,1.6)
   passing=voice([0,.9,.43,.77,.24,.14,.08],'lowpass',660)
@@ -56,7 +63,7 @@ export function audioSystem(){
     meter.getFloatTimeDomainData(samples)
     if(samples.some(v=>Math.abs(v)>.001))peak=1
   }
-  const bike=p.type===1,fly=p.type===2,speed=Math.abs(p.speed),load=Math.max(0,p.throttle),v=Math.min(1,speed/(fly?167:58))
+  const bike=p.type===1,fly=p.type===2,kind=craft(p).kind,heli=fly&&kind==='heli',liner=fly&&kind==='airliner',speed=Math.abs(p.speed),load=Math.max(0,p.throttle),v=Math.min(1,speed/(fly?167:58))
   const rpm=p.rpm,shift=p.shift
   let f=rpm/60*(1+.003*Math.sin(t*24)+.006*Math.sin(t*12.1))
   const amp=fly?0:(.18+.12*v+.39*load)*(shift>0?.52:1)*(view===2?.78:1)
@@ -64,8 +71,9 @@ export function audioSystem(){
   intake.tune(f*(bike?2.015:2.012),amp*.41,300+rpm*.16)
   const alarm=fly&&!p.grounded&&!p.crashed&&!!p.warning,urgent=p.warning==='PULL UP'
   alert.tune(urgent?920:620,alarm&&(t%(urgent?.34:1.1)<.125)?.235:0,2100,.012)
-  whine.tune(fly?(p.plane===3?164:p.plane===1?260:p.plane===2?490:410)+v*265+load*975:1150+210*Math.sin(t*17),fly?.046+.036*load:Math.abs(p.slip)>.19?.024:0)
-  jet.tune(0,fly?.65+load*.82+Math.min(.5,p.brakeAir*.41):0,(p.plane===1||p.plane===3?238:355)+load*882+v*354, .17)
+  set(chop.gain,heli?1.3:0);set(depth,heli?1.1:0)
+  whine.tune(fly?(heli?620:liner?200:430)+v*265+load*(heli?160:975):1150+210*Math.sin(t*17),fly?.046+.036*load:Math.abs(p.slip)>.19?.024:0)
+  jet.tune(0,fly?heli?.2:.65+load*.82+Math.min(.5,p.brakeAir*.41):0,(liner?238:355)+load*882+v*354, .17)
   wind.tune(0,.042+v*v*1.02,310+v*1120)
   const slide=p.scrub
   skid.tune(0,fly?0:slide*1.52,1090+speed*6+Math.sin(t*27)*123)

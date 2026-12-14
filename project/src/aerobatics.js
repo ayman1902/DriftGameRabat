@@ -1,9 +1,10 @@
 import {Euler, Quaternion, Vector3} from 'three'
+import {craft} from './vehicles.js'
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 const smooth=(x,a,b)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 const damp=(x,target,k,dt)=>x+(target-x)*(1-Math.exp(-k*dt))
-const g=9.81,loading=1450,slope=5.15,peak=1.61
+const g=9.81,slope=5.15,peak=1.61
 const normal=new Vector3(),right=new Vector3(),forward=new Vector3()
 const rotation=new Quaternion(),angles=new Euler(0,0,0,'YXZ')
 const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x))
@@ -19,6 +20,7 @@ export function alignJet(p){
 export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false){
  if(!p.frame)alignJet(p)
  const q=p.frame,v=Math.max(1,p.speed)
+ const jet=craft(p).perf,loading=jet.loading
  normal.set(0,1,0).applyQuaternion(q)
  right.set(1,0,0).applyQuaternion(q)
  forward.set(0,0,-1).applyQuaternion(q)
@@ -26,7 +28,7 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false){
  const pressure=.5*rho*v*v/loading
  const stallSpeed=Math.sqrt(2*loading/(rho*peak))
  const authority=smooth(v/stallSpeed,.77,1.75)
- const available=Math.min(8,peak*pressure)
+ const available=Math.min(jet.g,peak*pressure)
  const horizontal=Math.hypot(forward.x,forward.z)
  const gamma=Math.atan2(forward.y,horizontal)
  // The sport jet leaves the controls with the player down to impact.
@@ -48,10 +50,10 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false){
  const bankGoal=turn*(p.returning?1.22:p.gearDown?.48:1.04)*(.55+.45*authority)*(1-recover)
  let rollGoal=0
  const holding=!assisted&&!p.gearDown
- if(roll&&!assisted)rollGoal=roll*(p.plane===2?3.68:3.08)
+ if(roll&&!assisted)rollGoal=roll*jet.roll
  // Holding an arrow settles at a ~63 degree turning bank; the roll keys do
  // full rolls. Either way the bank stays where it is once released.
- else if(turn&&holding)rollGoal=turn*(p.plane===2?2.25:1.95)*clamp((1.1-turn*p.bank)/.22,-1,1)*smooth(horizontal,.06,.32)
+ else if(turn&&holding)rollGoal=turn*jet.turn*clamp((1.1-turn*p.bank)/.22,-1,1)*smooth(horizontal,.06,.32)
  else if(holding){}
  else if(!looping&&(assisted||turn||normal.y>0)){
   // The horizon is undefined at vertical. Fade its influence near the pole.
@@ -59,7 +61,7 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false){
  }
  // Fly-by-wire stops the roll crisply when the stick is centred.
  const stop=holding&&!turn&&!roll
- p.rollRate=damp(p.rollRate,rollGoal*(.36+.64*authority),stop?24:p.plane===2?14:11.5,dt)
+ p.rollRate=damp(p.rollRate,rollGoal*(.36+.64*authority),stop?24:jet.agility,dt)
 
  // A bank redirects lift into the turn. Compensate for the lost vertical
  // component in ordinary turns, without dividing by zero at knife edge.
@@ -78,7 +80,7 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false){
  const separation=(1-smooth(v,stallSpeed*.88,stallSpeed*1.39))*smooth(demand-maxLoad,0,.75)
  p.stall=separation>.12||v<stallSpeed*.96
  const lift=clamp(demand,minLoad,maxLoad)*(1-.29*separation)
- p.alpha=damp(p.alpha,lift/(pressure*slope),p.gearDown?8.7:p.plane===2?15:12.5,dt)
+ p.alpha=damp(p.alpha,lift/(pressure*slope),p.gearDown?8.7:jet.agility+1,dt)
  p.loadG=clamp(p.alpha*pressure*slope,minLoad,maxLoad)
  // Resolve gravity in all three local axes. A pull at 90 degrees of bank
  // bends the path sideways. Inverted, the same pull bends it downwards.
@@ -88,7 +90,7 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false){
  q.multiply(rotation).normalize()
  const cl=p.loadG/pressure
  const drag=g*pressure*(.045+.055*cl*cl+.17*separation+.13*p.brakeAir+(p.gearDown?.039:0))
- const thrust=((p.plane===2?17:18.5)*p.throttle**2+(p.boost?7:0))*(1-.72*smooth(v,110,254))*rho/1.225
+ const thrust=(jet.thrust*p.throttle**2+(p.boost?7:0))*(1-.72*smooth(v,...jet.fade))*rho/1.225
  p.ax=thrust-drag-g*forward.y
  p.speed=Math.max(1,v+p.ax*dt)
 

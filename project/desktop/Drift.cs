@@ -112,6 +112,8 @@ internal sealed class GameWindow : Form {
                 if (full || FormBorderStyle != FormBorderStyle.Sizable) throw new Exception("Windowed restore failed");
                 ToggleFullscreen();
             }
+            // Tests start from default preferences.
+            if(Program.Testing) try { Directory.Delete(Path.Combine(Program.Data,"TestProfile"),true); } catch(IOException) {} catch(UnauthorizedAccessException) {}
             var env = await CoreWebView2Environment.CreateAsync(null,Path.Combine(Program.Data,Program.Testing ? "TestProfile" : "Profile"));
             await view.EnsureCoreWebView2Async(env);
             var core = view.CoreWebView2;
@@ -176,7 +178,7 @@ internal sealed class GameWindow : Form {
             if(await core.ExecuteScriptAsync("document.querySelector('#home').hidden || document.querySelector('#startModes').hidden")!="false") throw new Exception("Garage skipped menu");
             using(var shot=File.Create(Path.Combine(Program.Output,"jet-title.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
-            await core.ExecuteScriptAsync("document.getElementById('nextCar').click();document.getElementById('nextCar').click();document.getElementById('play').click()");
+            await core.ExecuteScriptAsync("document.getElementById('browse').click();document.getElementById('lineup').children[0].click();document.getElementById('choose').click();document.getElementById('play').click()");
             await Task.Delay(620);
             string state = await core.ExecuteScriptAsync(@"(() => {
               const canvas=document.querySelector('#view');
@@ -239,7 +241,11 @@ internal sealed class GameWindow : Form {
             string high=await core.ExecuteScriptAsync("Number(document.getElementById('view').dataset.altitude)");
             int bank=Int32.Parse(await core.ExecuteScriptAsync("Math.round(Number(document.getElementById('view').dataset.roll)*57.3)"));
             if(bank<35 || Int32.Parse(high)<Int32.Parse(startAltitude)+15) throw new Exception("Simultaneous bank and climb failed");
-            await core.ExecuteScriptAsync("key('ArrowLeft','keyup');key('ArrowDown','keyup');key('ArrowUp')");
+            await core.ExecuteScriptAsync("key('ArrowLeft','keyup');key('ArrowDown','keyup');key('KeyX')");
+            // The jet holds its bank and climb: level out before diving.
+            await HoldFor(2600);
+            high=await core.ExecuteScriptAsync("Number(document.getElementById('view').dataset.altitude)");
+            await core.ExecuteScriptAsync("key('KeyX','keyup');key('ArrowUp')");
             string low=high;
             int descent=0;
             for(int k=0;k<60;k++){

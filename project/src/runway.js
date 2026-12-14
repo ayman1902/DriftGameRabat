@@ -1,4 +1,4 @@
-import {sportJet} from './vehicles.js'
+import {sportJet,craft,isHeli} from './vehicles.js'
 import {alignJet} from './aerobatics.js'
 import {inside,nearby,clamp,data} from './island.js'
 
@@ -7,9 +7,7 @@ const [ax,az]=data.airport||[3550,-2110]
 export const airport={x:ax,z:az,yaw:Math.PI*.75,half:1050,width:54}
 const s=Math.sin(airport.yaw),c=Math.cos(airport.yaw)
 const sport={height:1.96,rotate:56,final:67,accel:16,max:96,brake:10.6}
-const delta={height:5.2,rotate:91,final:98,accel:5.6,max:116,brake:6.6}
-const heavy={height:6.6,rotate:76,final:84,accel:4.3,max:104,brake:5.5}
-export const runwayData=p=>sportJet(p)?sport:p.plane===3?heavy:delta
+export const runwayData=p=>sportJet(p)?sport:isHeli(p)?craft(p).perf:craft(p).runway
 function align(p){
  if(sportJet(p))alignJet(p)
  else{p.frame=null;p.climb=p.speed*Math.sin(p.flightPath)}
@@ -22,21 +20,29 @@ export function strip(x,z){
  return {along:-dx*s-dz*c,side:dx*c-dz*s}
 }
 export function startRun(p,mode){
- const cfg=runwayData(p),land=mode==='approach',speed=land?cfg.final:0
- const throttle=land?(sportJet(p)?.24:p.plane===3?.50:.52):0
+ const cfg=runwayData(p),land=mode==='approach'
+ if(isHeli(p)){
+  // Helipad start, or a hover above the field to practise the touchdown.
+  Object.assign(p,runwayPoint(-airport.half+95),{runwayStart:mode,gearDown:false,grounded:!land,crashed:false,
+   speed:0,side:0,climb:0,rate:0,yaw:airport.yaw,bank:0,pitch:0,flightPath:0,alpha:0,y:cfg.height+(land?60:0),
+   lever:0,throttle:0,cruise:false,off:false,warning:'',fuel:1,frame:null})
+  return
+ }
+ const speed=land?cfg.final:0
+ const throttle=land?(sportJet(p)?.24:cfg.power):0
  Object.assign(p,runwayPoint(-airport.half+(land?-750:95)),{
   runwayStart:mode,gearDown:true,grounded:!land,crashed:false,speed,
   yaw:airport.yaw,bank:0,y:cfg.height+(land?49:0),flightPath:land?-.052:0,
-  alpha:land?(sportJet(p)?.105:p.plane===3?.18:.188):0,lever:throttle,throttle,
+  alpha:land?(sportJet(p)?.105:cfg.alpha):0,lever:throttle,throttle,
   cruise:false,off:false,warning:'',fuel:1
  })
  align(p)
 }
-function impact(p){
+export function impact(p){
  p.hit++;p.impact=Math.max(12,p.speed);p.speed=p.throttle=p.lever=p.climb=0
  p.crashed=true;p.boost=false;p.grounded=false;p.warning='IMPACT  ·  R  RETRY'
 }
-function roof(x,z){
+export function roof(x,z){
  let height=0
  for(const b of nearby(x,z))
   if(b.h>height&&x>b.l&&x<b.r&&z>b.k&&z<b.f&&inside(b.poly,x,z))height=b.h

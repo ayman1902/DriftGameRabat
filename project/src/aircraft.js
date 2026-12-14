@@ -1,6 +1,6 @@
 // Closed, tapered sections for wings, fins and stabilizers. Bellies and
 // upper surfaces get their own normals so each edge picks up the light.
-function foil(faces,mat,outline,h=.08){
+export function foil(faces,mat,outline,h=.08){
  const top=outline.map(([x,y,z])=>[x,y+h,z]),bottom=outline.map(([x,y,z])=>[x,y-h,z])
  const pts=[]
  for(let i=0;i<top.length;i++){

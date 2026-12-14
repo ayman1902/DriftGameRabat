@@ -2,7 +2,7 @@ import * as T from 'three'
 import {paint} from './art.js'
 import {blob} from './rides.js'
 
-import {lineup,vehicleIndex,previewScale} from './vehicles.js'
+import {lineup,vehicleIndex,tabs,tagsOf} from './vehicles.js'
 const $=id=>document.getElementById(id)
 export function showroom(renderer,models,p,choose,onClose){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.1,90)
@@ -26,12 +26,14 @@ export function showroom(renderer,models,p,choose,onClose){
  scene.add(stage)
  const shadow=blob(4,7)
  shadow.position.y=.014;stage.add(shadow)
- let preview,index=0,spin=0,grab=null,delay=0
+ let preview,index=0,spin=0,grab=null,delay=0,tab='all'
+ const size=new T.Vector3(),listed=()=>lineup.map((_,i)=>i).filter(i=>tab==='all'||tagsOf(i).includes(tab))
  function show(i){
   index=(i+models.length)%models.length
   const [name,category,note,...values]=lineup[index]
   $('vehicleTitle').textContent=name
-  $('category').textContent='0'+(1+index)+' / 0'+lineup.length+'   ·   '+category
+  if(!listed().includes(index))filter('all')
+  $('category').textContent=(1+listed().indexOf(index))+' / '+listed().length+'   ·   '+category
   $('description').textContent=note
   $('values').replaceChildren(...values.map(v=>{const e=document.createElement('span');e.textContent=v;return e}))
   $('choose').textContent='Select '+name
@@ -46,7 +48,11 @@ export function showroom(renderer,models,p,choose,onClose){
   }
   preview.visible=true;preview.rotation.set(0,0,0)
   preview.position.set(0,index>=4?1.06:.014,0)
-  preview.scale.setScalar(previewScale[index])
+  // Fit every aircraft to the same turntable footprint.
+  if(index>=4){
+   new T.Box3().setFromObject(preview).getSize(size)
+   preview.scale.setScalar(6.1/Math.max(size.x,size.z))
+  }else preview.scale.setScalar(index===3?1.49:1)
   stage.add(preview)
   shadow.scale.x=index>=4?1.53:index===3?.58:1
   shadow.material.opacity=index>=4?.65:1
@@ -55,6 +61,7 @@ export function showroom(renderer,models,p,choose,onClose){
  function draw(dt){
   if(!grab&&(delay-=dt)<0)spin+=dt*.145
   stage.rotation.y=spin
+  for(const part of preview.children)if(part.name==='rotor')part.rotation[part.userData.axis]+=dt*part.userData.speed*.35
   camera.aspect=innerWidth/innerHeight
   const dist=Math.max(9.75,16.3/camera.aspect)
   camera.position.set(0,index>=4?4.67:2.59,dist)
@@ -71,8 +78,22 @@ export function showroom(renderer,models,p,choose,onClose){
  }
  for(const [i,entry] of lineup.entries()){
   const b=document.createElement('button')
-  b.textContent=entry[0];b.title=entry[1];b.onclick=()=>show(i);$('lineup').append(b)
+  b.textContent=entry[0];b.title=entry[1];b.onclick=()=>show(i);b.ondblclick=apply;$('lineup').append(b)
  }
+ function filter(id){
+  tab=id
+  const list=listed()
+  for(const b of $('tabs').children)b.classList.toggle('chosen',b.dataset.tab===id)
+  for(const [j,b] of [...$('lineup').children].entries())b.hidden=!list.includes(j)
+ }
+ for(const [id,label] of tabs){
+  const b=document.createElement('button')
+  b.textContent=label;b.dataset.tab=id;$('tabs').append(b)
+  b.onclick=()=>{filter(id);show(listed().includes(index)?index:listed()[0])}
+ }
+ filter('all')
+ const step=d=>{const list=listed();show(list[(list.indexOf(index)+d+list.length)%list.length])}
+ const page=d=>{const i=tabs.findIndex(t=>t[0]===tab);$('tabs').children[(i+d+tabs.length)%tabs.length].click()}
  $('choose').onclick=apply;$('leave').onclick=close
  const drag=$('rotate')
  drag.onpointerdown=e=>{grab=e.clientX;drag.setPointerCapture(e.pointerId)}
@@ -80,8 +101,10 @@ export function showroom(renderer,models,p,choose,onClose){
  drag.onlostpointercapture=()=>grab=null
  return {draw,open(){$('garage').hidden=false;show(vehicleIndex(p));draw(0)},
  key(code){
-  if(code==='ArrowLeft'||code==='KeyA')show(index-1)
-  if(code==='ArrowRight'||code==='KeyD')show(index+1)
+  if(code==='ArrowLeft'||code==='KeyA')step(-1)
+  if(code==='ArrowRight'||code==='KeyD')step(1)
+  if(code==='ArrowUp'||code==='KeyQ')page(-1)
+  if(code==='ArrowDown'||code==='KeyE')page(1)
   if(code==='Enter'||code==='Space')apply()
   if(code==='Escape'||code==='KeyG')close()
  }}
