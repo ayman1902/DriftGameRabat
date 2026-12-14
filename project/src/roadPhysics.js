@@ -18,6 +18,7 @@ const moto={mass:274,radius:.326,front:.78,rear:.73,height:.55,inertia:.64,mu:1.
 export function neutral(p){
  Object.assign(p,{ax:0,ay:0,rollV:0,pitchV:0,wheel:0,lever:.42,steer:0,slip:0,side:0,rate:0,lean:0,heave:0,brake:0,brakeHold:false,
   slide:0,drift:0,combo:0,points:0,grace:0,chain:0,throttle:p.type===2?.42:0,rollRate:0,pitchRate:0,flightPath:0,acro:false,frame:null,climb:0,returning:false,
+  pressure:0,roadLift:0,suspensionV:0,
   gear:1,shift:0,shiftLock:0,rpm:chassis(p).idle,redline:chassis(p).red,
   rearSpeed:0,frontSpeed:0,spin:0,scrub:0,grip:1,loadG:1,alpha:0,stall:false,recovery:false,brakeAir:0,boost:false})
 }
@@ -60,7 +61,7 @@ function rearTire(p,c,dt,u,v,load,drive,braking,locked){
  const slipLimit=.094+.69*p.drift
  for(let i=0;i<n;i++){
   if(locked)rim=0
-  else if(braking)rim=u*.89
+  else if(braking)rim=u*(1-.115*p.pressure)
   const sx=(rim-u)/ref*12,mag=Math.hypot(sx,lateral)
   const force=mag>1e-7?load*tire(mag)/mag:0
   const x=force*sx
@@ -85,12 +86,21 @@ export function wheels(p,dt,gas,turn,handbrake,off){
  const locked=handbrake&&!bike
  const braking=!!(p.brakeHold||gas>0&&u<-.15||bike&&handbrake)
  p.brake=braking||locked?1:0
- p.throttle=approach(p.throttle,gas>0&&!braking?1:0,gas>0?11:25,dt)
- p.steer=approach(p.steer,turn,turn?9.2:12.2,dt)
+ p.throttle=approach(p.throttle,gas>0&&!braking?1:0,gas>0?15:28,dt)
+ // A direction change unloads the rack quickly. Short high-speed taps still
+ // give fine adjustment, and control authority eases in past centre.
+ const fast=curve(a,14,48),reversing=turn*p.steer<0
+ const response=reversing?46:!turn?23:bike?16:21-8*fast
+ p.steer=approach(p.steer,turn,response,dt)
+ p.pressure=braking?approach(p.pressure,1,34,dt):0
  p.grip=approach(p.grip,off?.72:1,8,dt)
  const grip=g*c.mu*p.grip*(p.boost?1.08:1)
  const frontLoad=clamp(lr/L-p.ax*c.height/(g*L),.16,.84)
- const fMax=grip*frontLoad,rMax=grip*(1-frontLoad)
+ // A lateral load shift slightly reduces the axle's total grip. The outer
+ // tire gains less than the inner tire loses as the suspension takes a set.
+ const transfer=bike?0:clamp(2*c.height*Math.abs(p.ay)/(1.62*g),0,.94)
+ const fMax=grip*frontLoad*(1-.065*transfer**2)
+ const rMax=grip*(1-frontLoad)*(1-.048*transfer**2)
  // Handbrake cuts the clutch. Power can sustain a slide after release, with
  // progressively more rear slip available as the tires break traction.
  const active=!bike&&u>5&&!braking&&((locked&&turn)||(p.drift>.18&&gas>0&&turn)||
@@ -99,32 +109,43 @@ export function wheels(p,dt,gas,turn,handbrake,off){
  // Reserve lateral grip in sustained corners. Ease torque as the requested
  // curvature consumes the tire budget. Release the trim for a powerslide.
  const corner=curve(Math.abs(p.steer),.35,1)*curve(a,8,21)*(1-p.drift)
- const engine=transmission(p,c,dt,locked)*(1-.83*corner)
+ const engine=transmission(p,c,dt,locked)*(1-.73*corner)
  const engineBrake=(.35+.94*p.rpm/c.red)*Math.tanh(u/4)
  const reverse=-4.05*(1-curve(-u,7,10))
  const torque=gas<0?reverse:engine-engineBrake*(1-p.throttle+corner*.62)
  const [rx,ry]=rearTire(p,c,dt,u,v-lr*p.rate,rMax,torque,braking,locked)
- const fx=braking?-Math.sign(u)*.95*fMax:0
+ // Reduce brake pressure at the front contact patch during a turn to
+ // retain steering. Keep full straight-line braking and the stop latch.
+ const trail=Math.abs(p.steer)*curve(a,3,12)
+ const fx=braking?-Math.sign(u)*(.97-.16*trail)*fMax*p.pressure:0
  const frontGrip=Math.sqrt(Math.max(0,fMax*fMax-fx*fx))
  const frontAxis=Math.atan2(v+lf*p.rate,Math.max(3,u))
  // Limit the handwheel with speed. Blend in countersteer continuously as
  // sideslip grows. The assist acts only through the front tire contact.
  const lowAngle=bike?.54:p.car===1?.685:.645
- const rack=p.steer*(lowAngle/(1+(a/(bike?8.9:9.3))**1.95)+.012)
- const travel=curve(u,3,8)
- const blend=travel*Math.max(curve(Math.abs(p.slip),.075,.225),p.drift)
- let steer=rack-.14*travel*(1-p.drift)*(p.rate-p.steer*grip*.82/Math.max(10,a))
+ const rack=p.steer*(lowAngle/(1+(a/(bike?9.1:9.7))**1.95)+.014)
+ const travel=curve(u,4.5,10)
+ const blend=travel*Math.max(curve(Math.abs(p.slip),.075,.225)*curve(u,7,12),p.drift)
+ const yawTarget=p.steer*grip*.94/Math.max(10,a)
+ const error=yawTarget-p.rate
+ // Lead the entry to an S-bend with front tire force. No direct yaw impulse.
+ let steer=rack+travel*(1-p.drift)*clamp(error*(p.rate*turn<0?.24:.145),-.21,.21)
+ // Past peak slip more steering only scrubs speed. Keep the tire near
+ // the peak when the driver rapidly changes direction.
+ const nearPeak=clamp(steer,frontAxis-.18,frontAxis+.18)
+ steer+=(nearPeak-steer)*travel*(1-blend)
  if(blend>0){
   const driftDemand=p.steer*p.drift*p.throttle*clamp(.325+.019*a,.25,.72)
   const pathRate=((ry*L/lf)*Math.cos(p.slip)+rx*Math.sin(p.slip))/Math.max(a,7)
-  const wantedRate=clamp(pathRate+(driftDemand-p.slip)*2.55,-1.48,1.48)
-  const moment=c.inertia*(6.9*(wantedRate-p.rate)+.46*p.rate)
+  const transition=p.slip*turn<0&&p.throttle>.35
+  const wantedRate=clamp(pathRate+(driftDemand-p.slip)*(transition?3.25:2.7),-1.54,1.54)
+  const moment=c.inertia*(8.1*(wantedRate-p.rate)+.46*p.rate)
   const target=((ry*lr+moment)/lf-fx*Math.sin(p.wheel))/Math.cos(p.wheel)
   const delta=.088*Math.atanh(clamp(target/Math.max(.1,frontGrip),-.975,.975))
   const opposite=clamp(frontAxis+delta,-.77,.77)
   steer+=(opposite-steer)*blend
  }
- p.wheel=approach(p.wheel,steer,25,dt)
+ p.wheel=approach(p.wheel,clamp(steer,-.78,.78),p.wheel*steer<0?70:48,dt)
  const alpha=(p.wheel-frontAxis)*8.6
  const fy=frontGrip*tire(Math.abs(alpha))*Math.sign(alpha)
  const frontSide=fy*Math.cos(p.wheel)+fx*Math.sin(p.wheel)
@@ -159,14 +180,20 @@ export function wheels(p,dt,gas,turn,handbrake,off){
  p.side=clamp(v,-.91*Math.abs(p.speed),.91*Math.abs(p.speed))
  p.slip=-Math.asin(p.side/Math.max(Math.abs(p.speed),3))
  p.yaw+=theta
- p.frontSpeed=braking?u*.89:u
+ p.frontSpeed=u*(1-.115*p.pressure)
  p.ax=approach(p.ax,clamp(ax,-14,11),9.2,dt)
  p.ay=approach(p.ay,ay,11,dt)
- const lean=bike?Math.atan(p.ay/g)*.97:-p.ay*.007
- p.rollV+=dt*(96*(lean-p.lean)-13*p.rollV)
+ const flex=c===atlas?1.27:c===azur?.93:1
+ const lean=bike?Math.atan(p.ay/g)*.97:-p.ay*.0075*flex
+ p.rollV+=dt*(134/flex*(lean-p.lean)-15*p.rollV)
  p.lean+=p.rollV*dt
- p.pitchV+=dt*(105*(p.ax*(bike?.005:.0038)-p.heave)-13*p.pitchV)
+ p.pitchV+=dt*(132/flex*(p.ax*(bike?.005:.0046)*flex-p.heave)-15*p.pitchV)
  p.heave+=p.pitchV*dt
+ // Vertical spring motion is driven by the ground under the car, so
+ // crossing the same shoulder at different speeds excites it differently.
+ const surface=off?.016*(Math.sin(.93*p.x+.41*p.z)+Math.sin(1.6*p.z-.38*p.x)):0
+ p.suspensionV+=dt*(235*(surface-p.roadLift)-18*p.suspensionV)
+ p.roadLift+=dt*p.suspensionV
  p.scrub=curve(Math.hypot(p.side-lr*p.rate,p.rearSpeed-u),1.8,8.7)*curve(a,2,9)
  p.slide=!bike&&u>5&&Math.abs(p.slip)>.137?Math.sign(p.slip):0
  const heading=p.yaw-(p.speed<0?-p.slip:p.slip)

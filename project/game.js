@@ -155,7 +155,7 @@ function run(){
   const index=vehicleIndex(p),liner=fly&&p.plane===1
   models.forEach((m,i)=>m.visible=i===index&&!hood)
   let model=models[index]
-  model.position.set(p.x,p.y,p.z)
+  model.position.set(p.x,p.y+p.roadLift,p.z)
   let tilt=fly?0:p.lean
   model.rotation.set(p.pitch+(fly?0:p.heave),p.yaw,p.bank+tilt,'YXZ')
   if(p.acro){
@@ -168,10 +168,10 @@ function run(){
    wheel.rotation.x-=(front?p.frontSpeed:p.rearSpeed)*dt/r
    if(!bike){
     // The sprung body pitches and rolls above tires planted on the road.
-    wheel.position.y=r+wheel.position.z*Math.sin(p.heave)-wheel.position.x*Math.sin(tilt)
+    wheel.position.y=r-p.roadLift+wheel.position.z*Math.sin(p.heave)-wheel.position.x*Math.sin(tilt)
     wheel.rotation.z=-tilt
    }
-   if(front)wheel.rotation.y=damp(wheel.rotation.y,clamp(p.wheel,-.78,.78),10,dt)
+   if(front)wheel.rotation.y=damp(wheel.rotation.y,clamp(p.wheel,-.78,.78),36,dt)
   }
   if(bike)model.position.y+=Math.abs(tilt)*.04
   interior(hood&&p.type===0,p,t)
@@ -188,14 +188,16 @@ function run(){
   population(p,quality===2)
   directions(p,!hide)
   if(!intro&&!drag){orbit=damp(orbit,0,4,dt);lift=damp(lift,0,4,dt)}
-  yaw+=angle(p.yaw-(fly?0:p.slip*.76)-yaw)*(1-Math.exp(-(fly?5:8)*dt))
+  // Follow the vehicle's turn early, then track its actual line through a slide.
+  const lead=fly?0:clamp(p.rate*.045,-.054,.054)
+  yaw+=angle(p.yaw+lead-(fly?0:p.slip*.65)-yaw)*(1-Math.exp(-(fly?5:13)*dt))
   let a=(hood?p.yaw:yaw)+orbit,wide=cam===1
   let back=hood?0:liner?(wide?115:79):fly?(wide?45:28):bike?(wide?8:5.58):wide?10.5:intro?6.78:7.35
   let pitch=fly?p.flightPath*(hood?1:.89):p.pitch*.72+clamp(p.ax*.00195,-.028,.021)
   let height=hood?(fly?1.5:bike?1.45:1.18):liner?(wide?29:19.2):fly?(wide?11:6.7):wide?4.45:intro?2.05:2.47
-  if(!fly&&!hood&&!intro)back+=clamp(p.ax*.05,-.5,.39)+sp*.008
+  if(!fly&&!hood&&!intro)back+=clamp(p.ax*.067,-.55,.47)+Math.min(.74,sp*.017)
   let elev=lift-pitch
-  camera.position.set(p.x+Math.sin(a)*back*Math.cos(elev),p.y+height+back*Math.sin(elev),p.z+Math.cos(a)*back*Math.cos(elev))
+  camera.position.set(p.x+Math.sin(a)*back*Math.cos(elev),p.y+height+back*Math.sin(elev)+p.roadLift*(hood?1:.4),p.z+Math.cos(a)*back*Math.cos(elev))
   if(hood&&!fly&&!bike){camera.position.x-=Math.cos(a)*.31;camera.position.z+=Math.sin(a)*.31}
   camera.position.y=Math.max(camera.position.y,ground(camera.position.x,camera.position.z)+.59)
   camera.rotation.set(pitch-lift-(hood?.036:fly?.148:wide?.233:intro?.101:.143),a,fly?p.bank*(hood?.92:.36):p.lean*(bike?(hood?.72:.18):.34),'YXZ')
@@ -208,7 +210,7 @@ function run(){
   }
   followingRoll=p.acro
   camera.near=fly?1.25:.12
-  camera.fov=damp(camera.fov,(hood&&!fly?69:intro?52:56)+Math.min(hood?6:13,sp*(fly?.105:.275))+(p.boost?7:0),4,dt);camera.updateProjectionMatrix()
+  camera.fov=damp(camera.fov,(hood&&!fly?69:intro?52:56)+Math.min(hood?7:16,sp*(fly?.105:.355))+(p.boost?7:0),4,dt);camera.updateProjectionMatrix()
   scene.fog.density=fly?.00055:quality===2?.0026:.00172
   sfx.run(p,traffic,t,dt,cam)
   if(desktop&&sfx.peak>0)canvas.dataset.audio='active'

@@ -1,3 +1,4 @@
+import {syncRoadSpeed} from '../src/roadPhysics.js'
 import assert from 'node:assert/strict'
 import {neutral,wheels,wings,scoreSlide} from '../src/physics.js'
 
@@ -66,4 +67,29 @@ for(const plane of [0,1]){
  assert.equal(p.lever,power)
  assert(p.yaw>.1&&p.bank>.6)
  console.log('Plane',plane,'stall and recovery OK')
+}
+
+// Start each direction change from the same half-second coasting bend.
+// Measure chassis rotation, not just the input value or steering wheel.
+for(let car=0;car<3;car++){
+ const timings=[]
+ for(const kmh of [35,60,90,130,180]){
+  for(const sign of [-1,1]){
+   const p=start(car)
+   p.speed=kmh/3.6;syncRoadSpeed(p)
+   drive(p,.5,0,sign)
+   assert(p.rate*sign>.22)
+   let ticks=0
+   while(p.rate*sign>0&&ticks<60){drive(p,1/120,0,-sign);ticks++}
+   assert(ticks<=20,'Direction change took more than 167 ms')
+   if(sign===1)timings.push(Math.round(ticks*1000/120))
+   drive(p,.65,0,0)
+   assert(Math.abs(p.rate)<.1,'Steering did not settle')
+  }
+ }
+ const p=start(car)
+ p.speed=100/3.6;syncRoadSpeed(p)
+ drive(p,5,-2,0)
+ assert(p.speed===0&&-p.z>29&&-p.z<46,'Unexpected stopping distance')
+ console.log('Car',car,'reversal ms at 35/60/90/130/180 km/h',timings.join('/'),'stop from 100 km/h',(-p.z).toFixed(1),'m')
 }
