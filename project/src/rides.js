@@ -1,3 +1,4 @@
+import {desert} from './livery.js'
 import {solo,jumbo} from './aircraft.js'
 import {body} from './coachwork.js'
 import {concorde} from './concorde.js'
@@ -147,6 +148,20 @@ export function rides(){
   ball(cyan,0,1.717,-.236,.244,.16,.244)
   ball(carbon,0,1.59,-.343,.244,.127,.213)
  })
+ for(const model of [...cars,bike]){
+  const flames=new T.Group()
+  const blue=new T.MeshBasicMaterial({color:0x277cff,transparent:true,opacity:.75,blending:T.AdditiveBlending,depthWrite:false})
+  const core=new T.MeshBasicMaterial({color:0xabeaff})
+  for(const [x,y,z] of model.userData.pipes||[[-.26,.68,1.04],[.26,.68,1.04]]){
+   for(const [material,r,h] of [[blue,.092,.88],[core,.058,.47]]){
+    const cone=new T.Mesh(new T.ConeGeometry(r,h,10),material)
+    cone.rotation.x=Math.PI/2;cone.position.set(x,y,z+h/2)
+    flames.add(cone)
+   }
+   sprite(flames,x,y,z+.08,.84,.65,0x499aff)
+  }
+  flames.visible=false;flames.name='nitro';model.add(flames)
+ }
  const jets=[]
  const jet=assemble(({box,cyl,ball,hull,faces,root})=>{
    hull(alloy,[[-8,.055,-.02,.09],[-5.3,.77,-.42,.911],[-2,1.602,-.61,1.413],[2,1.95,-.48,1.4],[6,1.53,-.345,.968]])
@@ -170,6 +185,9 @@ export function rides(){
  })
  const liner=assemble(kit=>concorde(kit,materials,jets))
  const single=assemble(kit=>solo(kit,materials,jets))
+ desert(jet,alloy,0)
+ desert(single,single.userData.coat,1)
+ delete single.userData.coat
  const airbus=assemble(kit=>jumbo(kit,materials))
  return {models:[...cars,bike,jet,liner,single,airbus],lamps,jets}
 }

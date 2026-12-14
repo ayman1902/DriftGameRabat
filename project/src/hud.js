@@ -90,6 +90,8 @@ export function hud(p){
   $('flightState').textContent=p.warning?p.warning:p.returning?'RETURNING':p.stall?'STALL  •  POWER UP':p.recovery?'RECOVERING':(p.loadG.toFixed(1)+' G   '+(p.brakeAir>.4?'AIR BRAKE':Math.round(p.bank*57.3)+'° BANK'))
   $('flightState').style.color=p.stall||p.recovery?'#ffbd71':''
  }
+ $('nitro').textContent=(fly?'BOOST':p.boost?'NITRO ACTIVE':'NITRO')+'  '+Math.ceil(p.fuel*100)+'%'
+ $('dash').classList.toggle('boosting',!!p.boost)
  $('fill').style.width=p.fuel*100+'%'
  const place=district(p.x,p.z)
  $('location').textContent=fly&&Math.hypot(p.x-airport.x,p.z-airport.z)<2090?'Rabat–Salé':fly&&!onLand(p.x,p.z)?(p.x<0?'Atlantique':'Bouregreg'):place
@@ -108,7 +110,7 @@ export function toast(s){
 export function hints(fly,p){
  const pitch=p?.aircraftPitch===false?'↑ Climb   ↓ Dive':'↓ Pull up   ↑ Dive'
  const plane='<kbd>'+pitch+'</kbd> <kbd>← →</kbd> Bank <kbd>W S</kbd> Power'+(p&&sportJet(p)?' <kbd>A D</kbd> Roll':'')+' <kbd>V</kbd> Gear <kbd>J L</kbd> Runway'
- $('hint').innerHTML=(fly?plane:p?.type===1?'<kbd>W + X</kbd> Wheelie <kbd>S</kbd> Brake <kbd>A D</kbd> Steer':'<kbd>W</kbd> Gas <kbd>S</kbd> Brake <kbd>A D</kbd> Steer <kbd>Space</kbd> Drift <kbd>B</kbd> Park')+' <kbd>M</kbd> Map'
+ $('hint').innerHTML=(fly?plane:p?.type===1?'<kbd>W + X</kbd> Wheelie <kbd>S</kbd> Brake <kbd>A D</kbd> Steer':'<kbd>W</kbd> Gas <kbd>S</kbd> Brake <kbd>A D</kbd> Steer <kbd>Space</kbd> Drift <kbd>Shift</kbd> Nitro')+' <kbd>M</kbd> Map'
  $('hint').hidden=false;clearTimeout(timer2);timer2=null
 }
 export function fadeHelp(){

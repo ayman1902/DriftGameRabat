@@ -45,7 +45,7 @@ function transmission(p,c,dt,locked){
  const t=Math.min(6.999,p.rpm/c.red*7),k=Math.floor(t)
  const torque=c.torque[k]+(c.torque[k+1]-c.torque[k])*(t-k)
  const power=(1-curve(rpm/c.red,.976,1))*(1-curve(p.shift/c.shift,.05,.74))
- return torque*p.throttle*power*ratio*.92/(c.radius*c.mass)*(p.boost?1.45:1)
+ return torque*p.throttle*power*ratio*.92/(c.radius*c.mass)*(p.boost?1.75:1)
 }
 // A normalized contact curve peaks at finite slip and falls toward sliding
 // friction. Both components draw from one friction budget per axle.
@@ -174,7 +174,11 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  const fy=frontGrip*tire(Math.abs(alpha))*Math.sign(alpha)
  const wheelContact=1-.94*curve(p.wheelie,.025,.42)
  const frontSide=(fy*Math.cos(p.wheel)+fx*Math.sin(p.wheel))*wheelContact
- const ax=fx*Math.cos(p.wheel)-travel*fy*Math.sin(p.wheel)+rx-g*Math.sin(p.pitch)
+ // Under nitro a limited front drive assist uses the available tire
+ // budget. Steering, unloading the front wheel or braking cuts assistance.
+ const reserve=Math.sqrt(Math.max(0,frontGrip**2-fy**2))
+ const assist=p.boost&&!braking&&!locked&&!off?Math.min(3.35,reserve)*p.throttle*wheelContact*(1-curve(a,59,86)):0
+ const ax=assist+fx*Math.cos(p.wheel)-travel*fy*Math.sin(p.wheel)+rx-g*Math.sin(p.pitch)
  const ay=travel*(frontSide+ry)+(1-travel)*u*u*Math.tan(p.wheel)/L
  const moment=(frontSide*lf-ry*lr)/c.inertia
  const dynamic=clamp(p.rate+dt*(moment-.46*p.rate),-1.92,1.92)

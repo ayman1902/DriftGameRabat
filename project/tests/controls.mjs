@@ -134,3 +134,11 @@ change(2,2);reset(places[0]);hold('KeyD')
 let rotation=0
 for(let t=0;t<240;t++){step(1/120);rotation-=p.rollRate/120}
 assert(rotation>Math.PI*2&&!p.crashed)
+
+change(0,0);reset(practice);hold('KeyW');run(2)
+const normal=p.speed
+reset(practice);hold('KeyW','ShiftLeft');run(2)
+assert(p.speed>normal+3&&p.boost&&p.fuel<.6)
+hold('KeyS','ShiftLeft');run(.1);assert(!p.boost&&p.brake)
+const left=p.fuel;hold();run(.25);assert(p.fuel>left)
+console.log('Nitro speed gain at two seconds',Math.round((p.speed-normal)*3.6),'km/h after braking')

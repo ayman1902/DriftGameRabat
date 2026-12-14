@@ -187,6 +187,11 @@ function run(){
   const index=vehicleIndex(p),liner=fly&&!sportJet(p)
   models.forEach((m,i)=>m.visible=i===index&&!hood)
   field(p)
+  if(!fly){
+   const flames=models[index].getObjectByName('nitro')
+   flames.visible=!!p.boost
+   if(p.boost)flames.children.forEach((o,i)=>{if(o.isMesh)o.scale.y=.84+.23*Math.sin(t*97+i)})
+  }
   let model=models[index]
   model.position.set(p.x,p.y+p.roadLift,p.z)
   let tilt=fly?0:p.lean

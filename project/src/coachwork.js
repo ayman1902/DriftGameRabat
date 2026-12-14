@@ -126,6 +126,7 @@ export function body(kit,materials,id,lamps){
   const exhaustX=drift?.663:.738
   if(!drift||s<0)for(const off of drift?[0]:[-.083,.083]){
    const r=drift?.108:.074,x=s*exhaustX+off
+   ;(root.userData.pipes??=[]).push([x,.292,end+.17])
    cyl(chrome,x,.292,end+.067,r,.151,Math.PI/2)
    cyl(carbon,x,.292,end+.147,r*.8,.014,Math.PI/2)
   }

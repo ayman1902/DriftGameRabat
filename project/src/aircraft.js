@@ -12,6 +12,7 @@ function foil(faces,mat,outline,h=.08){
 }
 export function solo({box,cyl,ball,hull,faces,root},{gloss,carbon,chrome,sprite},jets){
  const paint=gloss(0x495669,.14),edge=gloss(0x939eb0,.16),visor=gloss(0x704623,.45)
+ root.userData.coat=paint
  hull(paint,[[-8,.06,.08,.12],[-6,.63,-.33,.91],[-4.7,1.1,-.59,1.45],[-2,1.42,-.8,1.99],[.15,1.81,-.68,1.91],[3.24,1.43,-.55,1.51],[5.85,.94,-.55,1.53],[6.35,.83,-.54,1.45]])
  hull(edge,[[-8.1,.014,.1,.03],[-7.54,.28,-.035,.36],[-6.67,.47,-.22,.7]])
  ball(visor,0,.95,-3.36,.7,.81,1.75,-.11)

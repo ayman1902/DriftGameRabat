@@ -70,7 +70,7 @@ export function audioSystem(){
   const slide=p.scrub
   skid.tune(0,fly?0:slide*1.52,1090+speed*6+Math.sin(t*27)*123)
   road.tune(0,fly?0:v*(p.off?1.7:.48),p.off?170:470)
-  boost.tune(0,p.boost?.92:0,530+v*1520)
+  boost.tune(0,p.boost?1.18:0,680+v*1910,.026)
   surf.tune(0,!fly&&p.waterfront?.105+.066*Math.sin(t*.68):0,920+100*Math.sin(t*.61))
   if(p.hit!==lastHit){
    lastHit=p.hit;bump.volume.gain.cancelScheduledValues(ac.currentTime)

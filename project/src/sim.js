@@ -15,7 +15,7 @@ export function readController(pad){
  const stick=clamp((Math.abs(x)-.095)/.905,0,1)
  const trigger=i=>clamp(((pad?.buttons[i]?.value||0)-.045)/.955,0,1)
  Object.assign(padInput,{turn:-Math.sign(x)*stick*(.56+.44*stick),
-   gas:trigger(7),brake:trigger(6),lock:!!pad?.buttons[0]?.pressed,pull:!!pad?.buttons[3]?.pressed})
+   gas:trigger(7),brake:trigger(6),nitro:!!pad?.buttons[1]?.pressed,lock:!!pad?.buttons[0]?.pressed,pull:!!pad?.buttons[3]?.pressed})
 }
 export const damp=(a,b,d,t)=>mix(a,b,1-Math.exp(-d*t))
 export const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -187,11 +187,13 @@ export function step(dt){
  const sport=p.type===2&&sportJet(p)
  const turn=sport?held('ArrowLeft')-held('ArrowRight'):held('KeyA','ArrowLeft')-held('KeyD','ArrowRight')||(p.type!==2?padInput.turn:0)
  const roll=sport?held('KeyQ','KeyA')-held('KeyE','KeyD'):0
- const space=held('Space')||(p.type!==2&&padInput.lock), boost=held('ShiftLeft','ShiftRight')
+ const space=held('Space')||(p.type!==2&&padInput.lock), boost=held('ShiftLeft','ShiftRight')||padInput.nitro
  cityStep(p,dt)
  if(go||turn||roll||space||boost||keys.has("ArrowUp")||keys.has("ArrowDown")){p.cruise=false;fadeHelp()}
- p.boost=boost&&p.fuel>0&&(go>0||p.type===2)
- if(!boost||p.boost)p.fuel=clamp(p.fuel+dt*(p.boost?-.19:.108),0,1)
+ const flying=p.type===2
+ p.boost=boost&&p.fuel>0&&(flying?!p.grounded&&!p.crashed:go>0&&!space&&p.speed>=0)
+ const cleanSlide=!flying&&p.slide&&!p.off&&p.speed>7&&!p.brake
+ if(!boost||p.boost)p.fuel=clamp(p.fuel+dt*(p.boost?(flying?-.19:-.24):cleanSlide?.32:.085),0,1)
  if(p.cruise){
    const before=p.yaw,curve=Math.abs(angle(at(p.distance+31).yaw-before))
    let pace=clamp(23-curve*18,7,23)
