@@ -32,46 +32,20 @@ nav button{padding:10px 14px;display:flex;align-items:center;gap:8px}nav svg{hei
 kbd{font:700 12px Arial;display:inline-block;padding:4px 7px;border:1px solid #ffffff73;background:#ffffff18;border-radius:4px;margin-left:8px}kbd:first-child{margin-left:0}
 #menu,#loading{display:grid;place-items:center;background:#0e0b22c9}
 #loading{font:italic 900 26px Arial;letter-spacing:2px}
-.panel{display:grid;grid-template-columns:1fr 1fr;width:min(940px,95%);max-height:95vh;overflow:auto;border:1px solid #ffffff27;border-radius:18px;background:#14152a;box-shadow:0 10px 100px #11102566}
-section{padding:34px}section:first-child{background:#1d2139}
-h1{font:italic 900 38px Arial;letter-spacing:-1px;margin:0 0 16px}h2{font-size:13px;text-transform:uppercase;letter-spacing:2px;color:var(--mint);margin:0 0 15px}
-#atlas{width:100%;height:clamp(150px,38vh,342px);object-fit:contain}
-#places,.options{display:flex;gap:7px;flex-wrap:wrap;margin-top:15px}.panel button{padding:10px 13px;background:#ffffff11;border-radius:6px;font-size:13px}.panel button:hover{background:#ffffff24}
-#resume{background:var(--mint);color:#15212b;width:100%;padding:14px;margin-top:15px;font-weight:800}
-table{width:100%;font-size:14px;border-collapse:collapse}td{padding:8px 0;border-bottom:1px solid #ffffff15;color:#dddcec}td+td{text-align:right;color:white}
 p{color:#bfc0d9;line-height:1.5;margin:14px 0}
-@media(max-width:950px),(max-height:610px){#hint{bottom:2vh;font-size:11px;padding:7px}#local,#dash{bottom:12vh}#trip{top:14vh}.brand,nav{zoom:.8}.panel{font-size:12px}section{padding:18px}td{padding:5px 0}}
-@media(max-width:665px){.panel{display:block}#hint{display:none}.brand,nav{zoom:.67}#local,#dash{zoom:.7;bottom:5vh}#trip{top:17vh}}
-#platform{letter-spacing:1.7px;font:bold 11px Arial;color:var(--mint);text-transform:uppercase;margin-bottom:10px}
+@media(max-width:950px),(max-height:610px){#hint{bottom:2vh;font-size:11px;padding:7px}#local,#dash{bottom:12vh}#trip{top:14vh}.brand,nav{zoom:.8}}
+@media(max-width:665px){#hint{display:none}.brand,nav{zoom:.67}#local,#dash{zoom:.7;bottom:5vh}#trip{top:17vh}}
 #error{max-width:min(510px,92vw);background:#1d2139;border:1px solid #ffffff20;padding:32px;border-radius:18px;font:500 16px 'Segoe UI',sans-serif;letter-spacing:normal}
 #error h1{font-size:30px}#error p{color:#edebfc}#error code{color:#bbc2d8;display:block;font-size:13px;overflow-wrap:anywhere}
 #retry{background:var(--mint);color:#14152a;border-radius:7px;padding:10px 17px;font-weight:700;margin-top:25px}
-#audio{display:flex;align-items:center;gap:10px;margin-top:10px}#sound{min-width:100px}#volume{accent-color:var(--mint);flex:1;min-width:45px}#audio kbd{margin:0}
 #location{max-width:255px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}#map{margin:auto}
-#atlas{height:clamp(175px,36vh,320px)}.panel{width:min(1000px,96%)}
-@media(max-height:780px){section{padding:20px}td{padding:6px 0}}
 #toast{top:21vh}#local{width:clamp(180px,22vh,255px)}#location{font-size:clamp(14px,1.9vh,19px)}#places button:last-child{color:var(--mint)}
-@media(max-height:630px){.panel{zoom:.8;max-height:118vh}#hud{font-size:12px}#local,#dash{zoom:.65}#trip{font-size:11px;top:4vh}#toast{top:22vh}#hint{zoom:.85}}
-@media(max-height:510px){.panel{zoom:.69;max-height:137vh}#performance{margin:6px 0}#resume{margin-top:4px;padding:10px}#trip{top:14vh}#toast{top:28vh;font-size:12px}.brand,nav{zoom:.66}}
+@media(max-height:630px){#hud{font-size:12px}#local,#dash{zoom:.65}#trip{font-size:11px;top:4vh}#toast{top:22vh}#hint{zoom:.85}}
+@media(max-height:510px){#trip{top:14vh}#toast{top:28vh;font-size:12px}.brand,nav{zoom:.66}}
 #guide{position:absolute;bottom:calc(5vh + clamp(134px,19vh,230px) + 52px);left:var(--edge);display:flex;align-items:center;gap:12px;padding:11px 16px;background:#111426df;border-radius:9px;border-left:4px solid #ff6bd4;max-width:32vw}
 #guide strong,#remaining{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}#guide div{overflow:hidden}#symbol{font:bold 27px Arial;color:#ff8cdc}#remaining{font-size:12px;color:#ddddef;margin-top:3px}
-.panel{width:min(1240px,96%);grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr)}
-.panel section{padding:24px;min-width:0}.panel td{padding:6px 0}
-#board{position:relative;height:clamp(230px,46vh,490px);overflow:hidden;border-radius:10px;background:#13374c}
-#atlas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none;object-fit:fill}
-#zoom{position:absolute;right:10px;top:10px;display:grid;gap:4px}#zoom button{background:#101426e6;font:700 19px Arial;padding:6px;width:34px}
-#credit{position:absolute;bottom:5px;right:7px;letter-spacing:0;font-size:10px;text-transform:none;background:#111427b8;padding:3px;pointer-events:none}
-#destination,#routebar{display:flex;align-items:center;gap:9px}
-#summary{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#destination{min-height:38px;margin-top:4px}
-#clear{color:#ff9cda;padding:5px 8px}
-#places{margin:3px 0 14px;gap:6px}#places button{padding:8px 11px}
-#places button.chosen{background:#ff7dd6;color:#251b30}
-#routebar button{flex:1;padding:12px;font-weight:800}
-#routebar button:disabled{opacity:.48;cursor:default}#startRoute{background:var(--mint);color:#182138}
-@media(max-height:780px){.panel section{padding:16px 20px}.panel td{padding:5px 0}#board{height:42vh}#performance{margin:7px 0}#resume{margin-top:5px;padding:11px}.panel h1{font-size:32px;margin-bottom:10px}}
-@media(max-height:630px){#guide{bottom:37vh;zoom:.8}#board{height:50vh}.panel section{padding:13px}.panel td{padding:3.5px 0}}
+@media(max-height:630px){#guide{bottom:37vh;zoom:.8}}
 @media(max-width:665px){#guide{bottom:32vh;max-width:60vw}}
-@media(min-width:666px){.panel section:first-child{display:flex;flex-direction:column}#board{flex:1 0 auto}#atlas{position:absolute;inset:0}}
 #openGarage{background:#14172ad9;border-radius:9px;font-weight:800;color:var(--mint);border:1px solid #ffffff3d}
 #garage{position:fixed;inset:0;background:linear-gradient(90deg,#0e1228f7,#0e1228ce 24%,transparent 59%),linear-gradient(0deg,#0e0e22bd,transparent 32%);overflow:auto}
 #rotate{position:absolute;inset:9vh 0 18vh 35vw;cursor:grab;touch-action:none}
@@ -102,72 +76,16 @@ p{color:#bfc0d9;line-height:1.5;margin:14px 0}
 @media(max-height:550px){#hud:has(#flight:not([hidden])) #toast{top:72%}}
 @media(max-width:1380px){#trip{top:14vh}#hint{font-size:11px}#openGarage{padding:7px}.brand,nav{zoom:.76}}
 @media(max-width:800px){#openGarage{font-size:11px}#hint{display:none}#description{font-size:12px}#values{gap:1vw}}
-#pitchMode{padding:3px 6px;font-size:13px;color:var(--mint)}
 .brand small{letter-spacing:1.4px}
 @media(max-width:1250px){#hint{font-size:11px;gap:5px;padding:9px 10px}#hint kbd{margin-left:3px}}
-.airbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:10px;color:var(--mint);font-size:12px;letter-spacing:1px}.airbar b{margin-right:auto}.airbar button{padding:7px 10px;color:#c0fff8;background:#124244}
 #airInfo{position:absolute;left:50%;transform:translateX(-50%);top:61%;white-space:nowrap;padding:6px 10px;background:#09182abf;border-radius:5px;color:#b4ffeb;font:bold 13px monospace}
 #flightState.critical{color:white!important;background:#b8203a;padding:7px 12px;font-size:16px}
-@media(min-width:666px) and (max-height:720px){.panel{zoom:.84;max-height:112vh}.panel #board{height:39vh}.options{margin-top:8px}.panel button{padding:7px 9px}.panel section{padding:13px}.panel td{padding:4px 0}.panel h1{font-size:27px;margin:3px 0}}
-@media(min-width:666px) and (max-height:760px){
- .panel{zoom:1;max-height:96vh;grid-template-columns:minmax(0,1.5fr) minmax(330px,1fr)}
- .panel section{padding:12px 15px}.panel td{font-size:12px;padding:3px 0}.panel button{font-size:12px;padding:7px 9px}
- .panel h1{font-size:25px;margin:5px 0}#board{flex:1 1 auto;height:32vh;min-height:145px}
- #places,.options,.airbar,#performance{margin-top:7px}#resume{margin-top:5px;padding:9px}
- .airbar b{font-size:14px}.panel #performance{font-size:11px;margin-bottom:3px}
-}
 #nitro{font:italic 900 11px Arial;letter-spacing:.13em;color:var(--mint);margin:7px 0 0}#boost{margin:5px 0 10px}.boosting #nitro{color:#96e8ff}.boosting #fill{background:#80dfff}.boosting #num{text-shadow:0 0 30px #2a99ff}
-#home{position:fixed;inset:0;--pad:5.4vw;background:linear-gradient(90deg,#080d18ed 0%,#0a101caa 24%,transparent 60%),linear-gradient(0deg,#080d1afc 0%,#090d1938 23%,transparent 51%,#080d1924 78%,#080d1990);color:#fffaf1}
-#home header,#home footer{position:absolute;display:flex;align-items:center;justify-content:space-between;left:var(--pad);right:var(--pad)}
-#home header{top:5.2vh}#home footer{bottom:5.4vh}
-.rrLocation,.quick,.buildInfo,.selector,#home button{display:flex;align-items:center;gap:1em}
-.rrLocation{font:800 clamp(10px,1vw,18px) 'Segoe UI';letter-spacing:.18em}
-.rrLocation span{opacity:.62}
-.rrMark{transform:skewX(-18deg);display:inline-block;height:1.52em;width:.56em;background:#ff492e;box-shadow:.8em 0 #ff8c45,1.6em 0 #fff6dc;margin-right:1.95em}
-#home button{border-radius:6px;font-weight:750;justify-content:center}
-#home button:hover{color:white;background:#ffffff2e}
-#home button:active{transform:translateY(2px)}
-#home button svg{width:1.3em;height:1.3em;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
-#home .quick button,.selector button{padding:0 1.15em;height:3em;border:1px solid #ffffff40;background:#0b1123a6;font-size:clamp(12px,1vw,19px)}
-#home .quick button:hover,.selector button:hover{background:#222836}
-#home #screenKey{padding:0;width:3em}
-#home .intro{position:absolute;left:var(--pad);top:49%;transform:translateY(-50%)}
-#home h1{width:min(37vw,68vh);margin:0 0 5.4vh -.5vw;line-height:0;filter:drop-shadow(0 .8vh 2.2vh #130d144f)}
-#home .actions{width:min(24vw,42vh);display:grid;gap:1vh}
-#home .actions button{font-size:clamp(14px,1.42vw,30px);padding:0 1em;height:clamp(40px,7.1vh,82px);justify-content:flex-start;gap:.87em;background:#0d1429bd;border:1px solid #ffffff36}
-#home .actions button:hover{background:#29374a}
-#home #play,#home #prefBack{background:#ff5436;color:white;border-color:#ff7954}
-#home #play:hover,#home #prefBack:hover{background:#ff7848}
-#home kbd{margin:0 0 0 auto;border:1px solid #ffffff66;background:transparent;color:inherit;font:750 .55em 'Segoe UI';letter-spacing:.08em;padding:.3em .6em;box-shadow:none}
-#home #exitHome{font-size:1.2em;padding:.45em 0}#home #exitHome:hover{color:#ff835b;background:none}
-.buildInfo{font-size:clamp(11px,.92vw,19px);gap:1.6vw}.buildInfo span{letter-spacing:.12em;color:#c6cbd6}
-.selector div{min-width:15.5vw;text-align:center}.selector small{display:block;color:#ff9a67;font-size:clamp(10px,.86vw,17px);text-transform:uppercase;letter-spacing:.16em}
-.selector strong{font:italic 900 clamp(20px,2.25vw,48px) 'Arial Black',Arial;letter-spacing:-.048em}
-#home .selector button{font:400 clamp(26px,2.15vw,52px) Arial;width:1.45em;height:1.45em;padding:0 0 .1em}
-#startModes,#roadModes{display:flex;gap:5px;margin:-2.4vh 0 2.2vh}#startModes button,#roadModes button{background:#0b1123a8;padding:.64em .9em;font-size:clamp(11px,.97vw,22px)}
-#startModes .picked,#roadModes .picked{background:#fff9ed;color:#151629}
-.rrDistrict{margin:-2.6vh 0 2.6vh;padding:.6em 1em;background:#ff6a3d26;border:1px solid #ff8a5c80;border-radius:8px;color:#ffd9c4;font-size:clamp(11px,.97vw,22px);cursor:pointer}.rrDistrict:hover{background:#ff6a3d55}
-.rrCard{position:absolute;right:var(--pad);bottom:15vh;width:min(25vw,46vh);padding:1.3em 1.4em;background:#0b1123c4;border:1px solid #ffffff2e;border-radius:12px;font-size:clamp(11px,.9vw,18px);backdrop-filter:blur(6px)}
-.rrCard p{margin:0 0 1em;line-height:1.45;color:#e8e3d8}
-#rrStats{display:flex;gap:.5em;flex-wrap:wrap}#rrStats span{padding:.35em .7em;border-radius:6px;background:#ffffff14;border:1px solid #ffffff26;font-weight:600}
-.rrKeys{margin-top:1em;color:#b9c3cf;font-size:.9em;letter-spacing:.02em}.rrKeys kbd{display:inline-block;padding:.1em .45em;margin:0 .15em;border:1px solid #ffffff40;border-radius:4px;background:#ffffff12;font:inherit}
-@media (max-aspect-ratio:4/3){.rrCard{display:none}}
-#config{background:#11192a;color:white;border-radius:16px;width:min(440px,88vw);border:1px solid #ffffff36;padding:28px}
-#config::backdrop{background:#070c18b8}
-#config button,#config label{width:100%;padding:15px;background:#202a3b;margin:7px 0;display:flex;align-items:center;justify-content:space-between;border-radius:6px}
-#config input{accent-color:#ff6e40;width:45%}
 #lineup{grid-template-columns:repeat(8,1fr);gap:.55vw}#lineup button{font-size:clamp(11px,1.02vw,22px);padding:1.65vh .15em}
 #garageTitle span,#category{color:#ff945b}#choose,#resume{background:#ff603e;color:white}#choose:hover,#resume:hover{background:#ff7848;color:white}#lineup button.chosen{background:#55251e;color:#ffdda1;border-color:#ff744d}
-#menu .panel{background:#10182b}#menu section:first-child{background:#172134}.panel h2{color:#ff9b66}
 #hud .brand b{font:italic 900 clamp(18px,1.98vw,35px)/1 'Arial Black',Arial;letter-spacing:-.06em}#hud .brand em{color:#ff7146}
-@media(max-width:850px){#home .actions{width:clamp(158px,34vw,245px)}#home .actions button{height:6.5vh;min-height:30px}#home h1{width:42vw}#lineup{grid-template-columns:repeat(4,1fr);bottom:3vh}#garageHint{display:none}}
-@media(max-aspect-ratio:1/1){#home .intro{top:39%}#home .selector div{min-width:119px}#home .buildInfo span,#home kbd{display:none}#home h1{width:67vw}#home .actions{width:52vw}.rrLocation{gap:.35em}}
-@media(max-height:480px){#home .actions button{min-height:27px;height:8.5vh;font-size:12px}#home h1{width:56vh;margin-bottom:4vh}#home .intro{top:51%}#home header{top:2vh}#home footer{bottom:2vh}}
-#home .intro,#home footer{animation:riseIn .35s ease-out both}
-@keyframes riseIn{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:none}}
-@media(prefers-reduced-motion:reduce){#home .intro,#home footer{animation:none}}
-#menu .panel{scrollbar-width:thin;scrollbar-color:#ffffff45 transparent}
-#menu .panel .options{gap:6px}#menu .options button{padding:8px 10px}#menu #resume{margin-top:8px}
+@media(max-width:850px){#lineup{grid-template-columns:repeat(4,1fr);bottom:3vh}#garageHint{display:none}}
+@media(max-aspect-ratio:1/1){.rrLocation{gap:.35em}}
 #menu #goHome{color:#ffab7c}
 #tabs{position:absolute;left:5vw;width:90vw;bottom:calc(4vh + 2 * clamp(40px,5.6vh,62px) + 22px);display:flex;gap:6px;flex-wrap:wrap}
 #tabs button{padding:.55em 1.1em;border-radius:20px;background:#12162bcc;border:1px solid #ffffff30;font-size:clamp(11px,.92vw,17px);font-weight:700}
@@ -177,17 +95,107 @@ p{color:#bfc0d9;line-height:1.5;margin:14px 0}
 #garageHint{bottom:calc(4vh + 2 * clamp(40px,5.6vh,62px) + 74px)}
 #spec{top:40%}#rotate{bottom:30vh}
 @media(max-width:1100px){#lineup{grid-template-columns:repeat(6,1fr);max-height:24vh;overflow:auto}#tabs{bottom:calc(29vh + 8px)}#garageHint{display:none}}
-#config{max-height:92vh;overflow:auto}#config button,#config label{padding:11px 15px;margin:5px 0}
-#config #prefBack{background:#ff5436;justify-content:center;font-weight:800}
 #hud[data-big=true] #location,#hud[data-big=true] #stat,#hud[data-big=true] #nitro{font-size:19px}
 #hud[data-big=true] #trip,#hud[data-big=true] #hint,#hud[data-big=true] #toast{font-size:18px}
-.padHelp{font-size:11px;margin:8px 0 0}
 body.pad button:focus,body.pad input:focus{outline:3px solid var(--mint);outline-offset:2px}
+/* Menus */
+:root{--glass:#0d1429d4;--line:#ffffff24;--accent:#ff5436;--cream:#fff9ed;--soft:#b9c3d6}
+h1{font:italic 900 38px Arial;letter-spacing:-1px;margin:0 0 16px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:2px;color:var(--mint);margin:0 0 15px}
+button svg{flex:none}
+.primary{background:var(--accent)!important;border-color:#ff8a6a!important;color:#fff!important}
+.primary:hover{background:#ff7048!important}
+.eyebrow{font:800 11px Arial;letter-spacing:.24em;text-transform:uppercase;color:#ff9a67;margin-bottom:8px}
+.keyList div{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:clamp(3px,.65vh,7px) 0;border-bottom:1px solid #ffffff14;font-size:13px;color:#e4e6f2}
+.keyList kbd{margin:0;white-space:nowrap}
+#home{position:fixed;inset:0;--pad:clamp(22px,4.4vw,86px);color:var(--cream);background:linear-gradient(90deg,#070c17f5 0%,#080d18c4 24%,#080d1800 52%),linear-gradient(0deg,#070c17e0 0%,#070c1700 30%,#070c1700 82%,#070c1790)}
+#home header{position:absolute;top:clamp(14px,3.6vh,42px);left:var(--pad);right:var(--pad);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.rrLocation{display:flex;align-items:center;gap:.9em;font:800 clamp(10px,.9vw,16px) 'Segoe UI';letter-spacing:.24em}
+.rrMark{transform:skewX(-18deg);display:inline-block;height:1.5em;width:.55em;background:#ff492e;box-shadow:.8em 0 #ff8c45,1.6em 0 #fff6dc;margin-right:1.9em}
+.quick{display:flex;gap:10px}
+#home button{border-radius:10px;font-weight:750}
+#home button:hover{color:#fff;background:#2a3552e6}
+#home button:active{transform:translateY(2px)}
+#home button svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#home .quick button{display:flex;align-items:center;gap:9px;height:40px;padding:0 15px;border-radius:20px;background:var(--glass);border:1px solid var(--line);font-size:13px}
+#home .intro{position:absolute;left:var(--pad);top:52%;transform:translateY(-50%);width:clamp(270px,24vw,440px)}
+#home h1{width:min(100%,44vh);margin:0 0 clamp(12px,3.2vh,36px) -6px;line-height:0;filter:drop-shadow(0 .8vh 2.2vh #130d144f)}
+.segmented{display:flex;gap:4px;padding:4px;border-radius:13px;background:var(--glass);border:1px solid var(--line);margin-bottom:clamp(9px,1.6vh,16px)}
+#home .segmented button{flex:1;padding:.65em .3em;font-size:clamp(11px,.82vw,15px)}
+#home .segmented .picked{background:var(--cream);color:#151629}
+.actions{display:grid;gap:clamp(5px,.9vh,10px)}
+#home .actions button{display:flex;align-items:center;gap:15px;text-align:left;min-height:clamp(38px,6.2vh,62px);padding:4px 18px;background:var(--glass);border:1px solid var(--line);font-size:clamp(14px,1.08vw,20px);transition:transform .15s,background .15s}
+#home .actions button:hover{transform:translateX(6px)}
+.actions span{display:block;line-height:1.15}
+.actions em{display:block;font:600 clamp(10px,.72vw,13px) 'Segoe UI';color:var(--soft);margin-top:2px}
+.actions kbd{margin-left:auto}
+#home .actions #play{min-height:clamp(52px,8.6vh,88px);font:italic 900 clamp(20px,1.8vw,32px) 'Arial Black',Arial}
+#play em{color:#ffe3da}
+.rrCard{position:absolute;right:var(--pad);bottom:clamp(48px,8.4vh,96px);width:clamp(270px,25vw,440px);padding:16px 18px 18px;border-radius:16px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px)}
+.cardHead{display:flex;align-items:center;gap:12px;text-align:center}.cardHead>div{flex:1;min-width:0}
+#home .step{width:38px;height:38px;flex:none;border-radius:50%;border:1px solid var(--line);font:400 24px/1 Arial;padding:0 0 3px}
+#rrType{color:#ff9a67;font:700 10px Arial;letter-spacing:.06em;margin:0 0 3px}
+#rrName{display:block;font:italic 900 clamp(19px,1.7vw,34px)/1.15 'Arial Black',Arial;letter-spacing:-.04em}
+.rrCard p{margin:12px 0;font-size:clamp(11px,.85vw,15px);line-height:1.45;color:#e8e3d8;text-align:center}
+#rrStats{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;font-size:12px}#rrStats span{padding:.35em .75em;border-radius:6px;background:#ffffff14;border:1px solid var(--line)}
+.rrKeys{margin-top:13px;padding-top:12px;border-top:1px solid var(--line);color:var(--soft);font-size:11px;line-height:2;text-align:center}
+.rrKeys kbd,.hintbar kbd{margin:0 2px;font-size:10px;padding:2px 5px}
+.hintbar{position:absolute;left:var(--pad);right:var(--pad);bottom:clamp(10px,2.4vh,28px);display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:12px;color:var(--soft)}
+#home #exitHome{padding:6px 12px;margin-right:14px;border:1px solid var(--line);background:var(--glass);font-size:12px}
+@media(max-height:620px){.rrCard p,.rrKeys{display:none}#home h1{width:min(100%,36vh);margin-bottom:10px}.actions em,.eyebrow{display:none}#home .actions button{min-height:34px}#home .actions #play{min-height:46px}}
+@media(max-width:800px){.rrCard,.hintbar>div:first-child{display:none}#home .intro{width:min(70vw,300px)}#home .quick button span{display:none}}
+#pauseMenu{position:fixed;inset:0;display:flex;justify-content:space-between;align-items:flex-start;gap:30px;overflow:auto;padding:clamp(16px,4.5vh,60px) clamp(22px,4.4vw,86px);background:linear-gradient(90deg,#070c17f5,#070c17b8 45%,#070c1773)}
+.pauseList{display:grid;gap:clamp(4px,.9vh,9px);width:clamp(240px,23vw,390px);margin:auto 0}
+.pauseList h2{font:italic 900 clamp(28px,5.4vh,56px)/1 'Arial Black',Arial;letter-spacing:-.04em;text-transform:none;color:var(--cream);margin:0 0 clamp(6px,1.6vh,18px)}
+.pauseList button{display:flex;justify-content:space-between;align-items:center;gap:12px;height:clamp(34px,5.8vh,54px);padding:0 18px;border-radius:11px;background:var(--glass);border:1px solid var(--line);font-size:clamp(13px,1.05vw,18px);font-weight:750;text-align:left;transition:transform .15s,background .15s}
+.pauseList button:hover{transform:translateX(6px)}
+.pauseCard{width:clamp(270px,27vw,450px);margin:auto 0;padding:22px 24px;border-radius:18px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px)}
+.pauseCard h3{font:italic 900 clamp(20px,2vw,32px) 'Arial Black',Arial;letter-spacing:-.04em;margin:0 0 10px}
+#performance{font-size:11px;margin:14px 0 8px}
+#platform{letter-spacing:1.7px;font:bold 10px Arial;color:var(--mint);text-transform:uppercase}
+@media(max-width:700px){.pauseCard{display:none}}
+.panel{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,27vw,420px);width:96vw;height:93vh;overflow:hidden;border-radius:18px;border:1px solid var(--line);background:#10182b}
+#board{position:relative;overflow:hidden;background:#13374c;min-height:0}
+#atlas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+#zoom{position:absolute;right:12px;top:12px;display:grid;gap:5px}#zoom button{background:#101426e6;font:700 19px Arial;width:38px;height:38px;border-radius:8px}
+#credit{position:absolute;bottom:5px;right:7px;letter-spacing:0;font-size:10px;text-transform:none;background:#111427b8;padding:3px;pointer-events:none;margin:0}
+.side{display:flex;flex-direction:column;gap:clamp(6px,1.2vh,11px);min-height:0;overflow:auto;padding:clamp(12px,2.2vh,24px)}
+.sideHead{display:flex;justify-content:space-between;align-items:center;gap:10px}.sideHead h2{margin:0;color:#ff9b66}.side #mapBack{flex:none;white-space:nowrap}.side #mapBack kbd{margin-left:6px}
+.side h3{font:800 11px Arial;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);margin:clamp(4px,1.4vh,14px) 0 0}
+.side button{padding:clamp(6px,1.15vh,11px) 12px;border-radius:8px;background:#ffffff12;font-size:13px}
+.side button:hover{background:#ffffff26}
+#destination{display:flex;align-items:center;gap:9px;min-height:44px;padding:4px 12px;border-radius:9px;background:#0a1020}
+#summary{flex:1;font-size:13px}#clear{color:#ff9cda}
+#routebar{display:flex;gap:8px}#routebar button{flex:1;font-weight:800}#routebar button:disabled{opacity:.45;cursor:default}
+.side #startRoute{background:var(--mint);color:#182138}
+#places,.airbar{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.side #places button{text-align:left}.side #places button:last-child{color:var(--mint)}
+.side #places button.chosen{background:#ff7dd6;color:#251b30}
+.airbar kbd{margin-left:6px}
+@media(max-width:800px){.panel{grid-template-columns:1fr;grid-template-rows:42vh minmax(0,1fr)}}
+dialog{background:#10182b;color:#fff;border:1px solid var(--line);border-radius:18px;padding:0;width:min(760px,94vw);max-height:92vh;overflow:auto;box-shadow:0 20px 90px #000a}
+dialog::backdrop{background:#050914c4;backdrop-filter:blur(4px)}
+.dialogHead{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 24px;background:#10182b;border-bottom:1px solid var(--line)}
+.dialogHead h2{font:italic 900 24px 'Arial Black',Arial;letter-spacing:-.03em;text-transform:none;color:var(--cream);margin:0}
+.dialogHead button{padding:8px 14px;border-radius:8px;background:#ffffff14}
+.groups{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:6px 26px;padding:14px 24px 22px}
+.groups h3{font:800 11px Arial;letter-spacing:.22em;text-transform:uppercase;color:#ff9a67;margin:10px 0 7px}
+.row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;min-height:42px;padding:8px 14px;margin:5px 0;border-radius:9px;background:#1b2540;text-align:left;font-size:13px}
+button.row:hover{background:#263255}
+.row strong{color:var(--mint);white-space:nowrap}
+.row input{accent-color:#ff6e40;width:46%;margin:0}
+@media(max-width:700px){.groups{grid-template-columns:1fr}}
+#quarters{width:min(520px,94vw)}
+#quarterList{display:grid;gap:8px;padding:16px 24px 22px}
+#quarterList button{display:block;text-align:left;padding:13px 16px;border-radius:11px;background:#1b2540;border:1px solid transparent}
+#quarterList button span{display:block;color:var(--soft);font-weight:500;font-size:12px;margin-top:2px}
+#quarterList button.chosen{border-color:#ff744d;background:#3a2030}
+#leave kbd{margin-left:8px}
 </style></head><body>
 <canvas id="view"></canvas>
 <main id="home" hidden aria-label="Rabat Rush main menu">
- <header><div class="rrLocation"><i class="rrMark"></i>YACOUB EL MANSOUR <span>/</span> RABAT <span>·</span> MA</div>
- <div class="quick"><button id="lightKey" title="Time of day · Y"><svg viewBox="0 0 24 24"><path d="M2 18h20M5 21h14M4 15a8 8 0 0 1 16 0M12 2v2M3 6l2 2M21 6l-2 2"/></svg><span></span></button><button id="screenKey" aria-label="Toggle fullscreen" title="Fullscreen · F"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div></header>
+ <header><div class="rrLocation"><i class="rrMark"></i>RABAT · MOROCCO</div>
+ <div class="quick"><button id="district" title="Choose the Rabat quarter"><svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span></span></button><button id="lightKey" title="Time of day · Y"><svg viewBox="0 0 24 24"><path d="M2 18h20M5 21h14M4 15a8 8 0 0 1 16 0M12 2v2M3 6l2 2M21 6l-2 2"/></svg><span></span></button><button id="screenKey" aria-label="Toggle fullscreen" title="Fullscreen · F"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div></header>
  <div class="intro">
  <h1 aria-label="Rabat Rush"><svg viewBox="0 0 405 166" aria-hidden="true">
   <defs>
@@ -197,21 +205,53 @@ body.pad button:focus,body.pad input:focus{outline:3px solid var(--mint);outline
   </defs>
   <g transform="matrix(1 0 -.21 1 34 2)" fill="#fff9ed"><use href="#R"/><use href="#A" x="70"/><path fill-rule="evenodd" d="M151 0H212L222 9V31L213 38L223 44V67L212 76H151ZM175 16V30H195L198 27V19L195 16ZM175 45V60H196L199 57V48L196 45Z"/><use href="#A" x="225"/><path d="M294 0H367V20H343V76H317V20H294Z"/></g>
   <g transform="matrix(1.19 0 -.22 1 18 85)" fill="url(#heat)"><use href="#R"/><path d="M75 0H99V54L103 57H118L122 54V0H146V65L135 76H86L75 65Z M151 56H194V48L161 41L151 33V11L162 0H221V19H176V27L211 34L221 42V65L210 76H151Z M227 0H251V28H275V0H299V76H275V48H251V76H227Z"/></g>
- </svg></h1>
- <button id="district" class="rrDistrict" title="Choose the Rabat quarter"></button>
- <div id="roadModes"><button data-road="corniche" class="picked">Corniche</button><button data-road="park">Drift Park</button><button data-road="random">Surprise me</button></div>
- <div id="startModes" hidden><button data-mode="air" class="picked">Airborne</button><button data-mode="departure">Runway</button><button data-mode="approach">Landing</button></div>
+ </svg>
+ </h1>
+ <div class="eyebrow">Start at</div>
+ <div id="roadModes" class="segmented"><button data-road="corniche" class="picked">Corniche</button><button data-road="park">Drift Park</button><button data-road="random">Surprise me</button></div>
+ <div id="startModes" class="segmented" hidden><button data-mode="air" class="picked">In the air</button><button data-mode="departure">Runway</button><button data-mode="approach">Landing</button></div>
  <div class="actions">
-  <button id="play"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 3L21 12L5 21Z"/></svg>Play<kbd>ENTER</kbd></button>
-  <button id="browse"><svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13M7 21V11h10v10M7 15h10M7 18h10"/></svg>Garage<kbd>G</kbd></button>
-  <button id="prefs"><svg viewBox="0 0 24 24"><path d="M3 6h4m5 0h9M3 12h10m5 0h3M3 18h5m5 0h8"/><circle cx="9.5" cy="6" r="2"/><circle cx="15.5" cy="12" r="2"/><circle cx="10.5" cy="18" r="2"/></svg>Settings</button>
+  <button id="play" class="primary"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 3L21 12L5 21Z"/></svg><span>PLAY<em id="playInfo"></em></span><kbd>Enter</kbd></button>
+  <button id="browse"><svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13M7 21V11h10v10M7 15h10M7 18h10"/></svg><span>Garage<em>Cars, jets, airliners, helicopters</em></span><kbd>G</kbd></button>
+  <button id="howto"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 115 .5c0 1.5-2.500 1.8-2.500 3.5M12 17v.5"/></svg><span>How to play</span></button>
+  <button id="prefs"><svg viewBox="0 0 24 24"><path d="M3 6h4m5 0h9M3 12h10m5 0h3M3 18h5m5 0h8"/><circle cx="9.5" cy="6" r="2"/><circle cx="15.5" cy="12" r="2"/><circle cx="10.5" cy="18" r="2"/></svg><span>Settings</span></button>
  </div></div>
- <footer><div class="buildInfo"><button id="exitHome" hidden>Quit game</button><span id="rrVersion"></span></div>
- <div class="rrCard"><p id="rrInfo"></p><div id="rrStats"></div><div class="rrKeys" id="rrKeys"></div></div>
- <div class="selector"><button id="prevCar" aria-label="Previous vehicle">‹</button><div><small id="rrType"></small><strong id="rrName"></strong></div><button id="nextCar" aria-label="Next vehicle">›</button></div>
- </footer>
+ <div class="rrCard">
+  <div class="cardHead"><button id="prevCar" class="step" aria-label="Previous vehicle">‹</button><div><small id="rrType"></small><strong id="rrName"></strong></div><button id="nextCar" class="step" aria-label="Next vehicle">›</button></div>
+  <p id="rrInfo"></p><div id="rrStats"></div><div class="rrKeys" id="rrKeys"></div>
+ </div>
+ <footer class="hintbar"><div><kbd>←</kbd><kbd>→</kbd> Change vehicle &nbsp;&nbsp; <kbd>Y</kbd> Time of day &nbsp;&nbsp; <kbd>F</kbd> Fullscreen</div><div><button id="exitHome" hidden>Quit game</button><span id="rrVersion"></span></div></footer>
 </main>
-<dialog id="config"><h2>Settings</h2><button id="prefGraphics"></button><button id="prefUnits"></button><button id="prefMinimap"></button><button id="prefHud"></button><button id="prefShake"></button><button id="prefPitch"></button><label>Field of view <span id="fovValue"></span><input type="range" id="prefFov" min="-8" max="14" step="2"/></label><label>Effects volume<input type="range" id="prefSound" min="0" max="100"/></label><button id="prefBack">Done</button></dialog>
+<dialog id="config">
+ <div class="dialogHead"><h2>Settings</h2><button data-close>Done <kbd>Esc</kbd></button></div>
+ <div class="groups">
+  <section><h3>Display</h3>
+   <button class="row" id="quality"><span>Graphics</span><strong></strong></button>
+   <button class="row" id="daytime"><span>Time of day</span><strong></strong></button>
+   <button class="row" id="full"><span>Fullscreen</span><strong>F</strong></button>
+   <label class="row"><span>Field of view <span id="fovValue"></span></span><input type="range" id="prefFov" min="-8" max="14" step="2"></label>
+   <button class="row" id="prefShake"><span>Camera motion</span><strong></strong></button>
+  </section>
+  <section><h3>On screen</h3>
+   <button class="row" id="prefUnits"><span>Speed units</span><strong></strong></button>
+   <button class="row" id="prefMinimap"><span>Minimap</span><strong></strong></button>
+   <button class="row" id="prefHud"><span>Large text</span><strong></strong></button>
+   <h3>Flying</h3>
+   <button class="row" id="pitchMode"><span>Jet pitch</span><strong></strong></button>
+   <h3>Sound</h3>
+   <button class="row" id="sound"><span>Sound effects</span><strong></strong></button>
+   <label class="row"><span>Volume</span><input aria-label="Sound effects volume" id="volume" type="range" min="0" max="100" value="26"></label>
+  </section>
+ </div>
+</dialog>
+<dialog id="help">
+ <div class="dialogHead"><h2>How to play</h2><button data-close>Done <kbd>Esc</kbd></button></div>
+ <div class="groups" id="helpBody"></div>
+</dialog>
+<dialog id="quarters">
+ <div class="dialogHead"><h2>Choose a quarter</h2><button data-close>Close <kbd>Esc</kbd></button></div>
+ <div id="quarterList"></div>
+</dialog>
 <div id="hud" hidden>
 <div class="brand"><div><b>RABAT <em>RUSH</em></b><small>Rabat · Corniche</small></div></div>
 <nav><button id="openGarage" title="Garage · G">G &nbsp; Garage</button><div id="rides">
@@ -225,38 +265,43 @@ body.pad button:focus,body.pad input:focus{outline:3px solid var(--mint);outline
 </div>
 <div id="garage" hidden>
  <div id="garageTitle">RABAT RUSH <span>RABAT &nbsp; / &nbsp; GARAGE</span></div>
- <button id="leave">Esc &nbsp; Close</button><div id="rotate"></div>
+ <button id="leave">‹ &nbsp;Back <kbd>Esc</kbd></button><div id="rotate"></div>
  <div id="spec"><h2 id="category"></h2><h1 id="vehicleTitle"></h1><p id="description"></p><div id="values"></div><button id="choose"></button></div>
  <div id="garageHint">← → &nbsp; Browse &nbsp; · &nbsp; ↑ ↓ &nbsp; Category &nbsp; · &nbsp; Drag to rotate &nbsp; · &nbsp; Enter</div>
  <div id="tabs"></div>
  <div id="lineup"></div>
 </div>
-<div id="menu" hidden><div class="panel">
-<section><h2>Yacoub El Mansour &nbsp; / &nbsp; Navigation</h2><div id="board">
-<canvas id="atlas" width="1200" height="820" aria-label="Rabat map. Click a road to set a route."></canvas>
-<div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="fit" aria-label="Show full map">⛶</button></div>
-<small id="credit">© OpenStreetMap contributors · ODbL</small>
+<div id="pauseMenu" hidden>
+ <div class="pauseList">
+  <div class="eyebrow" id="pauseWhere"></div><h2>Paused</h2>
+  <button id="resume" class="primary">Resume<kbd>Esc</kbd></button>
+  <button id="openMap">Map and fast travel<kbd>M</kbd></button>
+  <button id="fromPause">Garage<kbd>G</kbd></button>
+  <button id="resetRide">Reset ride<kbd>R</kbd></button>
+  <button id="menuSettings">Settings</button>
+  <button id="restartGame">Restart game</button>
+  <button id="goHome">Main menu</button>
+  <button id="quit" hidden>Quit game</button>
+ </div>
+ <aside class="pauseCard">
+  <div class="eyebrow">Controls</div><h3 id="pauseRide"></h3>
+  <div id="pauseKeys" class="keyList"></div>
+  <p id="performance"></p><div id="platform">Rabat &nbsp; / &nbsp; v<!--VERSION--></div>
+ </aside>
 </div>
-<div id="destination"><span id="summary">Click a street or choose a destination</span><button id="clear" hidden>Clear</button></div>
-<div class="airbar"><b>RABAT–SALÉ</b><button id="depart">J · Take off</button><button id="approach">L · Landing practice</button></div>
-<div id="places"></div><div id="routebar"><button id="startRoute" disabled>Start route</button><button id="jump" disabled>Fast travel</button></div></section>
-<section><div id="platform">Rabat &nbsp; / &nbsp; v<!--VERSION--></div><h1>Paused</h1><table>
-<tr><td>Gas / Brake</td><td>W / S · ↑ / ↓</td></tr>
-<tr><td>Bike wheelie</td><td>W + X</td></tr>
-<tr><td>Car, bike, jet</td><td>1 &nbsp; 2 &nbsp; 3</td></tr>
-<tr><td>Drift / Park / Nitro</td><td>Space / B / Shift</td></tr>
-<tr><td>Jet pitch · I to swap</td><td><button id="pitchMode">↓ Pull up  /  ↑ Dive</button></td></tr>
-<tr><td>Jet power / bank</td><td>W S / ← →</td></tr>
-<tr><td>Jet roll / Level / Gear</td><td>A D / X / V</td></tr>
-<tr><td>Helicopter</td><td>W S · A D · Space / Shift</td></tr>
-<tr><td>Auto cruise / Reset</td><td>T / R</td></tr>
-<tr><td>Camera / Look around</td><td>C / Drag</td></tr>
-<tr><td>HUD / Fullscreen</td><td>H / F</td></tr>
-<tr><td>Map / Pause</td><td>M / Esc</td></tr>
-</table>
-<div class="options"><button id="resetRide">Reset ride · R</button><button id="restartGame">Restart game</button><button id="goHome">Main menu</button><button id="menuSettings">Settings</button><button id="fromPause">Garage · G</button><button id="daytime"></button><button id="quality"></button><button id="full">Fullscreen</button><button id="quit" hidden>Quit</button></div>
-<div id="audio"><button id="sound" title="N · Toggle sound effects"></button><input aria-label="Sound effects volume" id="volume" type="range" min="0" max="100" value="26"><kbd>N</kbd></div><p id="performance"></p>
-<button id="resume">Resume ride</button><p class="padHelp">Controller: stick steer · RT gas · LT brake · A drift / lift · B nitro · LB RB roll · Back camera · Start pause</p></section>
+<div id="menu" hidden><div class="panel">
+ <div id="board">
+  <canvas id="atlas" width="1200" height="820" aria-label="Rabat map. Click a road to set a route."></canvas>
+  <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="fit" aria-label="Show full map">⛶</button></div>
+  <small id="credit">© OpenStreetMap contributors · ODbL</small>
+ </div>
+ <div class="side">
+  <div class="sideHead"><h2 id="mapTitle">Map</h2><button id="mapBack">‹ Back <kbd>Esc</kbd></button></div>
+  <div id="destination"><span id="summary">Click a street or choose a destination</span><button id="clear" hidden>Clear</button></div>
+  <div id="routebar"><button id="startRoute" disabled>Start route</button><button id="jump" disabled>Fast travel</button></div>
+  <h3>Destinations</h3><div id="places"></div>
+  <h3>Rabat–Salé airport</h3><div class="airbar"><button id="depart">Take off <kbd>J</kbd></button><button id="approach">Landing <kbd>L</kbd></button></div>
+ </div>
 </div></div>
 <section id="error" hidden><h2>RABAT RUSH &nbsp; / &nbsp; Rabat</h2><h1 id="reason"></h1><p id="advice"></p><code id="detail"></code><button id="retry"></button></section>
 <div id="loading">RABAT RUSH &nbsp; / &nbsp; LOADING RABAT</div>

@@ -1,0 +1,31 @@
+// Small pieces shared by the menus: control lists and settings rows.
+export const value=(id,text)=>document.getElementById(id).querySelector('strong').textContent=text
+
+export function controlSets(pullDown){
+ const [pull,dive]=pullDown?['↓','↑']:['↑','↓']
+ return {
+  car:['Cars',[['W / S','Gas, brake, reverse'],['A / D','Steer'],['Space','Handbrake drift'],['Shift','Nitro'],['T','Auto cruise'],['B','Go to the Drift Park'],['R','Reset ride']]],
+  bike:['Motorbike',[['W / S','Gas and brake'],['A / D','Lean and steer'],['W + X','Wheelie'],['Space','Drift'],['Shift','Nitro'],['R','Reset ride']]],
+  fighter:['Fighter jets',[['← →','Bank and turn'],[pull+' / '+dive,'Pull up / dive'],['W / S','Throttle'],['A / D','Roll'],['X','Level the wings'],['V','Landing gear'],['Shift','Afterburner']]],
+  liner:['Airliners',[['A / D','Bank and turn'],[pull+' / '+dive,'Climb / descend'],['W / S','Throttle'],['X','Level the wings'],['V','Landing gear'],['J / L','Take off / landing']]],
+  heli:['Helicopters',[['W / S','Forward / back'],['A / D','Turn'],['Space / Shift','Climb / descend'],['Q / E','Slide sideways'],['R','Reset ride']]],
+  any:['Anywhere',[['C','Camera'],['M','Map'],['Esc','Pause or go back'],['H','Hide HUD'],['Y','Time of day'],['N','Mute'],['F','Fullscreen']]],
+  pad:['Controller',[['Left stick','Steer or fly'],['RT / LT','Gas / brake'],['A','Drift or climb'],['B','Nitro / back'],['LB / RB','Roll'],['Back','Camera'],['Start','Pause']]]
+ }
+}
+
+export function keyList(element,rows){
+ element.replaceChildren(...rows.map(([keys,action])=>{
+  const row=document.createElement('div'),label=document.createElement('span'),key=document.createElement('kbd')
+  label.textContent=action;key.textContent=keys;row.append(label,key)
+  return row
+ }))
+}
+
+export function howToPlay(element,pullDown){
+ element.replaceChildren(...Object.values(controlSets(pullDown)).map(([title,rows])=>{
+  const section=document.createElement('section'),heading=document.createElement('h3'),list=document.createElement('div')
+  heading.textContent=title;list.className='keyList';keyList(list,rows);section.append(heading,list)
+  return section
+ }))
+}

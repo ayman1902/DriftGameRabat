@@ -195,7 +195,7 @@ internal sealed class GameWindow : Form {
             if (!state.Contains("\"ready\":true") || !state.Contains("Laptop edition") || !state.Contains("1920,1080")) throw new Exception(state);
             string route = await core.ExecuteScriptAsync(@"(()=>{
                 const el=id=>document.getElementById(id);
-                el('pause').click();el('zin').click();
+                el('pause').click();el('openMap').click();el('zin').click();
                 const a=el('atlas'),r=a.getBoundingClientRect();
                 for(let type of ['pointerdown','pointerup'])a.dispatchEvent(new PointerEvent(type,{clientX:r.left+r.width*.43,clientY:r.top+r.height*.52}));
                 const pin=el('summary').textContent;
@@ -289,6 +289,17 @@ internal sealed class GameWindow : Form {
             await core.ExecuteScriptAsync("key('KeyD','keyup');key('KeyW','keyup');key('KeyN');document.getElementById('pause').click()");
             string driftFps = await core.ExecuteScriptAsync("document.getElementById('performance').textContent");
             string sound = await core.ExecuteScriptAsync("document.getElementById('sound').textContent + ' / audio signal ' + document.getElementById('view').dataset.audio");
+            using (var shot = File.Create(Path.Combine(Program.Output,"pause.png")))
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            // Esc goes back one step: pause, map, back to pause, resume.
+            var back = await core.ExecuteScriptAsync(@"(()=>{
+                const el=id=>document.getElementById(id),esc=()=>window.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape'}));
+                const seen=()=>(el('pauseMenu').hidden?'':'pause')+(el('menu').hidden?'':'map')+(el('garage').hidden?'':'garage');
+                el('openMap').click();const a=seen();esc();const b=seen();el('fromPause').click();const c=seen();esc();const d=seen();esc();const e=seen();
+                el('pause').click();el('openMap').click();
+                return [a,b,c,d,e].join(',');
+            })()");
+            if(back!="\"map,pause,garage,pause,\"") throw new Exception("Back navigation failed "+back);
             await core.ExecuteScriptAsync("document.getElementById('places').children[3].click()");
             ClientSize = new Size(1152,648);
             await Task.Delay(420);

@@ -6,8 +6,9 @@ const press=code=>{
 }
 const $=id=>document.getElementById(id)
 function screen(){
- if($('config').open)return $('config')
- for(const id of ['garage','menu','home'])if(!$(id).hidden)return $(id)
+ const dialog=document.querySelector('dialog[open]')
+ if(dialog)return dialog
+ for(const id of ['garage','pauseMenu','menu','home'])if(!$(id).hidden)return $(id)
  return null
 }
 // Move focus to the closest control in the direction pushed.
@@ -37,7 +38,11 @@ export function pads(){
   const pressed=[0,1,4,5,8,9,12,13,14].filter(hit)
   held=down
   if(down.some(Boolean))document.body.classList.add('pad')
-  if(pressed.includes(9)){press(root?.id==='home'?'Enter':'Escape');return}
+  if(pressed.includes(9)){
+   if(root?.tagName==='DIALOG')root.close()
+   else press(root?.id==='home'?'Enter':'Escape')
+   return
+  }
   if(!root){
    for(const [button,code] of [[8,'KeyC'],[12,'KeyR'],[13,'KeyV'],[14,'KeyM']])if(pressed.includes(button))press(code)
    return
@@ -62,7 +67,7 @@ export function pads(){
    else move(root,0,1)
   }
   if(pressed.includes(1)){
-   if(root.id==='config')root.close()
+   if(root.tagName==='DIALOG')root.close()
    else if(root.id!=='home')press('Escape')
   }
  }}

@@ -3,7 +3,8 @@ import {airfield} from './src/airfield.js'
 import {cockpit} from './src/cockpit.js'
 import {guide} from './src/guide.js'
 import {showroom} from './src/garage.js'
-import {vehicleIndex,lineup,aircraft,craft,isHeli} from './src/vehicles.js'
+import {value,controlSets,keyList,howToPlay} from './src/menus.js'
+import {vehicleIndex,lineup,aircraft,craft,isHeli,sportJet} from './src/vehicles.js'
 import {settings,save} from './src/settings.js'
 import {pads} from './src/gamepad.js'
 import {cityView} from './src/cityView.js'
@@ -61,7 +62,7 @@ function run(){
   sun.color.set(color);sun.intensity=power;scene.fog.color.set(haze)
   light={dir:new T.Vector3(...xyz).normalize(),haze:scene.fog.color.clone().convertLinearToSRGB().toArray(),night,dusk}
   landscape.lighting(night);sx=Infinity
-  $('daytime').textContent=name+' · Y';$('lightKey').querySelector('span').textContent=name
+  value('daytime',name);$('lightKey').querySelector('span').textContent=name
  }
  setTime(0)
  $('daytime').onclick=()=>setTime(period+1)
@@ -90,29 +91,42 @@ function run(){
   if(canvas.width!==Math.floor(innerWidth*dpr*scale)||canvas.height!==Math.floor(innerHeight*dpr*scale))renderer.setSize(innerWidth,innerHeight,false)
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
   if(paused&&!home&&$('garage').hidden){
-   // Scale the entire panel on small, high-DPI laptop displays. The map
-   // converts pointer coordinates using its rendered rectangle.
-   const panel=$('menu').firstElementChild
-   const zoom=innerWidth<666?1:Math.min(1,innerWidth/1060,innerHeight/656)
-   panel.style.zoom=zoom
-   panel.style.width=Math.min(1240,innerWidth*.96/zoom)+'px'
-   panel.style.maxHeight=innerHeight*.96/zoom+'px'
-   map(p,true);renderer.render(scene,camera)
+   if(!$('menu').hidden)map(p,true)
+   renderer.render(scene,camera)
   }
-  $('quality').textContent='Graphics · '+['Native','Auto','Eco'][quality]
-  $('performance').textContent=$('view').width+' × '+$('view').height+'   •   '+(fps?Math.round(fps)+' FPS   •   ':'')+'Play Spotify or YouTube in the background.'
+  value('quality',['Native','Auto','Eco'][quality])
+  $('performance').textContent=$('view').width+' × '+$('view').height+(fps?'   •   '+Math.round(fps)+' FPS':'')
  }
- function pause(v){
+ // Every screen remembers where it was opened from, so Back and Esc always
+ // return exactly one step.
+ let mapFrom='game',garageFrom='game'
+ function pause(v,page='pause'){
    paused=v;keys.clear();drag=null
-   $('menu').hidden=!v;$('hud').hidden=v||hide
-   sfx.pause(v);if(v){refreshMap();size()}else hud(p)
+   $('pauseMenu').hidden=!(v&&page==='pause');$('menu').hidden=!(v&&page==='map')
+   $('hud').hidden=v||hide
+   sfx.pause(v)
+   if(!v){hud(p);return}
+   if(page==='map')refreshMap()
+   else{
+    $('pauseRide').textContent=lineup[vehicleIndex(p)][0]
+    keyList($('pauseKeys'),controlSets(p.aircraftPitch)[rideKind()][1])
+   }
+   size()
  }
+ const rideKind=()=>p.type===0?'car':p.type===1?'bike':isHeli(p)?'heli':sportJet(p)?'fighter':'liner'
+ function openMap(from){mapFrom=from;pause(true,'map')}
+ const mapBack=()=>pause(mapFrom==='pause')
  const garage=showroom(renderer,models,p,(type,i)=>{
   select(type,i);cam=0;if(!home)toast(lineup[vehicleIndex(p)][0])
- },()=>home?showHome():pause(false))
+ },picked=>{
+  if(home)showHome()
+  else if(picked||garageFrom==='game')pause(false)
+  else pause(true,garageFrom)
+ })
  function openGarage(){
+  garageFrom=!$('pauseMenu').hidden?'pause':!$('menu').hidden?'map':'game'
   paused=true;keys.clear();drag=null;sfx.pause(true)
-  $('menu').hidden=$('hud').hidden=true
+  $('menu').hidden=$('pauseMenu').hidden=$('hud').hidden=true
   $('home').hidden=true;garage.open()
  }
  $('openGarage').onclick=$('fromPause').onclick=openGarage
@@ -124,7 +138,7 @@ function run(){
  function volume(){
    const level=Math.round(sfx.volume*100)
    $('volume').value=level
-   $('sound').textContent=level?'Sound  '+level+'%':'Muted'
+   value('sound',level?'On · '+level+'%':'Muted')
  }
  function mute(){sfx.toggle();volume();settings.volume=Math.round(sfx.volume*100);save();sfx.pause(paused)}
  sfx.set(settings.volume/100)
@@ -140,10 +154,11 @@ function run(){
   $('quit').onclick=()=>desktop.postMessage('exit')
   $('platform').textContent='Laptop edition   /   v'+GAME_VERSION
  }
+ const pitchLabel=()=>value('pitchMode',p.aircraftPitch?'↓ pulls up':'↑ pulls up')
  function switchPitch(){
   p.aircraftPitch=!p.aircraftPitch
   settings.pullDown=p.aircraftPitch;save()
-  $('pitchMode').textContent=p.aircraftPitch?'↓ Pull up  /  ↑ Dive':'↑ Pull up  /  ↓ Dive'
+  pitchLabel()
   if(p.type===2)hints(true,p)
  }
  function flyFrom(mode){
@@ -154,6 +169,7 @@ function run(){
  $('approach').onclick=()=>flyFrom('approach')
  $('pitchMode').onclick=switchPitch
  $('pause').onclick=()=>pause(true);$('resume').onclick=()=>pause(false)
+ $('openMap').onclick=()=>openMap('pause');$('mapBack').onclick=mapBack
  // Recovery when something goes wrong: put the ride back on the road, or
  // reload the whole game.
  const resetRide=()=>{keys.clear();reset();select(p.type);toast('Ride reset')}
@@ -169,13 +185,14 @@ function run(){
  })
  window.addEventListener('keydown',e=>{
   if(e.altKey||e.metaKey||e.ctrlKey)return
+  const dialog=document.querySelector('dialog[open]')
+  if(dialog){if(e.code==='Escape'){e.preventDefault();dialog.close()}return}
   if(['Space','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(e.code))e.preventDefault()
   if(e.repeat)return
   let k=e.code
-  if(k==='KeyN'){mute();if(home)settingsLabels();return}
+  if(k==='KeyN'){mute();return}
   if(k==='KeyF'||k==='F11'&&desktop){full();return}
   if(!$('garage').hidden){e.preventDefault();garage.key(k);return}
-  if($('config').open)return
   if(home){
    if(k==='ArrowLeft'||k==='ArrowRight')cycle(k==='ArrowLeft'?-1:1)
    if((k==='Space'||k==='Enter')&&e.target.tagName!=='BUTTON'){e.preventDefault();play()}
@@ -185,7 +202,15 @@ function run(){
   }
   if(k==='KeyG'){openGarage();return}
   if(!paused)sfx.unlock()
-  if(['Escape','KeyM','KeyP'].includes(k)){pause(!paused);return}
+  if(!$('menu').hidden){if(['Escape','KeyM','KeyP'].includes(k)){mapBack();return}}
+  else if(!$('pauseMenu').hidden){
+   if(k==='Escape'||k==='KeyP'){pause(false);return}
+   if(k==='KeyM'){openMap('pause');return}
+   if(k==='KeyR'){resetRide();pause(false);return}
+  }else{
+   if(k==='Escape'||k==='KeyP'){pause(true);return}
+   if(k==='KeyM'){openMap('game');return}
+  }
   if(k==='KeyY'){setTime(period+1);if(!paused)toast(periods[period][0]);return}
   if(k==='KeyJ'||k==='KeyL'){flyFrom(k==='KeyJ'?'departure':'approach');return}
   if(k==='KeyI'){switchPitch();return}
@@ -218,7 +243,7 @@ function run(){
   const index=vehicleIndex(p),ride=craft(p),liner=fly&&ride.kind==='airliner',heli=fly&&ride.kind==='heli'
   models.forEach((m,i)=>m.visible=i===index&&!hood)
   field(p)
-  if(fly)for(const part of models[index].children)if(part.name==='rotor')part.rotation[part.userData.axis]+=dt*part.userData.speed*(p.grounded?.3:1)
+  if(fly)for(const part of models[index].children)if(part.name==='rotor')part.rotation[part.userData.axis]+=dt*part.userData.speed*(p.grounded?.35+.4*(p.rotor??1):1)
   if(!fly){
    const flames=models[index].getObjectByName('nitro')
    flames.visible=!!p.boost
@@ -311,7 +336,7 @@ function run(){
    const height=fly?radius*.46:bike?1.24:1.48
    camera.position.set(p.x+Math.sin(az)*radius,p.y+height,p.z+Math.cos(az)*radius)
    camera.lookAt(p.x,p.y+(fly?0:bike?.88:.72),p.z)
-   camera.setViewOffset(innerWidth,innerHeight,-innerWidth*(fly?.169:.155),innerHeight*(fly?.029:.056),innerWidth,innerHeight)
+   camera.setViewOffset(innerWidth,innerHeight,-innerWidth*(fly?.14:.13),innerHeight*(fly?.09:.13),innerWidth,innerHeight)
   }
   camera.near=fly?1.25:.12
   camera.fov=damp(camera.fov,(hood&&!fly?69:intro?52:56)+Math.min(hood?7:16,sp*(fly?.105:.355))+(p.boost?7:0)+settings.fov,4,dt);camera.updateProjectionMatrix()
@@ -333,11 +358,11 @@ function run(){
  function showHome(){
   if(!home){savedCar=p.car;savedPlane=p.plane}
   home=paused=true;cam=0;hide=false;keys.clear();drag=null;clearRoute();sfx.pause(true)
-  $('home').hidden=false;$('menu').hidden=$('hud').hidden=$('toast').hidden=true
+  $('home').hidden=false;$('menu').hidden=$('pauseMenu').hidden=$('hud').hidden=$('toast').hidden=true
   reset(places[0]);select(p.type)
   intro=true;orbit=0
   const i=vehicleIndex(p)
-  $('rrType').textContent=lineup[i][1]+'  /  0'+(i+1)
+  $('rrType').textContent=lineup[i][1]+'  ·  '+(i+1)+' / '+lineup.length
   $('rrName').textContent=lineup[i][0]
   $('rrVersion').textContent='V'+GAME_VERSION
   $('startModes').hidden=p.type!==2
@@ -346,8 +371,14 @@ function run(){
   $('rrStats').replaceChildren(...lineup[i].slice(3).map(t=>Object.assign(document.createElement('span'),{textContent:t})))
   $('rrKeys').innerHTML=p.type===2&&isHeli(p)?'<kbd>W</kbd><kbd>S</kbd> forward / back &nbsp; <kbd>A</kbd><kbd>D</kbd> turn &nbsp; <kbd>Space</kbd> up &nbsp; <kbd>Shift</kbd> down':p.type===2?'<kbd>←</kbd><kbd>→</kbd> roll &amp; hold bank &nbsp; <kbd>↓</kbd> pull &nbsp; <kbd>X</kbd> level &nbsp; <kbd>W</kbd><kbd>S</kbd> power'
    :'<kbd>W</kbd> gas &nbsp; <kbd>A</kbd><kbd>D</kbd> steer &nbsp; <kbd>Space</kbd> drift &nbsp; <kbd>Shift</kbd> nitro &nbsp; <kbd>R</kbd> reset'
+  playLabel()
   document.activeElement?.blur()
   cityStep(p,0);render(0,0)
+ }
+ // Say what Play will do, under the button.
+ function playLabel(){
+  const picked=$(p.type===2?'startModes':'roadModes').querySelector('.picked')
+  $('playInfo').textContent=lineup[vehicleIndex(p)][0]+'  ·  '+picked.textContent
  }
  function cycle(step){
   const i=(vehicleIndex(p)+step+lineup.length)%lineup.length
@@ -373,23 +404,18 @@ function run(){
   }
   hints(p.type===2,p)
  }
+ const toggles=[['prefMinimap','minimap'],['prefHud','bigHud'],['prefShake','shake']]
  function settingsLabels(){
-  $('prefGraphics').textContent=$('quality').textContent
-  $('prefSound').value=$('volume').value
-  $('prefPitch').textContent='Jet pitch   ·   '+$('pitchMode').textContent
-  $('prefUnits').textContent='Speed units   ·   '+(settings.units==='mph'?'MPH':'KM/H')
-  for(const [id,key,label] of [['prefMinimap','minimap','Minimap'],['prefHud','bigHud','Large HUD text'],['prefShake','shake','Camera motion']])
-   $(id).textContent=label+'   ·   '+(settings[key]?'On':'Off')
+  value('prefUnits',settings.units==='mph'?'MPH':'KM/H')
+  for(const [id,key] of toggles)value(id,settings[key]?'On':'Off')
+  pitchLabel()
   $('prefFov').value=settings.fov
   $('fovValue').textContent=(settings.fov>0?'+':'')+settings.fov+'°'
  }
  $('prefs').onclick=()=>{settingsLabels();$('config').showModal()}
- $('prefGraphics').onclick=()=>{$('quality').click();if(home)showHome();settingsLabels()}
- $('prefPitch').onclick=()=>{switchPitch();settingsLabels()}
- $('prefSound').oninput=e=>{sfx.set(e.target.value/100);sfx.pause(true);volume()}
- $('prefBack').onclick=()=>$('config').close()
+ for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close()
+ $('howto').onclick=()=>{howToPlay($('helpBody'),p.aircraftPitch);$('help').showModal()}
  $('lightKey').onclick=()=>{setTime(period+1);showHome()}
- const toggles=[['prefMinimap','minimap','Minimap'],['prefHud','bigHud','Large HUD text'],['prefShake','shake','Camera motion']]
  $('menuSettings').onclick=()=>{settingsLabels();$('config').showModal()}
  $('prefUnits').onclick=()=>{settings.units=settings.units==='mph'?'kmh':'mph';save();settingsLabels()}
  for(const [id,key] of toggles)$(id).onclick=()=>{settings[key]=!settings[key];save();settingsLabels()}
@@ -402,25 +428,31 @@ function run(){
  // Quarter picker: each quarter is its own compact map, loaded on restart.
  const quarterNames={yacoub:'Yacoub El Mansour · Corniche',agdal_riad:'Agdal · Hay Riad',souissi:'Souissi',takadoum:'Takadoum · Hay Nahda',medina:'Rabat ancienne · Médina'}
  const quarters=globalThis.rabatDistricts||['yacoub'],here=globalThis.rabatDistrict||'yacoub'
- $('district').textContent='📍  '+(quarterNames[here]||here)+'   ›'
+ $('district').querySelector('span').textContent=(quarterNames[here]||here)+'  ▾'
  if(here!=='yacoub')$('roadModes').children[0].textContent='City'
- $('board').parentElement.querySelector('h2').innerHTML=(quarterNames[here]||here).split(' · ')[0]+' &nbsp; / &nbsp; Navigation'
- document.querySelector('.rrLocation').firstElementChild.nextSibling.textContent=(quarterNames[here]||here).toUpperCase()+' '
- $('district').onclick=()=>{
-  const next=quarters[(quarters.indexOf(here)+1)%quarters.length]
-  try{localStorage.setItem('rabatDistrict',next)}catch(e){}
-  $('loading').hidden=false;location.reload()
+ $('mapTitle').textContent=$('pauseWhere').textContent=(quarterNames[here]||here).split(' · ')[0]
+ const quarterNotes={yacoub:'Atlantic Corniche and beaches',agdal_riad:'Wide avenues, cafés and offices',souissi:'Leafy villas and embassies',takadoum:'Busy neighbourhood streets',medina:'Old city lanes by the river mouth'}
+ for(const id of quarters){
+  const b=document.createElement('button'),note=document.createElement('span')
+  b.textContent=quarterNames[id]||id;note.textContent=(quarterNotes[id]||'')+(id===here?'  ·  You are here':'')
+  b.append(note);b.classList.toggle('chosen',id===here);$('quarterList').append(b)
+  b.onclick=()=>{
+   if(id===here){$('quarters').close();return}
+   try{localStorage.setItem('rabatDistrict',id)}catch(e){}
+   $('quarters').close();$('loading').hidden=false;location.reload()
+  }
  }
+ $('district').onclick=()=>$('quarters').showModal()
  let roadMode='corniche'
  for(const btn of $('roadModes').children)btn.onclick=()=>{
   roadMode=btn.dataset.road
   for(const b of $('roadModes').children)b.classList.toggle('picked',b===btn)
-  btn.blur()
+  playLabel();btn.blur()
  }
  for(const btn of $('startModes').children)btn.onclick=()=>{
   startMode=btn.dataset.mode
   for(const b of $('startModes').children)b.classList.toggle('picked',b===btn)
-  btn.blur()
+  playLabel();btn.blur()
  }
  stage='first frame'
  drawMap();size();buttons[0].classList.add('on');hints(false,p)
@@ -453,7 +485,7 @@ function run(){
   requestAnimationFrame(frame)
  }
  const controller=pads()
- if(!p.aircraftPitch)$('pitchMode').textContent='↑ Pull up  /  ↓ Dive'
+ pitchLabel();settingsLabels()
  showHome();buttons.forEach((b,j)=>b.classList.toggle('on',p.type===j));frame(performance.now());$('loading').hidden=true
 }
 try{run()}catch(e){

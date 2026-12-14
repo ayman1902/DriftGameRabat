@@ -69,12 +69,12 @@ export function showroom(renderer,models,p,choose,onClose){
   camera.setViewOffset(innerWidth,innerHeight,-innerWidth*.149,-innerHeight*.02,innerWidth,innerHeight)
   renderer.render(scene,camera)
  }
- function close(){
-  $('garage').hidden=true;grab=null;onClose()
+ function close(picked){
+  $('garage').hidden=true;grab=null;onClose(picked===true)
  }
  function apply(){
   choose(index<3?0:index===3?1:2,index>=4?index-4:index)
-  close()
+  close(true)
  }
  for(const [i,entry] of lineup.entries()){
   const b=document.createElement('button')
