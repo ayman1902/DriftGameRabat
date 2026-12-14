@@ -1,0 +1,92 @@
+import {lineup,vehicleIndex} from './vehicles.js'
+import {atlas,routeLine,miniTarget,guidance} from './navigation.js'
+import {roads,blocks,places,onLand,district,lands,bounds,data,lotX,lotZ,driveway} from './island.js'
+export const $=id=>document.getElementById(id)
+const ctx=$('map').getContext('2d'),big=$('atlas').getContext('2d')
+const tile=document.createElement('canvas')
+const [l,k,r,f]=bounds,width=r-l,height=f-k
+const scale=Math.min(3072/width,3072/height)
+tile.width=Math.ceil(width*scale);tile.height=Math.ceil(height*scale)
+const m=tile.getContext('2d')
+m.scale(scale,scale);m.translate(-l,-k)
+function path(q){
+ m.beginPath()
+ for(let i=0;i<q.length;i+=2)m.lineTo(q[i],q[i+1])
+}
+export function drawMap(){
+ m.fillStyle='#253344'
+ for(const q of lands){path(q);m.fill()}
+ m.fillStyle='#355247'
+ for(const q of data.parks){path(q);m.fill()}
+ m.fillStyle='#354356'
+ for(const b of blocks){path(b.poly);m.fill()}
+ m.fillStyle='#907050';m.fillRect(lotX-116,lotZ-94,232,188)
+ m.strokeStyle=m.fillStyle;m.lineWidth=14;path(driveway.slice(0,2).flat());m.stroke()
+ m.lineJoin='round';m.lineCap='round'
+ for(const road of roads){
+  m.strokeStyle=road.w<8?'#697582':'#b8c0c7';m.lineWidth=road.w
+  path(road.poly);m.stroke()
+ }
+ m.strokeStyle='#ffc16b';m.lineWidth=11;path(data.loop);m.stroke()
+}
+function arrow(ctx,s){
+ ctx.beginPath();ctx.moveTo(0,-s);ctx.lineTo(s*.8,s);ctx.lineTo(0,s*.65);ctx.lineTo(-s*.8,s);ctx.closePath()
+ ctx.strokeStyle='#142333';ctx.lineWidth=s*.26;ctx.stroke()
+ ctx.fillStyle='#58ffe9';ctx.fill()
+}
+export function map(p,full=false){
+ if(full){atlas(p,tile);return}
+ const c=ctx,s=p.type===2?.31:.98
+ c.clearRect(0,0,400,400)
+ c.save();c.translate(200,200);c.rotate(p.yaw);c.scale(s,s);c.translate(-p.x,-p.z)
+ c.fillStyle='#13526b';c.fillRect(-9000,-9000,18000,18000)
+ c.drawImage(tile,l,k,width,height)
+ routeLine(c,p,10/s)
+ c.restore();c.save();c.translate(200,200)
+ miniTarget(c,p,s)
+ {
+  arrow(c,23);c.rotate(p.yaw);c.translate(0,-167);c.rotate(-p.yaw)
+  c.textAlign='center';c.fillStyle='white';c.font='bold 30px Arial';c.fillText('N',0,10)
+ }
+ c.restore()
+}
+function climbOffset(p){return Math.max(-53,Math.min(53,p.flightPath*126))}
+export function hud(p){
+ let v=Math.round(Math.abs(p.speed)*3.6),fly=p.type===2
+ $('num').textContent=String(v).padStart(3,'0')
+ $('gear').textContent=fly?'✈':p.speed<-.3?'R':p.brakeHold?'B':v===0?'N':p.gear
+ const name=lineup[vehicleIndex(p)][0].toUpperCase()
+ $('stat').textContent=name+(fly?'   •   THR '+Math.round(p.lever*100)+'%   •   ALT '+Math.round(p.y)+' M':'   •   '+(p.brakeHold?'BRAKING':p.brake?'HANDBRAKE':p.off?'OFF ROAD':Math.round(p.rpm/10)*10+' RPM'))
+ $('tach').hidden=fly
+ $('tachbar').style.width=100*p.rpm/p.redline+'%'
+ $('tachbar').style.background=p.rpm>p.redline*.9?'#ff4878':'#fff'
+ $('flight').hidden=!fly
+ if(fly){
+  $('horizon').style.transform='translateY('+climbOffset(p)+'px) rotate('+p.bank*(p.acro?1:.65)+'rad)'
+  $('flightState').textContent=p.returning?'RETURNING':p.stall?'STALL  •  POWER UP':p.recovery?'PULL UP':((p.acro?'ACRO  ':'')+p.loadG.toFixed(1)+' G   '+(p.brakeAir>.4?'AIR BRAKE':Math.round(p.bank*57.3)+'° BANK'))
+  $('flightState').style.color=p.stall||p.recovery?'#ffbd71':''
+ }
+ $('fill').style.width=p.fuel*100+'%'
+ const place=district(p.x,p.z)
+ $('location').textContent=fly&&!onLand(p.x,p.z)?(p.x<0?'Atlantique':'Bouregreg'):place
+ p.waterfront=/océan|corniche|marsa|oudaya|bouregreg|côtière/i.test(place)
+ let trip=$('trip')
+ trip.hidden=!fly&&!p.cruise&&!p.points
+ if(!trip.hidden)trip.textContent=fly?'HDG '+String(Math.round(((-p.yaw*180/Math.PI)%360+360)%360)%360).padStart(3,'0')+'°    •    '+Math.round(p.speed*1.944)+' KT    •    '+Math.round(p.y*3.281)+' FT    •    '+(p.climb>0?'+':'')+Math.round(p.climb)+' M/S':p.points?'DRIFT    '+Math.floor(p.points)+'    ×'+p.combo+'    /    '+Math.round(Math.abs(p.slip)*57.3)+'°':'AUTO CRUISE   /   T  TO CANCEL'
+ guidance(p,toast);map(p)
+}
+let timer,timer2
+export function toast(s){
+ $('toast').textContent=s;$('toast').hidden=false
+ clearTimeout(timer)
+ timer=setTimeout(()=>$('toast').hidden=true,2600)
+}
+export function hints(fly,p){
+ const pitch=p?.aircraftPitch===false?'↑ Climb   ↓ Dive':'↓ Pull up   ↑ Dive'
+ const plane='<kbd>'+pitch+'</kbd> <kbd>← →</kbd> '+(p?.acro?'Roll':'Bank')+' <kbd>W S</kbd> Power'+(p?.plane?'':' <kbd>X</kbd> '+(p?.acro?'Level assist':'Aerobatics'))
+ $('hint').innerHTML=(fly?plane:'<kbd>W</kbd> Gas <kbd>S</kbd> Brake <kbd>A D</kbd> Steer <kbd>Space</kbd> Drift <kbd>B</kbd> Park')+' <kbd>M</kbd> Map'
+ $('hint').hidden=false;clearTimeout(timer2);timer2=null
+}
+export function fadeHelp(){
+ if(!timer2)timer2=setTimeout(()=>$('hint').hidden=true,6000)
+}

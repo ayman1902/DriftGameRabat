@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,"><title>DRIFT • Agdal</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#17152a;color:#fff;font:600 14px 'Segoe UI',sans-serif;overflow:hidden;user-select:none;--mint:#64ffe5;--edge:clamp(20px,3.1vw,62px)}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;transition:.17s}button:hover{color:var(--mint);background:#ffffff15}button:focus-visible{outline:2px solid var(--mint)}
+#view,#hud,#menu,#loading{position:fixed;inset:0;width:100%;height:100%}
+#view{touch-action:none;cursor:grab}#view:active{cursor:grabbing}
+#hud{background:linear-gradient(#160f263d,transparent 20%,transparent 72%,#0a0a1e66);pointer-events:none;text-shadow:0 2px 7px #1e133b88}
+#hud button{pointer-events:auto} [hidden]{display:none!important}
+.brand{position:absolute;top:4.5vh;left:var(--edge);display:flex;align-items:center;gap:12px}
+.logo{width:49px;height:49px;border-radius:100%;background:linear-gradient(#fff49e,#ff9c5f 43%,#ff3579 95%);mask:linear-gradient(#000 46%,transparent 46% 50%,#000 50% 61%,transparent 61% 66%,#000 66% 75%,transparent 75% 81%,#000 81% 88%,transparent 88% 94%,#000 94%);transform:skew(-10deg)}
+b{font:italic 900 33px/.95 'Arial Black',Arial;letter-spacing:-1.8px;display:block;transform:scaleX(1.16);transform-origin:left}
+small{display:block;font:bold 10px Arial;letter-spacing:2px;text-transform:uppercase;margin-top:6px}
+nav{position:absolute;top:4.5vh;right:var(--edge);display:flex;gap:10px}
+#rides,#pause{display:flex;background:#111327a8;border:1px solid #ffffff3d;border-radius:10px;overflow:hidden;align-items:stretch}
+nav button{padding:10px 14px;display:flex;align-items:center;gap:8px}nav svg{height:22px;fill:currentColor}
+#rides .on{box-shadow:inset 0 -3px;color:var(--mint);background:#55ebcd1a}
+#pause{padding:14px 16px;gap:4px}#pause:before,#pause:after{content:"";height:14px;width:4px;background:currentColor}
+#pause:hover{background:#19283b}
+#local{position:absolute;bottom:5vh;left:var(--edge);text-align:center}#map{width:clamp(134px,19vh,230px);aspect-ratio:1;display:block;border:2px solid #ffffffbb;border-radius:50%;background:#172538d9;box-shadow:0px 6px 24px #0e062851}#location{font:italic bold 19px Arial;margin-top:10px}
+#dash{position:absolute;right:var(--edge);bottom:5.3vh;text-align:right}
+#num{font:italic 900 clamp(72px,10vh,122px)/.94 'Arial Narrow',Arial;letter-spacing:-4px}
+#gear{font:italic bold 22px Arial;color:var(--mint);border:2px solid;border-radius:4px;display:inline-block;min-width:33px;margin-right:12px;text-align:center}
+#unit{font:bold italic 14px Arial;margin-left:9px}
+#boost{height:7px;margin:10px 0 13px;transform:skew(-23deg);background:#ffffff54;mask:repeating-linear-gradient(90deg,#000 0 8%,transparent 8% 10%)}
+#fill{height:100%;background:var(--mint)}
+#stat{letter-spacing:1.8px;font-size:11px}
+#hint,#toast,#trip{position:absolute;left:50%;transform:translateX(-50%);background:#111224bb;border:1px solid #ffffff30;white-space:nowrap;border-radius:9px;padding:13px 19px;display:flex;align-items:center;gap:9px;font-size:13px}
+#hint{bottom:6vh}#toast{top:17%;font-size:16px}#trip{top:5vh;letter-spacing:1px;color:var(--mint)}
+kbd{font:700 12px Arial;display:inline-block;padding:4px 7px;border:1px solid #ffffff73;background:#ffffff18;border-radius:4px;margin-left:8px}kbd:first-child{margin-left:0}
+#menu,#loading{display:grid;place-items:center;background:#0e0b22c9}
+#loading{font:italic 900 26px Arial;letter-spacing:2px}
+.panel{display:grid;grid-template-columns:1fr 1fr;width:min(940px,95%);max-height:95vh;overflow:auto;border:1px solid #ffffff27;border-radius:18px;background:#14152a;box-shadow:0 10px 100px #11102566}
+section{padding:34px}section:first-child{background:#1d2139}
+h1{font:italic 900 38px Arial;letter-spacing:-1px;margin:0 0 16px}h2{font-size:13px;text-transform:uppercase;letter-spacing:2px;color:var(--mint);margin:0 0 15px}
+#atlas{width:100%;height:clamp(150px,38vh,342px);object-fit:contain}
+#places,.options{display:flex;gap:7px;flex-wrap:wrap;margin-top:15px}.panel button{padding:10px 13px;background:#ffffff11;border-radius:6px;font-size:13px}.panel button:hover{background:#ffffff24}
+#resume{background:var(--mint);color:#15212b;width:100%;padding:14px;margin-top:15px;font-weight:800}
+table{width:100%;font-size:14px;border-collapse:collapse}td{padding:8px 0;border-bottom:1px solid #ffffff15;color:#dddcec}td+td{text-align:right;color:white}
+p{color:#bfc0d9;line-height:1.5;margin:14px 0}
+@media(max-width:950px),(max-height:610px){#hint{bottom:2vh;font-size:11px;padding:7px}#local,#dash{bottom:12vh}#trip{top:14vh}.brand,nav{zoom:.8}.panel{font-size:12px}section{padding:18px}td{padding:5px 0}}
+@media(max-width:665px){.panel{display:block}#hint{display:none}.brand,nav{zoom:.67}#local,#dash{zoom:.7;bottom:5vh}#trip{top:17vh}}
+#platform{letter-spacing:1.7px;font:bold 11px Arial;color:var(--mint);text-transform:uppercase;margin-bottom:10px}
+#error{max-width:min(510px,92vw);background:#1d2139;border:1px solid #ffffff20;padding:32px;border-radius:18px;font:500 16px 'Segoe UI',sans-serif;letter-spacing:normal}
+#error h1{font-size:30px}#error p{color:#edebfc}#error code{color:#bbc2d8;display:block;font-size:13px;overflow-wrap:anywhere}
+#retry{background:var(--mint);color:#14152a;border-radius:7px;padding:10px 17px;font-weight:700;margin-top:25px}
+#audio{display:flex;align-items:center;gap:10px;margin-top:10px}#sound{min-width:100px}#volume{accent-color:var(--mint);flex:1;min-width:45px}#audio kbd{margin:0}
+#location{max-width:255px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}#map{margin:auto}
+#atlas{height:clamp(175px,36vh,320px)}.panel{width:min(1000px,96%)}
+@media(max-height:780px){section{padding:20px}td{padding:6px 0}}
+#toast{top:21vh}#local{width:clamp(180px,22vh,255px)}#location{font-size:clamp(14px,1.9vh,19px)}#places button:last-child{color:var(--mint)}
+@media(max-height:630px){.panel{zoom:.8;max-height:118vh}#hud{font-size:12px}#local,#dash{zoom:.65}#trip{font-size:11px;top:4vh}#toast{top:22vh}#hint{zoom:.85}}
+@media(max-height:510px){.panel{zoom:.69;max-height:137vh}#performance{margin:6px 0}#resume{margin-top:4px;padding:10px}#trip{top:14vh}#toast{top:28vh;font-size:12px}.brand,nav{zoom:.66}}
+#guide{position:absolute;bottom:calc(5vh + clamp(134px,19vh,230px) + 52px);left:var(--edge);display:flex;align-items:center;gap:12px;padding:11px 16px;background:#111426df;border-radius:9px;border-left:4px solid #ff6bd4;max-width:32vw}
+#guide strong,#remaining{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}#guide div{overflow:hidden}#symbol{font:bold 27px Arial;color:#ff8cdc}#remaining{font-size:12px;color:#ddddef;margin-top:3px}
+.panel{width:min(1240px,96%);grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr)}
+.panel section{padding:24px;min-width:0}.panel td{padding:6px 0}
+#board{position:relative;height:clamp(230px,46vh,490px);overflow:hidden;border-radius:10px;background:#13374c}
+#atlas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none;object-fit:fill}
+#zoom{position:absolute;right:10px;top:10px;display:grid;gap:4px}#zoom button{background:#101426e6;font:700 19px Arial;padding:6px;width:34px}
+#credit{position:absolute;bottom:5px;right:7px;letter-spacing:0;font-size:10px;text-transform:none;background:#111427b8;padding:3px;pointer-events:none}
+#destination,#routebar{display:flex;align-items:center;gap:9px}
+#summary{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#destination{min-height:38px;margin-top:4px}
+#clear{color:#ff9cda;padding:5px 8px}
+#places{margin:3px 0 14px;gap:6px}#places button{padding:8px 11px}
+#places button.chosen{background:#ff7dd6;color:#251b30}
+#routebar button{flex:1;padding:12px;font-weight:800}
+#routebar button:disabled{opacity:.48;cursor:default}#startRoute{background:var(--mint);color:#182138}
+@media(max-height:780px){.panel section{padding:16px 20px}.panel td{padding:5px 0}#board{height:42vh}#performance{margin:7px 0}#resume{margin-top:5px;padding:11px}.panel h1{font-size:32px;margin-bottom:10px}}
+@media(max-height:630px){#guide{bottom:37vh;zoom:.8}#board{height:50vh}.panel section{padding:13px}.panel td{padding:3.5px 0}}
+@media(max-width:665px){#guide{bottom:32vh;max-width:60vw}}
+@media(min-width:666px){.panel section:first-child{display:flex;flex-direction:column}#board{flex:1 0 auto}#atlas{position:absolute;inset:0}}
+#openGarage{background:#14172ad9;border-radius:9px;font-weight:800;color:var(--mint);border:1px solid #ffffff3d}
+#garage{position:fixed;inset:0;background:linear-gradient(90deg,#0e1228f7,#0e1228ce 24%,transparent 59%),linear-gradient(0deg,#0e0e22bd,transparent 32%);overflow:auto}
+#rotate{position:absolute;inset:9vh 0 18vh 35vw;cursor:grab;touch-action:none}
+#rotate:active{cursor:grabbing}
+#leave{position:absolute;right:4vw;top:5vh;padding:9px 13px;background:#151931bd;border-radius:7px}
+#garageTitle{position:absolute;top:6vh;left:5vw;letter-spacing:3px;font-weight:850;font-style:italic}
+#garageTitle span{color:#ffc679;font-size:11px;margin-left:12px}
+#spec{position:absolute;left:5vw;top:46%;transform:translateY(-50%);width:31vw;max-width:500px}
+#category{font-size:clamp(10px,1vw,14px);margin:0 0 1.6vh}
+#vehicleTitle{font:italic 900 clamp(32px,4.75vw,86px)/1 'Arial Black',Arial;letter-spacing:-.045em;margin:0}
+#description{font:500 clamp(13px,1.2vw,20px)/1.55 'Segoe UI';max-width:25em;color:#f0eeff;margin:2vh 0 3vh}
+#values{display:flex;gap:2vw;font:700 clamp(11px,1.2vw,19px) Arial;color:#ffce92}
+#choose{margin-top:4vh;background:var(--mint);font-size:clamp(13px,1.1vw,20px);font-weight:800;border-radius:7px;color:#16192d;padding:1.65vh 2.4vw}
+#lineup{position:absolute;bottom:6vh;display:grid;left:5vw;width:90vw;grid-template-columns:repeat(6,1fr);gap:1vw}
+#lineup button{font-size:clamp(12px,1.14vw,23px);padding:2vh 3px;background:#12162bba;border:1px solid #ffffff38;border-radius:7px;font-weight:740}
+#lineup button.chosen{color:var(--mint);border-color:var(--mint);background:#142d3b}
+#garageHint{position:absolute;bottom:18vh;right:5vw;font-size:12px;letter-spacing:1px}
+#tach{height:4px;transform:skew(-23deg);background:#1817289e;margin-top:8px}
+#tachbar{height:100%;background:#fff}
+#flight{position:absolute;left:50%;top:48%;width:245px;transform:translate(-50%,-50%);height:145px;color:#a3ffdf;text-shadow:1px 1px 2px #000;filter:drop-shadow(0 1px 2px #0b332b88)}
+#horizon{position:absolute;left:12%;top:50%;width:76%;display:flex;justify-content:space-between}
+#horizon:before,#horizon:after{content:'';width:37%;border-top:2px solid currentColor}
+#vector{position:absolute;left:calc(50% - 7px);top:calc(50% - 7px);width:14px;height:14px;border:2px solid;border-radius:50%}
+#vector:before,#vector:after{content:'';position:absolute;top:4px;width:13px;border-top:2px solid}
+#vector:before{right:12px}#vector:after{left:12px}
+#flightState{position:absolute;bottom:calc(50% + 23px);left:50%;transform:translateX(-50%);background:#0b223696;padding:3px 7px;border-radius:5px;white-space:nowrap;font:700 12px monospace;letter-spacing:1px}
+#hud:has(#flight:not([hidden])) #toast{top:63%;font-size:13px;padding:8px 13px}
+@media(max-height:550px){#hud:has(#flight:not([hidden])) #toast{top:66%}}
+@media(max-width:1380px){#trip{top:14vh}#hint{font-size:11px}#openGarage{padding:7px}.brand,nav{zoom:.76}}
+@media(max-width:800px){#openGarage{font-size:11px}#hint{display:none}#description{font-size:12px}#values{gap:1vw}}
+#pitchMode{padding:3px 6px;font-size:13px;color:var(--mint)}
+.brand small{letter-spacing:1.4px}
+@media(max-width:1250px){#hint{font-size:11px;gap:5px;padding:9px 10px}#hint kbd{margin-left:3px}}
+</style></head><body>
+<canvas id="view"></canvas>
+<div id="hud">
+<div class="brand"><i class="logo"></i><div><b>DRIFT</b><small>Rabat · Agdal</small></div></div>
+<nav><button id="openGarage" title="Garage · G">G &nbsp; Garage</button><div id="rides">
+<button title="1 · Veloce GT" aria-label="Car">1<svg viewBox="0 0 40 24"><path d="M1 16l2-5 7-2 6-5h11l6 5 5 1 1 7h-4a5 5 0 00-10 0H14a5 5 0 00-10 0H1zm13-7h7V6h-4zm9 0h7l-4-3h-3z" fill-rule="evenodd"/><circle cx="9" cy="17" r="3.8"/><circle cx="30" cy="17" r="3.8"/></svg></button>
+<button title="2 · Koi RS" aria-label="Motorbike">2<svg viewBox="0 0 40 24"><g stroke="currentColor" stroke-width="3" fill="none"><circle cx="8" cy="16" r="6"/><circle cx="32" cy="16" r="6"/><path d="M32 16L26 3h-5M8 16l7-8"/></g><path d="M3 4l13 3q6-6 11-1l-5 12H15zM26 6l5-4 2 6z"/></svg></button>
+<button title="3 · Raptor 22" aria-label="Jet">3<svg viewBox="0 0 34 28"><path d="M17 0l3 7 2 3 3 1 8 9-11-1 4 7-9-2-9 2 4-7-11 1 8-9 3-1 2-3z"/></svg></button>
+</div><button id="pause" aria-label="Pause and settings" title="Pause · Esc"></button></nav>
+<div id="guide" hidden><span id="symbol"></span><div><strong id="turn"></strong><span id="remaining"></span></div></div><div id="local"><canvas id="map" width="400" height="400"></canvas><div id="location"></div></div>
+<div id="flight" hidden><div id="horizon"></div><div id="vector"></div><div id="flightState"></div></div><div id="dash"><span id="gear">N</span><span id="num">000</span><span id="unit">KM/H</span><div id="boost"><div id="fill"></div></div><div id="stat"></div><div id="tach"><div id="tachbar"></div></div></div>
+<div id="hint"></div><div id="trip" hidden></div><div id="toast" hidden></div>
+</div>
+<div id="garage" hidden>
+ <div id="garageTitle">DRIFT <span>RABAT &nbsp; / &nbsp; GARAGE</span></div>
+ <button id="leave">Esc &nbsp; Close</button><div id="rotate"></div>
+ <div id="spec"><h2 id="category"></h2><h1 id="vehicleTitle"></h1><p id="description"></p><div id="values"></div><button id="choose"></button></div>
+ <div id="garageHint">← → &nbsp; Browse &nbsp; · &nbsp; Drag to rotate &nbsp; · &nbsp; Enter to select</div>
+ <div id="lineup"></div>
+</div>
+<div id="menu" hidden><div class="panel">
+<section><h2>Agdal &nbsp; / &nbsp; Navigation</h2><div id="board">
+<canvas id="atlas" width="1200" height="820" aria-label="Rabat map. Click a road to set a route."></canvas>
+<div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="fit" aria-label="Show full map">⛶</button></div>
+<small id="credit">© OpenStreetMap contributors · ODbL</small>
+</div>
+<div id="destination"><span id="summary">Click a street or choose a destination</span><button id="clear" hidden>Clear</button></div>
+<div id="places"></div><div id="routebar"><button id="startRoute" disabled>Start route</button><button id="jump" disabled>Fast travel</button></div></section>
+<section><div id="platform">Rabat &nbsp; / &nbsp; v0.6</div><h1>Paused</h1><table>
+<tr><td>Gas / Brake</td><td>W / S · ↑ / ↓</td></tr>
+<tr><td>Car, bike, jet</td><td>1 &nbsp; 2 &nbsp; 3</td></tr>
+<tr><td>Drift / Boost</td><td>Space / Shift</td></tr>
+<tr><td>Jet pitch · I to swap</td><td><button id="pitchMode">↓ Pull up  /  ↑ Dive</button></td></tr>
+<tr><td>Jet power / bank</td><td>W S / ← →</td></tr>
+<tr><td>Drift Park / Aerobatics</td><td>B / X</td></tr>
+<tr><td>Auto cruise / Reset</td><td>T / R</td></tr>
+<tr><td>Camera / Look around</td><td>C / Drag</td></tr>
+<tr><td>HUD / Fullscreen</td><td>H / F</td></tr>
+<tr><td>Map / Pause</td><td>M / Esc</td></tr>
+</table>
+<div class="options"><button id="fromPause">Garage · G</button><button id="quality"></button><button id="full">Fullscreen</button><button id="quit" hidden>Quit</button></div>
+<div id="audio"><button id="sound" title="N · Toggle sound effects"></button><input aria-label="Sound effects volume" id="volume" type="range" min="0" max="100" value="26"><kbd>N</kbd></div><p id="performance"></p>
+<button id="resume">Resume ride</button></section>
+</div></div>
+<section id="error" hidden><h2>DRIFT &nbsp; / &nbsp; Rabat</h2><h1 id="reason"></h1><p id="advice"></p><code id="detail"></code><button id="retry"></button></section>
+<div id="loading">DRIFT &nbsp; / &nbsp; LOADING AGDAL</div>
+<!--LICENSE-->
+<!--GAME-->
+</body></html>

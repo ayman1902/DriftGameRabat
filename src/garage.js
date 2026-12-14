@@ -1,0 +1,87 @@
+import * as T from 'three'
+import {paint} from './art.js'
+import {blob} from './rides.js'
+
+import {lineup,vehicleIndex} from './vehicles.js'
+const $=id=>document.getElementById(id)
+export function showroom(renderer,models,p,choose,onClose){
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.1,90)
+ scene.background=paint(16,512,(c,w,h)=>{
+  const grad=c.createLinearGradient(0,0,0,h)
+  for(const [t,col] of [[0,'#10162f'],[.39,'#344968'],[.56,'#c68085'],[.725,'#ffc281'],[1,'#6a4968']])grad.addColorStop(t,col)
+  c.fillStyle=grad;c.fillRect(0,0,w,h)
+ })
+ scene.add(new T.HemisphereLight(0xe3f6ff,0xd8b2c9,1.83))
+ for(const [x,y,z,color] of [[-5,7,4,0xffe4c4],[4,4,-6,0xcbe8ff]]){
+  const sun=new T.DirectionalLight(color,1.84)
+  sun.position.set(x,y,z);scene.add(sun)
+ }
+ const floor=new T.Mesh(new T.CircleGeometry(39,120),new T.MeshPhongMaterial({color:0x242a40,shininess:45,specular:0x575076}))
+ floor.rotation.x=-Math.PI/2;scene.add(floor)
+ for(const r of [3.57,3.68,6.9]){
+  const ring=new T.Mesh(new T.RingGeometry(r,r+(r===3.57?.027:.008),156),new T.MeshBasicMaterial({color:r===3.57?0xffac82:0xb69cb2}))
+  ring.rotation.x=-Math.PI/2;ring.position.y=.002;scene.add(ring)
+ }
+ const stage=new T.Group()
+ scene.add(stage)
+ const shadow=blob(4,7)
+ shadow.position.y=.014;stage.add(shadow)
+ let preview,index=0,spin=0,grab=null,delay=0
+ function show(i){
+  index=(i+models.length)%models.length
+  const [name,category,note,...values]=lineup[index]
+  $('vehicleTitle').textContent=name
+  $('category').textContent='0'+(1+index)+' / 06   ·   '+category
+  $('description').textContent=note
+  $('values').replaceChildren(...values.map(v=>{const e=document.createElement('span');e.textContent=v;return e}))
+  $('choose').textContent=index>=4?'Fly '+name:'Ride '+name
+  for(const [j,b] of [...$('lineup').children].entries())b.classList.toggle('chosen',index===j)
+  if(preview)stage.remove(preview)
+  preview=new T.Group()
+  for(const child of models[index].children){
+   const part=child.clone()
+   if(part.userData.radius){part.position.y=part.userData.radius;part.rotation.set(0,0,0)}
+   preview.add(part)
+  }
+  preview.visible=true;preview.rotation.set(0,0,0)
+  preview.position.set(0,index>=4?1.06:.014,0)
+  preview.scale.setScalar([1,1,1,1.49,.357,.099][index])
+  stage.add(preview)
+  shadow.scale.x=index>=4?1.53:index===3?.58:1
+  shadow.material.opacity=index>=4?.65:1
+  spin=index>=4?-1.98:.746;delay=1
+ }
+ function draw(dt){
+  if(!grab&&(delay-=dt)<0)spin+=dt*.145
+  stage.rotation.y=spin
+  camera.aspect=innerWidth/innerHeight
+  const dist=Math.max(9.75,16.3/camera.aspect)
+  camera.position.set(0,index>=4?4.67:2.59,dist)
+  camera.lookAt(0,.89,0)
+  camera.setViewOffset(innerWidth,innerHeight,-innerWidth*.149,-innerHeight*.02,innerWidth,innerHeight)
+  renderer.render(scene,camera)
+ }
+ function close(){
+  $('garage').hidden=true;grab=null;onClose()
+ }
+ function apply(){
+  choose(index<3?0:index===3?1:2,index>=4?index-4:index)
+  close()
+ }
+ for(const [i,entry] of lineup.entries()){
+  const b=document.createElement('button')
+  b.textContent=entry[0];b.onclick=()=>show(i);$('lineup').append(b)
+ }
+ $('choose').onclick=apply;$('leave').onclick=close
+ const drag=$('rotate')
+ drag.onpointerdown=e=>{grab=e.clientX;drag.setPointerCapture(e.pointerId)}
+ drag.onpointermove=e=>{if(grab!==null){spin+=(e.clientX-grab)*.012;grab=e.clientX;delay=4}}
+ drag.onlostpointercapture=()=>grab=null
+ return {draw,open(){$('garage').hidden=false;show(vehicleIndex(p));draw(0)},
+ key(code){
+  if(code==='ArrowLeft'||code==='KeyA')show(index-1)
+  if(code==='ArrowRight'||code==='KeyD')show(index+1)
+  if(code==='Enter'||code==='Space')apply()
+  if(code==='Escape'||code==='KeyG')close()
+ }}
+}

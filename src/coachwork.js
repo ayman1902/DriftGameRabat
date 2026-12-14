@@ -1,0 +1,178 @@
+import * as T from 'three'
+import {paint} from './art.js'
+
+// Each station describes a transverse section of the body. Share normals
+// along a panel, with sharp seams at the ends of the loft.
+function skin(part,mat,rows,cap=false){
+ const n=rows[0].length,verts=[],index=[]
+ for(const [j,row] of rows.entries()){
+  for(const [i,point] of row.entries()){
+   verts.push(...point)
+   if(j&&i){
+    const k=j*n+i
+    index.push(k-n-1,k-1,k,k-n-1,k,k-n)
+   }
+  }
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(verts,3))
+ g.setIndex(index);g.computeVertexNormals();part(mat,g)
+ if(!cap)return
+ for(const row of [rows[0],rows.at(-1)]){
+  const pts=[],z=row[0][2]
+  for(let k=0;k<row.length;k++)pts.push(0,.47,z,...row[k],...row[(k+1)%row.length])
+  const end=new T.BufferGeometry()
+  end.setAttribute('position',new T.Float32BufferAttribute(pts,3))
+  end.computeVertexNormals();part(mat,end)
+ }
+}
+function line(part,m,pts,r=.01){
+ const path=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)))
+ part(m,new T.TubeGeometry(path,pts.length*3,r,7,false))
+}
+function badge(root,label,y,z,w,h){
+ const map=paint(512,64,(c,a,b)=>{
+  c.fillStyle='#e6ecf3';c.textAlign='center';c.font='bold italic 50px Arial'
+  c.fillText(label,a/2,51,494)
+ })
+ const sign=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}))
+ sign.position.set(0,y,z);root.add(sign)
+}
+const profiles=[
+ // nose, windshield base, roof start, roof end, rear window base, tail
+ [-2.34,-1.16,-.27,.45,1.59,2.29,1.29,.995],
+ [-2.21,-1.02,-.31,.64,1.36,2.23,1.385,.952],
+ [-2.47,-.83,-.15,.66,1.73,2.41,1.399,1.025]
+]
+export function body(kit,materials,id,lamps){
+ const {part,box,ball,cyl,wheel,root}=kit
+ const {gloss,chrome,ice,carbon,tail,sprite,plate}=materials
+ const [front,base,roofStart,roofEnd,back,end,height,width]=profiles[id]
+ const sport=id===0,drift=id===1,v8=id===2
+ const body=gloss([0xd71923,0x1257ba,0xff8014][id],sport?.20:.16)
+ body.flatShading=false;body.shininess=125;body.specular.set(0xffebdc)
+ const window=gloss(0x061424,.42)
+ window.flatShading=false;window.shininess=110
+ function lamp(x,y,z,w,h,kind){
+  const light=new T.Mesh(new T.BoxGeometry(w,h,.014),new T.MeshBasicMaterial({color:kind==='reverse'?0xf9fdff:0xff1834}))
+  light.position.set(x,y,z);light.visible=false
+  root.add(light);root.userData.lampState.push({light,kind})
+ }
+ const radius=drift?.357:.38
+ const axle=drift?1.345:v8?1.52:1.46
+ const bell=(x,w)=>Math.exp(-((x/w)**2))
+ const profile=z=>{
+  const a=Math.abs(z)-axle,flare=bell(a,.49)
+  const nose=bell(z-front,.58),tail=bell(z-end,.28)
+  const w=width+.061*flare-.121*nose-.079*tail
+  const belt=(sport?.826:drift?.875:.938)+.067*flare-(sport?.217:.112)*nose+.023*z
+  const inner=radius+.051
+  const sill=Math.abs(a)<inner?radius+Math.sqrt(Math.max(0,inner*inner-a*a)):.15
+  return {w,belt,sill}
+ }
+ lamp(0,profile(end).belt+.032,end+.035,.61,.025,'brake')
+ const rows=[]
+ for(let j=0;j<=142;j++){
+  const z=front+(end-front)*j/142,{w,belt,sill}=profile(z)
+  const hip=Math.max(belt,sill+.049)
+  const side=[[.933,sill],[.978,sill+.02],[.996,sill+.13*(hip-sill)],[1,sill+.57*(hip-sill)],
+    [1.008,sill+.78*(hip-sill)],[.997,sill+.89*(hip-sill)],[.96,hip-.018],[.921,hip],[.84,hip+.012],[.76,belt],[.58,belt-.008],[.32,belt+.004]]
+  rows.push([...side.map(([x,y])=>[-x*w,y,z]),[0,belt+.012,z],...side.reverse().map(([x,y])=>[x*w,y,z])])
+ }
+ skin(part,body,rows,true)
+ box(carbon,0,.17,0,1.67,.1,end-front-.13)
+ const sections=[[base,.835,profile(base).belt+.03],[base+.125,.828,.955],[roofStart,.735,height-.065],[roofStart+.16,.71,height],
+  [roofEnd-.13,.712,height],[roofEnd,.74,height-.038],[back-.14,.814,profile(back).belt+.12],[back,.83,profile(back).belt+.012]]
+ const canopy=sections.map(([z,w,y])=>{
+  const low=profile(z).belt-.055
+  const edge=[[.87,low],[.858,low+(y-low)*.29],[w+.036,y-.094],[w,y-.04],[w*.92,y-.014],[w*.69,y+.004]]
+  return [...edge.map(([x,h])=>[-x*width,h,z]),[0,y+.024,z],...edge.reverse().map(([x,h])=>[x*width,h,z])]
+ })
+ skin(part,window,canopy)
+ const roof=canopy.slice(2,6).map(row=>row.slice(3,-3).map(([x,y,z])=>[x,y+.012,z]))
+ skin(part,v8?carbon:body,roof)
+ for(const s of [-1,1]){
+  const trim=sections.map(([z,w,y])=>[s*w*width,y-.032,z])
+  line(part,body,trim,sport?.036:.046)
+  line(part,body,trim.slice(5),drift?.066:.087)
+  line(part,carbon,[[s*.734*width,height-.09,roofEnd-.09],[s*.872*width,profile(roofEnd).belt+.012,roofEnd+.045]],.037)
+  const mx=s*width
+  box(carbon,mx*.92,.93,base+.27,.21,.038,.092)
+  ball(body,mx*1.06,.968,base+.28,.141,.061,.094)
+  box(chrome,mx*1.075,.969,base+.353,.155,.074,.012)
+  box(carbon,mx,.17,0,.104,.075,2.11)
+  const pz=roofEnd+.12
+  box(chrome,s*profile(pz).w*1.008,profile(pz).belt-.154,pz,.024,.026,.157)
+  line(part,carbon,[pz+.14,pz+.112,pz+.053,pz-.029].map((z,j)=>[s*profile(z).w*1.007,profile(z).belt-.06-j*.174,z]),.006)
+  for(const z of [-axle,axle]){
+   wheel(s*(width-.07+(z>0?.025:0)),radius,z,radius,.295,s)
+   cyl(carbon,s*(width-.1),radius,z,radius+.032,.248,0,0,Math.PI/2)
+   const points=[]
+   for(let k=0;k<=20;k++){
+    const a=k*Math.PI/20,z1=z+(radius+.054)*Math.cos(a)
+    points.push([s*profile(z1).w*.992,radius+(radius+.054)*Math.sin(a),z1])
+   }
+   line(part,drift?carbon:body,points,drift?.027:.016)
+  }
+  box(carbon,s*.617,.413,front+.009,.439,.196,.099)
+  box(ice,s*.609,sport?.532:.674,front-.017,.449,.046,.044)
+  box(ice,s*.791,sport?.508:.625,front-.017,.033,.085,.044)
+  lamp(s*.465,.539,end+.038,.154,.032,'reverse')
+  box(carbon,s*.465,.539,end+.023,.177,.058,.023)
+  const inset=s*(width-.043)
+  // Deep rocker sculpting and front brake cooling ducts.
+  line(part,body,[[inset,.247,-.97],[inset+.022*s,.231,-.43],[inset+.026*s,.241,.49],[inset+.055*s,.413,.93]],.028)
+  for(let i=0;i<3;i++)box(carbon,s*(width+.006),.38+i*.046,-.835,.024,.018,.245,-.22)
+  const exhaustX=drift?.663:.738
+  if(!drift||s<0)for(const off of drift?[0]:[-.083,.083]){
+   const r=drift?.108:.074,x=s*exhaustX+off
+   cyl(chrome,x,.292,end+.067,r,.151,Math.PI/2)
+   cyl(carbon,x,.292,end+.147,r*.8,.014,Math.PI/2)
+  }
+  if(sport){
+   line(part,tail,[[0,.742,end+.061],[s*.45,.742,end+.061],[s*.803,.742,end+.061],[s*.847,.702,end+.062],[s*.81,.653,end+.062],[s*.495,.656,end+.062]],.017)
+   for(let j=0;j<8;j++)box(tail,s*(.519+j*.038),.684,end+.062,.019,.023,.01,0,0,-s*.38)
+  }else if(drift){
+   for(const x of [.505,.758]){
+    cyl(carbon,s*x,.713,end+.04,.128,.064,Math.PI/2)
+    part(tail,new T.TorusGeometry(.089,.025,10,40),s*x,.713,end+.079)
+    cyl(tail,s*x,.713,end+.075,.049,.011,Math.PI/2)
+   }
+  }else for(let j=0;j<3;j++){
+   const x=s*(.515+j*.143)
+   box(tail,x,.733,end+.066,.082,.197,.033,0,0,-s*.25)
+   box(ice,x,.735,end+.085,.012,.126,.004,0,0,-s*.25)
+  }
+  lamps.push(sprite(root,s*.684,.71,end+.148,1.07,.422,0xff1831))
+  for(let i=0;i<5;i++)box(carbon,s*.696,.479-i*.027,end+.019,.33,.014,.045)
+  box(tail,s*.76,.514,end+.038,.205,.021,.014)
+  if(drift){
+   box(carbon,s*.645,1.026,end-.16,.046,.334,.182,.27)
+   box(body,s*1.042,1.199,end-.107,.026,.149,.353,-.19)
+  }
+ }
+ box(carbon,0,.731,end+.011,(width-.085)*2,.254,.076)
+ box(carbon,0,.233,end-.018,1.867,.169,.177)
+ for(let i=-3;i<=3;i++)box(carbon,i*.136,.188,end+.066,.025,.145,.155)
+ box(carbon,0,.446,end+.018,.58,.208,.047)
+ const sign=new T.Mesh(new T.PlaneGeometry(.466,.171),plate)
+ sign.position.set(0,.446,end+.044);root.add(sign)
+ badge(root,['V E L O C E','A Z U R','A T L A S'][id],sport?.683:.73,end+.077,.526,.066)
+ box(carbon,0,.301,front+.014,.859,.214,.098)
+ for(let i=0;i<5;i++)box(chrome,0,.229+i*.033,front-.043,.682,.007,.009)
+ box(carbon,0,.154,front+.034,1.867,.068,.213)
+ for(let j=0;j<9;j++){
+  const t=(j+1)/10,y=height-.05+(profile(back).belt-height+.10)*t
+  const z=roofEnd+.02+(back-roofEnd)*t
+  box(carbon,0,y,z,1.18,.005,.008)
+ }
+ if(drift)box(carbon,0,1.186,end-.101,2.105,.044,.278,-.104)
+ else{
+  box(carbon,0,profile(end).belt+.047,end-.034,1.804,.05,.149,-.129)
+  if(sport)for(let i=0;i<4;i++)box(carbon,0,1.216-.064*i,.812+.15*i,1.241,.021,.082,.21)
+  if(v8)for(const s of [-1,1]){
+   for(let i=0;i<7;i++)box(carbon,s*.394,1.016-i*.006,-1.26-i*.056,.23,.032,.033,.07)
+   box(carbon,s*.21,.486,end+.002,.22,.284,.015)
+  }
+ }
+}

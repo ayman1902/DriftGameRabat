@@ -1,0 +1,183 @@
+import {planting} from './planting.js'
+import * as T from 'three'
+import {data,pad,bounds,lands,roads,rand,pick,obstacle,nearest,nearby,inside,onLand} from './island.js'
+import {Batch,paint} from './art.js'
+import {facade,storefront,streetSurface,masonry} from './textures.js'
+import {landmarks} from './landmarks.js'
+export function world(scene){
+ const mats=[],groups=new Map(),chunks=[]
+ const surface=(map=null,extra={})=>mats.push(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map,...extra}))-1
+ const solid=surface(), detail=surface(),leaves=surface(),stone=surface(masonry()),shops=surface(storefront())
+ const {crown,frond}=planting(surface)
+ const close=m=>m===leaves||m===detail||m===crown||m===frond
+ const windows=[0,1,2,3].map(i=>surface(facade(i)))
+ const asphalt=[0,1,2].map(i=>surface(streetSurface(i)))
+ const flat=surface()
+ function get(x,z,m=solid){
+  const size=close(m)?255:450
+  const key=Math.floor(x/size)*1e6+Math.floor(z/size)*100+m
+  if(!groups.has(key))groups.set(key,{m,b:new Batch()})
+  return groups.get(key).b
+ }
+ function box(x,y,z,w,h,d,col,m=solid){get(x,z,m).box(x,y,z,w,h,d,col)}
+ function tile(q,y,color,m=flat){
+  const b=get(q[0],q[1],m),pts=[]
+  for(let i=0;i<q.length;i+=2)pts.push(new T.Vector2(q[i],q[i+1]))
+  const corners=pts.map(v=>[v.x,y,v.y])
+  for(let [a,k,c] of T.ShapeUtils.triangulateShape(pts,[]))b.tri(corners[a],corners[c],corners[k],color)
+ }
+ function edge(q,func){
+   for(let i=0,j=q.length-2;i<q.length;j=i,i+=2)func(q[j],q[j+1],q[i],q[i+1])
+ }
+ for(const q of lands){
+  tile(q,0,0xb0a58d)
+  edge(q,(x,z,u,v)=>get(x,z,stone).quad([x,-5,z],[u,-5,v],[u,0,v],[x,0,z],0xbfa991,Math.hypot(u-x,v-z)/9,1))
+ }
+ // The surrounding blocks are scenery only. Keep the detailed street
+ // network, collision queries and traffic inside the Agdal district.
+ const [west,north,east,south]=bounds
+ for(const q of data.fringe){
+  for(let j=2;j<q.length;j+=2){
+   const x=q[j-2],z=q[j-1],dx=q[j]-x,dz=q[j+1]-z,len=Math.hypot(dx,dz)
+   if(len<1)continue
+   const point=(d,r)=>[x+(d*dx-r*dz)/len,.044,z+(d*dz+r*dx)/len]
+   get(x,z,flat).quad(point(0,-4),point(0,4),point(len,4),point(len,-4),0x716e69)
+   for(let d=14;d<len;d+=42){
+    const [u,,v]=point(d,d%3===0?23:-23)
+    if((u<west-26||u>east+26||v<north-26||v>south+26)&&onLand(u,v))
+     box(u,0,v,rand(12,24),rand(6,21),rand(12,24),pick([0xdeccbc,0xd3c2a7,0xeae0cf]),flat)
+   }
+  }
+ }
+ for(const q of data.parks)tile(q,.016,pick([0x748650,0x687e52,0x74845a]))
+ for(const road of roads){
+  const {w,poly:q,bridge}=road
+  const color=0xffffff,mat=asphalt[w>13?2:w>=8?1:0]
+  let prev,dist=0,y=.064+w*.0012+rand(.0001,.0027)
+  for(let i=0;i<q.length;i+=2){
+   let x=q[i],z=q[i+1],a=Math.max(0,i-2),c=Math.min(q.length-2,i+2)
+   let yaw=Math.atan2(q[a]-q[c],q[a+1]-q[c+1]),cos=Math.cos(yaw),sin=Math.sin(yaw)
+   const row=(d,h)=>[x+d*cos,h,z-d*sin]
+   const next=[row(-w/2-2.45,.046),row(-w/2,y),row(w/2,y),row(w/2+2.45,.046)]
+   if(prev){
+    const dx=x-q[a],dz=z-q[a+1],len=Math.hypot(dx,dz)
+    let b=get(x,z,flat)
+    b.quad(prev[0],prev[3],next[3],next[0],bridge?0xa39c89:0xcbc1ac)
+    get(x,z,mat).quad(prev[1],prev[2],next[2],next[1],color,1,len/10,dist/10%1)
+    if(bridge)for(let s of [0,3]){
+      const level=(p,h)=>[p[0],h,p[2]]
+      b.quad(level(prev[s],-.76),level(next[s],-.76),level(next[s],.24),level(prev[s],.24),0xbebcb2)
+      for(let h of [.54,.86])b.quad(level(prev[s],h),level(next[s],h),level(next[s],h+.068),level(prev[s],h+.068),0x56636a)
+      for(let j=0;j<len;j+=5)box(prev[s][0]+dx*j/len,.14,prev[s][2]+dz*j/len,.09,.82,.1,0x41464b)
+    }
+    dist+=len
+   }
+   prev=next
+  }
+ }
+ for(let [floors,q] of data.buildings){
+   let winding=0
+   edge(q,(a,b,c,d)=>winding+=a*d-b*c)
+   if(winding>0)q=Array.from({length:q.length},(_,i)=>q[q.length-2-(i&~1)+(i&1)])
+   const x=q[0],z=q[1],h=floors*3.35+.7
+   obstacle(q,h)
+   const mat=windows[floors<3?pick([1,2,3]):pick([0,0,1,3])]
+   const tint=pick([0xffffff,0xfbeedc,0xf7eed9,0xe8e6dd,0xf8efe5,0xfffbf3])
+   const roof=pick([0xc6b9a7,0xe1d9cb,0xd9cabb,0xbba28a,0xd5c8bd])
+   const store=floors>2&&rand()<.73
+   const start=store?3.65:0
+   edge(q,(a,b,c,d)=>{
+     const width=Math.hypot(a-c,b-d)
+     if(width<.2)return
+     // Shade and relief around the ground floor and shop canopies.
+     const dx=(c-a)/width,dz=(d-b)/width
+     const pt=(s,v,y)=>[a+s*dx-v*dz,y,b+s*dz+v*dx]
+     const mid=pt(width*.5,.65,0)
+     if(store&&width>5&&width<61&&nearest(mid[0],mid[2],false,true).dist<13){
+      const rail=get(a,b,detail)
+      const color=pick([0x203e3d,0xac4731,0x282f3e,0x245568,0xa67543])
+      for(let p=.16;p+1.8<width;p+=5.4){
+       const end=Math.min(p+5.12,width-.09)
+       rail.quad(pt(p,0,2.55),pt(end,0,2.55),pt(end,.96,2.26),pt(p,.96,2.26),color)
+       rail.quad(pt(p,.96,2.26),pt(end,.96,2.26),pt(end,.96,2.08),pt(p,.96,2.08),color)
+       rail.quad(pt(p,.96,2.14),pt(end,.96,2.14),pt(end,.96,2.11),pt(p,.96,2.11),0xf4dcac)
+      }
+      for(let y=3.72;y<h-1;y+=6.7){
+       rail.quad(pt(.02,0,y),pt(width-.02,0,y),pt(width-.02,.54,y),pt(.02,.54,y),0xd1bfab)
+       rail.quad(pt(.02,.54,y),pt(width-.02,.54,y),pt(width-.02,.54,y+.18),pt(.02,.54,y+.18),0xf7e7d8)
+      }
+     }
+     const offset=Math.floor(rand(0,8))/8
+     if(store){
+      const f=get(x,z,shops),r=offset+Math.max(1,Math.round(width/5.4))/8
+      f.tri([a,0,b],[c,0,d],[a,start,b],tint,[offset,0],[r,0],[offset,1])
+      f.tri([c,0,d],[c,start,d],[a,start,b],tint,[r,0],[r,1],[offset,1])
+     }
+     get(x,z,mat).quad([a,start,b],[c,start,d],[c,h,d],[a,h,b],tint,Math.max(.25,Math.round(width/4.1)/4),(floors-(store?1:0))/4)
+     get(x,z).quad([a,h,b],[c,h,d],[c,h+.57,d],[a,h+.57,b],0xf7eddd)
+   })
+   tile(q,h,roof,solid)
+   if(rand()<.74){
+    const b=nearby(x,z).at(-1),cx=(b.l+b.r)/2,cz=(b.k+b.f)/2
+    if(inside(q,cx,cz))box(cx,h,cz,3.7,rand(.65,2.55),3,0xcbbeaa)
+   }
+ }
+
+ function palm(x,z,h=13){
+  let y=0,lean=rand(-1.6,1.6),b=get(x,z,leaves)
+  const pt=(a,i,r)=>[x+lean*i*i+r*Math.cos(a),y+h*i,z+Math.sin(a)*r]
+  for(let j=0;j<3;j++)for(let i=0;i<5;i++){
+   let a=i*1.25664,k=a+1.25664,u=j/3,v=(j+1)/3
+   b.quad(pt(k,u,.33-u*.17),pt(a,u,.33-u*.17),pt(a,v,.33-v*.17),pt(k,v,.33-v*.17),j==0?0x694348:0x905849)
+  }
+  const phase=rand(0,6.28),fan=get(x,z,frond)
+  for(let i=0;i<11;i++){
+   const a=i*2.4+phase,dx=Math.cos(a),dz=Math.sin(a),r=h*rand(.28,.45),arch=i/11*4.8-3.3
+   const leaf=(t,s)=>[x+lean+dx*t*r-dz*s,h+Math.sin(t*2.83)*1.26+t*arch,z+dz*t*r+dx*s]
+   const col=pick([0xb5b399,0xe6e5bc,0xf1f4df,0xd3d4ae]),w=rand(.68,1.06)
+   for(let j=0;j<3;j++){
+    let t=j/3,u=(j+1)/3
+    fan.quad(leaf(t,-w),leaf(t,w),leaf(u,w),leaf(u,-w),col,1,1/3,t)
+   }
+  }
+ }
+ function tree(x,z,h){
+  const b=get(x,z,leaves),clusters=get(x,z,crown)
+  b.box(x,0,z,.32,h*.65,.32,0x695949)
+  for(let i=0;i<5;i++){
+   const a=i*2.4,dx=Math.cos(a),dz=Math.sin(a)
+   const u=x+h*.16*dx,v=z+h*.16*dz
+   const y=h*rand(.62,.87),w=h*rand(.26,.43)
+   const branch=[u,y,v]
+   b.tri([x-.18,h*.32,z],[x+.18,h*.32,z],branch,0x614737)
+   b.tri([x,h*.32,z-.18],[x,h*.32,z+.18],branch,0x664c34)
+   for(let r=0;r<2;r++){
+    const pt=(s,t)=>[u+Math.cos(a+r*1.57)*w*s,y+w*t,v+Math.sin(a+r*1.57)*w*s+t*.5]
+    clusters.quad(pt(-1,-1),pt(1,-1),pt(1,1),pt(-1,1),0xffffe8)
+   }
+  }
+ }
+ for(const [x,z,k] of data.trees){
+  if(pad(x,z))continue
+  if(k)palm(x,z,rand(9,14))
+  else tree(x,z,rand(6,10))
+ }
+ landmarks({get,box,tile,palm,surface,stone,solid,detail,flat,road:asphalt[0]})
+ for(const {m,b} of groups.values()){
+  if(!b.pos.length)continue
+  let mesh=b.mesh(mats[m])
+  b.pos=b.rgb=b.uv=null
+  mesh.castShadow=m!==flat&&!asphalt.includes(m)
+  mesh.receiveShadow=m!==leaves&&m!==crown&&m!==frond
+  mesh.userData.range=close(m)?355:0
+  scene.add(mesh);chunks.push(mesh)
+ }
+ groups.clear()
+ return (camera,far)=>{
+  for(const mesh of chunks){
+   let sphere=mesh.geometry.boundingSphere
+   const distance=mesh.userData.range?Math.min(mesh.userData.range,far*.44):far
+   mesh.visible=sphere.center.distanceToSquared(camera.position)<(sphere.radius+distance)**2
+  }
+ }
+}

@@ -1,0 +1,64 @@
+import {aerobatics} from './aerobatics.js'
+const clamp=(a,l,h)=>Math.max(l,Math.min(h,a))
+const approach=(x,y,k,t)=>x+(y-x)*(1-Math.exp(-k*t))
+const curve=(x,l,h)=>{let t=clamp((x-l)/(h-l),0,1);return t*t*(3-2*t)}
+// A coordinated 3D point-mass model. Wing loading is weight / area (Pa).
+// The flight director requests lift, not a position change. Pitch and turn
+// response emerge from available lift, energy, bank and the angle of attack.
+const sport={loading:1640,slope:5.15,peak:1.61,cd:.042,k:.087,thrust:11.45,
+ bank:1.23,roll:5.1,maxG:5.7,minG:-3.4,pitch:.555,rate:.39,trim:.42}
+const liner={loading:3810,slope:3.48,peak:1.34,cd:.036,k:.148,thrust:5.55,
+ bank:.94,roll:2.35,maxG:2.35,minG:-.69,pitch:.29,rate:.122,trim:.52}
+const gravity=9.81
+export function wings(p,dt,power,turn,up,obstacle){
+ if(p.acro&&aerobatics(p,dt,power,turn,up,obstacle))return
+ const heavy=p.plane===1,c=heavy?liner:sport
+ const v=Math.max(1,p.speed),gamma=p.flightPath
+ const rho=1.225*Math.exp(-Math.max(0,p.y)/9900)
+ const pressure=.5*rho*v*v/c.loading
+ const clearance=p.y-obstacle
+ const stallSpeed=Math.sqrt(2*c.loading/(rho*c.peak))
+ const authority=curve(v/stallSpeed,.75,1.45)
+ if(!p.returning)p.lever=clamp(p.lever+power*dt*.42,.03,1)
+ // Reserve room for a pull-out. Automatic recovery does not move the lever.
+ const descent=Math.max(0,-p.climb)
+ const room=(heavy?121:65)*(1-curve(v/stallSpeed,1.16,1.42))+(heavy?23:12)+descent*(heavy?1.05:.53)+descent*descent/(heavy?21:63)
+ const safe=1-curve(clearance,room,room+(heavy?35:26))
+ p.recovery=safe>.35
+ const slow=1-curve(v/stallSpeed,1,1.27)
+ const auto=p.returning?clamp(c.trim+((heavy?119:90)-v)*.018,.08,.87):p.lever
+ const powerSetting=Math.max(auto,safe*(.49+.51*slow))
+ p.throttle=approach(p.throttle,powerSetting,heavy?.94:1.96,dt)
+ p.brakeAir=approach(p.brakeAir,(p.returning&&v>(heavy?127:99))||(!p.returning&&power<0&&p.lever<.25&&safe<.1)?1:0,3,dt)
+ const rollCmd=turn*c.bank*(1-.45*Math.abs(up))*(.48+.52*authority)*(1-(p.returning?.28:.7)*safe)
+ p.rollRate+=dt*((rollCmd-p.bank)*c.roll*c.roll-1.81*c.roll*p.rollRate)
+ p.bank=clamp(p.bank+clamp(p.rollRate,-1.94,1.94)*dt,-1.32,1.32)
+ const cos=Math.cos(p.bank),sin=Math.sin(p.bank)
+ const ceiling=curve(p.y,1050,1150)
+ const aim=clamp(up*c.pitch+(p.returning?.17*safe:0),-c.pitch+safe*(c.pitch+.23),c.pitch*(1-ceiling)-.09*ceiling)
+ const command=clamp((aim-gamma)*(heavy?1.45:2.32),-c.rate,c.rate)
+ const load=clamp((Math.cos(gamma)+command*v/gravity)/cos,c.minG,c.maxG)
+ const critical=c.peak/c.slope
+ const protection=slow*safe
+ const target=clamp(load/Math.max(.01,pressure)/c.slope,-.81*critical,critical*(1.28-.34*safe-.14*protection))
+ p.alpha=approach(p.alpha,target,heavy?5.2:10.4,dt)
+ const separation=curve(p.alpha/critical,1,1.31)
+ const cl=Math.min(c.peak,p.alpha*c.slope)*(1-.32*separation)
+ p.stall=separation>.11&&v<stallSpeed*1.52
+ p.loadG=pressure*cl
+ const drag=gravity*pressure*(c.cd+c.k*cl*cl+.18*separation+.129*p.brakeAir)
+ const thrust=(c.thrust*p.throttle**2+(p.boost?(heavy?2.4:8.6):0))*rho/1.225
+ const acceleration=thrust-drag-gravity*Math.sin(gamma)
+ p.speed=Math.max(1,v+acceleration*dt)
+ p.ax=approach(p.ax,acceleration,5,dt)
+ p.flightPath=clamp(gamma+gravity*(p.loadG*cos-Math.cos(gamma))*dt/v,-1.12,1.12)
+ p.rate=gravity*p.loadG*sin/Math.max(1,v*Math.cos(gamma))
+ p.yaw+=p.rate*dt
+ const attitude=p.flightPath+(p.alpha-.042)*cos
+ p.pitchRate=(attitude-p.pitch)/dt;p.pitch=attitude
+ const dist=dt*p.speed*Math.cos(p.flightPath)
+ p.x-=Math.sin(p.yaw)*dist;p.z-=Math.cos(p.yaw)*dist
+ p.climb=Math.sin(p.flightPath)*p.speed
+ p.y+=p.climb*dt
+ if(p.y>=1540){p.y=1540;p.flightPath=Math.min(p.flightPath,0);p.climb=Math.min(0,p.climb)}
+}

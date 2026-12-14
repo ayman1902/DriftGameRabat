@@ -1,0 +1,265 @@
+import {cockpit} from './src/cockpit.js'
+import {guide} from './src/guide.js'
+import {showroom} from './src/garage.js'
+import {vehicleIndex,lineup} from './src/vehicles.js'
+import {cityView} from './src/cityView.js'
+import {people} from './src/city.js'
+import {controls} from './src/navigation.js'
+import {clearRoute} from './src/streets.js'
+import {audioSystem} from './src/audio.js'
+import * as T from 'three'
+import {clamp,ground,places} from './src/island.js'
+import {skyWater} from './src/art.js'
+import {world} from './src/world.js'
+import {rides,blob} from './src/rides.js'
+import {$,drawMap,hud,map,hints,toast} from './src/hud.js'
+import {p,keys,change,toggleAcro,step,traffic,cruise,reset,angle,damp} from './src/sim.js'
+
+import {effects,avoidWalls,tireMarks} from './src/effects.js'
+const desktop=document.documentElement.dataset.runtime==='windows' && window.chrome?.webview
+let stage='graphics'
+function run(){
+ const canvas=$('view')
+ let context=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'})
+ if(!context)context=canvas.getContext('webgl2',{antialias:false,alpha:false})
+ if(!context)throw new Error('WebGL 2 is unavailable in this session.')
+ stage='renderer'
+ const renderer=new T.WebGLRenderer({canvas,context,alpha:false})
+ stage='scenery'
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.09,5500)
+ scene.fog=new T.FogExp2(0xf6d3b0,.00176)
+ scene.add(new T.HemisphereLight(0xd7e7ff,0xe5c4ad,1.73))
+ let sun=new T.DirectionalLight(0xffd499,2.42)
+ sun.position.set(-740,450,-380);scene.add(sun,sun.target)
+ sun.castShadow=true
+ const sc=sun.shadow.camera
+ Object.assign(sc,{left:-103,right:103,top:103,bottom:-103,near:4,far:620});sc.updateProjectionMatrix()
+ sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.00024;sun.shadow.normalBias=.065
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+ renderer.shadowMap.autoUpdate=false
+ let sx=Infinity,sz=Infinity,shading=false
+ const sky=skyWater(scene), landscape=world(scene), {models,lamps,jets}=rides()
+ for(const model of models)model.traverse(o=>{if(o.isMesh)o.receiveShadow=true})
+ scene.add(camera)
+ const interior=cockpit(camera)
+ const particles=effects(scene),tracks=tireMarks(scene)
+ const shadow=blob(3.85,6.85)
+ scene.add(...models,shadow)
+ const population=cityView(scene),directions=guide(scene)
+ stage='controls'
+ let paused=false,hide=false,cam=0,quality=desktop?1:0,scale=1,yaw=p.yaw,orbit=-.36,lift=0,intro=true,drag,fps=0
+ const sfx=audioSystem()
+ const buttons=Array.from($('rides').children)
+ function select(i,variant){
+  change(i,variant);intro=false;orbit=lift=0;yaw=p.yaw
+  buttons[i].title=(i+1)+' · '+lineup[vehicleIndex(p)][0]
+  buttons.forEach((b,j)=>b.classList.toggle('on',i===j))
+ }
+ function size(){
+  let dpr=Math.min(devicePixelRatio,Math.max(1920/innerWidth,1080/innerHeight))
+  if(quality===0)scale=1
+  if(quality===2)scale=.67
+  if(renderer.getPixelRatio()!==dpr*scale)renderer.setPixelRatio(dpr*scale)
+  if(canvas.width!==Math.floor(innerWidth*dpr*scale)||canvas.height!==Math.floor(innerHeight*dpr*scale))renderer.setSize(innerWidth,innerHeight,false)
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
+  if(paused&&$('garage').hidden){map(p,true);renderer.render(scene,camera)}
+  $('quality').textContent='Graphics · '+['Native','Auto','Eco'][quality]
+  $('performance').textContent=$('view').width+' × '+$('view').height+'   •   '+(fps?Math.round(fps)+' FPS   •   ':'')+'Play Spotify or YouTube in the background.'
+ }
+ function pause(v){
+   paused=v;keys.clear();drag=null
+   $('menu').hidden=!v;$('hud').hidden=v||hide
+   sfx.pause(v);if(v){refreshMap();size()}else hud(p)
+ }
+ const garage=showroom(renderer,models,p,(type,i)=>{
+  select(type,i);cam=0;toast(lineup[vehicleIndex(p)][0])
+ },()=>pause(false))
+ function openGarage(){
+  paused=true;keys.clear();drag=null;sfx.pause(true)
+  $('menu').hidden=$('hud').hidden=true
+  garage.open()
+ }
+ $('openGarage').onclick=$('fromPause').onclick=openGarage
+ function full(){
+   if(desktop){desktop.postMessage('fullscreen');return}
+   let f=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+   f?.catch(()=>toast('Use F11 for fullscreen'))
+ }
+ function volume(){
+   const level=Math.round(sfx.volume*100)
+   $('volume').value=level
+   $('sound').textContent=level?'Sound  '+level+'%':'Muted'
+ }
+ function mute(){sfx.toggle();volume();sfx.pause(paused)}
+ window.addEventListener('pointerdown',()=>{if(!paused)sfx.unlock()})
+ $('volume').oninput=e=>{sfx.set(e.target.value/100);volume();sfx.pause(paused)}
+ window.addEventListener('resize',size)
+ window.addEventListener('blur',()=>{if(!paused&&!intro)pause(true);keys.clear()})
+ $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();pause(true);$('loading').textContent='Restoring graphics…';$('loading').hidden=false})
+ $('view').addEventListener('webglcontextrestored',()=>{$('loading').hidden=true;size()})
+ if(desktop){
+  $('quit').hidden=false
+  $('quit').onclick=()=>desktop.postMessage('exit')
+  $('platform').textContent='Laptop edition   /   v0.6'
+ }
+ function switchPitch(){
+  p.aircraftPitch=!p.aircraftPitch
+  $('pitchMode').textContent=p.aircraftPitch?'↓ Pull up  /  ↑ Dive':'↑ Pull up  /  ↓ Dive'
+  if(p.type===2)hints(true,p)
+ }
+ $('pitchMode').onclick=switchPitch
+ $('pause').onclick=()=>pause(true);$('resume').onclick=()=>pause(false)
+ $('full').onclick=full;$('sound').onclick=mute;volume()
+ $('quality').onclick=()=>{quality=(quality+1)%3;scale=1;size()}
+ buttons.forEach((b,i)=>b.onclick=()=>select(i))
+ const refreshMap=controls(p,()=>map(p,true),()=>pause(false),place=>{
+   if(place===places.at(-1))select(0)
+   reset(place);select(p.type);pause(false);toast(place[0])
+ })
+ window.addEventListener('keydown',e=>{
+  if(e.altKey||e.metaKey||e.ctrlKey)return
+  if(['Space','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(e.code))e.preventDefault()
+  if(e.repeat)return
+  let k=e.code
+  if(k==='KeyN'){mute();return}
+  if(k==='KeyF'||k==='F11'&&desktop){full();return}
+  if(!$('garage').hidden){e.preventDefault();garage.key(k);return}
+  if(k==='KeyG'){openGarage();return}
+  if(!paused)sfx.unlock()
+  if(['Escape','KeyM','KeyP'].includes(k)){pause(!paused);return}
+  if(k==='KeyI'){switchPitch();return}
+  if(paused)return
+  if(k==='KeyX'){toggleAcro();return}
+  keys.add(k)
+  if(['KeyW','KeyS','KeyA','KeyD','KeyT','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(k))intro=false
+  if(/^Digit[123]$/.test(k))select(+k[5]-1)
+  if(k==='KeyB'){clearRoute();select(0);reset(places.at(-1));yaw=p.yaw;cam=0;toast('Drift Park   •   Build speed, turn and tap Space')}
+  if(k==='KeyR'){reset();select(p.type);toast('Ride reset')}
+  if(k==='KeyT'){cruise();yaw=p.yaw}
+  if(k==='KeyC'){cam=(cam+1)%3;intro=false;orbit=lift=0;toast(['Chase camera','Wide camera','First person'][cam])}
+  if(k==='KeyH'){$('hud').hidden=hide=!hide}
+ })
+ window.addEventListener('keyup',e=>keys.delete(e.code))
+ $('view').onpointerdown=e=>{drag=[e.clientX,e.clientY];$('view').setPointerCapture(e.pointerId);intro=false}
+ $('view').onpointermove=e=>{
+   if(!drag)return
+   orbit+=(e.clientX-drag[0])*.006
+   lift=clamp(lift+(e.clientY-drag[1])*.005,-.105,.9);drag=[e.clientX,e.clientY]
+ }
+ $('view').onlostpointercapture=()=>drag=null
+ 
+ const chase=new T.Quaternion(),trim=new T.Quaternion(),angles=new T.Euler(0,0,0,'YXZ')
+ let followingRoll=false
+ function render(dt,t){
+  const fly=p.type===2,bike=p.type===1,sp=Math.abs(p.speed),hood=cam===2
+  const index=vehicleIndex(p),liner=fly&&p.plane===1
+  models.forEach((m,i)=>m.visible=i===index&&!hood)
+  let model=models[index]
+  model.position.set(p.x,p.y,p.z)
+  let tilt=fly?0:p.lean
+  model.rotation.set(p.pitch+(fly?0:p.heave),p.yaw,p.bank+tilt,'YXZ')
+  if(p.acro){
+   model.quaternion.copy(p.frame)
+   model.rotateX(p.alpha-.042)
+  }
+  for(const wheel of model.userData.wheels){
+   const front=wheel.position.z<0
+   const r=wheel.userData.radius
+   wheel.rotation.x-=(front?p.frontSpeed:p.rearSpeed)*dt/r
+   if(!bike){
+    // The sprung body pitches and rolls above tires planted on the road.
+    wheel.position.y=r+wheel.position.z*Math.sin(p.heave)-wheel.position.x*Math.sin(tilt)
+    wheel.rotation.z=-tilt
+   }
+   if(front)wheel.rotation.y=damp(wheel.rotation.y,clamp(p.wheel,-.78,.78),10,dt)
+  }
+  if(bike)model.position.y+=Math.abs(tilt)*.04
+  interior(hood&&p.type===0,p,t)
+  for(const {light,kind} of model.userData.lampState)light.visible=kind==='brake'?!!p.brake:p.speed<-.25
+  lamps.forEach(l=>l.material.opacity=p.brake?1:.47)
+  jets.forEach(j=>{
+   j.material.opacity=p.boost?1:.14+.53*p.throttle
+   j.scale.set(p.boost?6:3,p.boost?4:2.5,1)
+  })
+  shadow.visible=!fly
+  shadow.position.copy(model.position);shadow.position.y+=.066
+  shadow.rotation.set(p.pitch,p.yaw,p.bank,'YXZ')
+  shadow.scale.setScalar(bike?.53:1)
+  population(p,quality===2)
+  directions(p,!hide)
+  if(!intro&&!drag){orbit=damp(orbit,0,4,dt);lift=damp(lift,0,4,dt)}
+  yaw+=angle(p.yaw-(fly?0:p.slip*.76)-yaw)*(1-Math.exp(-(fly?5:8)*dt))
+  let a=(hood?p.yaw:yaw)+orbit,wide=cam===1
+  let back=hood?0:liner?(wide?115:79):fly?(wide?45:28):bike?(wide?8:5.58):wide?10.5:intro?6.78:7.35
+  let pitch=fly?p.flightPath*(hood?1:.89):p.pitch*.72+clamp(p.ax*.00195,-.028,.021)
+  let height=hood?(fly?1.5:bike?1.45:1.18):liner?(wide?29:19.2):fly?(wide?11:6.7):wide?4.45:intro?2.05:2.47
+  if(!fly&&!hood&&!intro)back+=clamp(p.ax*.05,-.5,.39)+sp*.008
+  let elev=lift-pitch
+  camera.position.set(p.x+Math.sin(a)*back*Math.cos(elev),p.y+height+back*Math.sin(elev),p.z+Math.cos(a)*back*Math.cos(elev))
+  if(hood&&!fly&&!bike){camera.position.x-=Math.cos(a)*.31;camera.position.z+=Math.sin(a)*.31}
+  camera.position.y=Math.max(camera.position.y,ground(camera.position.x,camera.position.z)+.59)
+  camera.rotation.set(pitch-lift-(hood?.036:fly?.148:wide?.233:intro?.101:.143),a,fly?p.bank*(hood?.92:.36):p.lean*(bike?(hood?.72:.18):.34),'YXZ')
+  if(p.acro){
+   if(!followingRoll)chase.copy(p.frame)
+   chase.slerp(p.frame,1-Math.exp(-dt*(hood?50:11)))
+   camera.quaternion.copy(chase).multiply(trim.setFromEuler(angles.set(-lift,orbit,0)))
+   camera.position.set(0,height,back).applyQuaternion(camera.quaternion).add(model.position)
+   camera.rotateX(hood?-.03:-.148)
+  }
+  followingRoll=p.acro
+  camera.near=fly?1.25:.12
+  camera.fov=damp(camera.fov,(hood&&!fly?69:intro?52:56)+Math.min(hood?6:13,sp*(fly?.105:.275))+(p.boost?7:0),4,dt);camera.updateProjectionMatrix()
+  scene.fog.density=fly?.00055:quality===2?.0026:.00172
+  sfx.run(p,traffic,t,dt,cam)
+  if(desktop&&sfx.peak>0)canvas.dataset.audio='active'
+  avoidWalls(camera,p);particles(dt,p);tracks(p)
+  const detailed=quality!==2&&!fly
+  if(shading!==detailed||Math.hypot(sx-p.x,sz-p.z)>34){
+   shading=detailed;sx=p.x;sz=p.z
+   sun.position.set(sx-185,112.5,sz-95);sun.target.position.set(sx,0,sz)
+   sun.castShadow=detailed
+   renderer.shadowMap.needsUpdate=detailed
+  }
+  landscape(camera,quality===2?(fly?1300:580):fly?1930:970)
+  sky(camera,t);renderer.render(scene,camera)
+ }
+ stage='first frame'
+ drawMap();size();buttons[0].classList.add('on');hints(false,p)
+ // Populate the street before displaying the first frame, even with zero elapsed time.
+ let last=performance.now(),carry=1/120,ticks=0,elapsed=0,t=0,lastUI=-1
+ function frame(now){
+  const raw=(now-last)/1000,dt=clamp(raw,0,.2);last=now
+  if(!paused){
+   carry+=dt
+   while(carry>=1/120){step(1/120);carry-=1/120}
+   t+=dt;render(dt,t)
+   if(t-lastUI>.05){
+    hud(p);lastUI=t
+    if(desktop){canvas.dataset.traffic=traffic.length;canvas.dataset.people=people.length;canvas.dataset.time=t;canvas.dataset.altitude=Math.round(p.y);canvas.dataset.climb=Math.round(p.climb);canvas.dataset.roll=p.acro?p.bank:0}
+   }
+   if(raw<.5)elapsed+=raw,ticks++
+   if(elapsed>=2){
+     fps=ticks/elapsed;ticks=elapsed=0
+     if(quality===1){
+      let next=clamp(scale+(fps<43?-.1:fps>55?.05:0),.6,1)
+      if(next!==scale){scale=next;size()}
+     }
+   }
+  }
+  if(paused&&!$('garage').hidden)garage.draw(dt)
+  requestAnimationFrame(frame)
+ }
+ frame(performance.now());$('loading').hidden=true
+}
+try{run()}catch(e){
+ console.error('Drift startup failed at '+stage,e)
+ $('hud').hidden=true
+ $('loading').hidden=false
+ $('loading').replaceChildren($('error'))
+ $('error').hidden=false
+ $('reason').textContent=stage==='graphics'?'3D graphics are unavailable here':'Drift could not load the '+stage
+ $('advice').textContent=desktop?'Close Drift and try again, or open Drift.html in Microsoft Edge.':'Open Drift Rabat.exe in your Drift folder to play the Windows laptop version. It runs separately from this browser.'
+ $('detail').textContent=e.message
+ $('retry').textContent=desktop?'Exit game':'Try again'
+ $('retry').onclick=()=>desktop?desktop.postMessage('exit'):location.reload()
+}

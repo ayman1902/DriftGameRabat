@@ -1,0 +1,197 @@
+import {setAcro} from './aerobatics.js'
+import {cityStep,traffic} from './city.js'
+export {traffic}
+import {syncRoadSpeed} from './roadPhysics.js'
+import {places,clamp,mix,at,nearest,nearby,inside,onLand,bounds,pad,clearance} from './island.js'
+import {neutral,wheels,wings,scoreSlide,contact} from './physics.js'
+import {toast,fadeHelp,hints} from './hud.js'
+export const p={type:0,aircraftPitch:true,car:0,plane:0,speed:0,cruise:false,fuel:1,hit:0,impact:0,off:false,waterfront:false}
+export const keys=new Set()
+export const damp=(a,b,d,t)=>mix(a,b,1-Math.exp(-d*t))
+export const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
+function takeoff(){
+ p.y=Math.max(clearance(p.x,p.z)+94,p.plane?218:162)
+ p.speed=p.plane?134:95;p.bank=p.pitch=0;p.cruise=false;p.off=false
+ p.throttle=p.lever=p.plane?.52:.42
+ p.alpha=p.plane?.109:.059
+}
+function clearSpawn(){
+ for(let i=traffic.length-1;i>=0;i--){
+  const a=traffic[i]
+  if(Math.hypot(p.x-a.x,p.z-a.z)<7)traffic.splice(i,1)
+ }
+}
+export function reset(place){
+ if(!place&&p.type!==2&&pad(p.x,p.z))place=places.at(-1)
+ const r=place?{x:place[1],z:place[2],yaw:place[3]}:nearest(p.x,p.z)
+ if(!place&&Math.cos(r.yaw-p.yaw)<0)r.yaw+=Math.PI
+ neutral(p)
+ Object.assign(p,{x:r.x,z:r.z,yaw:r.yaw,speed:0,cruise:false,bank:0,pitch:0,y:.107,fuel:1,boost:false})
+ if(p.type===2)takeoff()
+ else clearSpawn()
+}
+reset(places[0])
+export function change(id,variant){
+ const from=p.type,key=id===2?'plane':'car'
+ if(id===from&&(variant==null||id===1||p[key]===variant))return
+ if(id!==1&&variant!=null)p[key]=variant
+ p.type=id
+ neutral(p)
+ if(id===2)takeoff()
+ else if(from===2)reset()
+ else syncRoadSpeed(p)
+ hints(id===2,p)
+}
+function follow(d,offset){
+ const point=at(d),a=at(d-5),b=at(d+5)
+ point.yaw=Math.atan2(a.x-b.x,a.z-b.z)
+ point.x+=(a.x+b.x-2*point.x)*.2+Math.cos(point.yaw)*offset
+ point.z+=(a.z+b.z-2*point.z)*.2-Math.sin(point.yaw)*offset
+ return point
+}
+export function cruise(){
+ if(p.type===2){toast('Switch to car or bike to cruise');return}
+ if(p.cruise){p.cruise=false;return}
+ neutral(p);p.cruise=true;p.off=false
+ p.distance=nearest(p.x,p.z,true).d
+ p.speed=clamp(p.speed,11,21)
+ Object.assign(p,follow(p.distance,1.42))
+ clearSpawn();syncRoadSpeed(p)
+ toast('Rabat cruise   •   Steer to take over')
+}
+function hit(){
+ if(Math.abs(p.speed)>2.5){p.hit++;p.impact=Math.abs(p.speed)}
+ p.speed*=-.09;p.side=p.rate=p.slip=0;syncRoadSpeed(p)
+}
+// Approximate the body by three overlapping circles along the wheelbase.
+// Resolve contacts in the wall's frame so scraping a facade preserves speed.
+function wall(x,z,r){
+ const s=Math.sin(p.yaw),c=Math.cos(p.yaw)
+ const along=p.type===1?.58:p.car===2?1.34:1.19
+ let best=null,depth=0
+ for(const b of nearby(x,z)){
+  if(x<b.l-r-along||x>b.r+r+along||z<b.k-r-along||z>b.f+r+along)continue
+  const q=b.poly
+  for(let i=-1;i<=1;i++){
+   const px=x+i*along*s,pz=z+i*along*c
+   let d2=Infinity,nx=0,nz=0
+   for(let j=0,k=q.length-2;j<q.length;k=j,j+=2){
+    const u=q[k],v=q[k+1],dx=q[j]-u,dz=q[j+1]-v
+    const t=clamp(((px-u)*dx+(pz-v)*dz)/(dx*dx+dz*dz||1),0,1)
+    const a=px-u-t*dx,h=pz-v-t*dz,d=a*a+h*h
+    if(d<d2){d2=d;nx=a;nz=h}
+   }
+   if(d2>r*r||d2===0)continue
+   const sign=inside(q,px,pz)?-1:1,d=Math.sqrt(d2)*sign
+   if(r-d>depth){depth=r-d;best={nx:nx/d,nz:nz/d,depth}}
+  }
+ }
+ return best
+}
+function scrape({nx,nz,depth},x,z){
+ const sin=Math.sin(p.yaw),cos=Math.cos(p.yaw)
+ const f=-nx*sin-nz*cos,l=-nx*cos+nz*sin
+ const u=Math.sign(p.speed)*Math.sqrt(Math.max(0,p.speed**2-p.side**2))
+ const closing=-(u*f+p.side*l)
+ if(closing>0){
+  const forward=u+1.08*closing*f
+  p.side=clamp(p.side+1.08*closing*l,-Math.abs(forward),Math.abs(forward))
+  p.speed=Math.sign(forward)*Math.hypot(forward,p.side)
+  p.rate*=.55
+  if(closing>2.5){p.hit++;p.impact=closing;syncRoadSpeed(p)}
+ }
+ return {x:x+(depth+.003)*nx,z:z+(depth+.003)*nz}
+}
+function drive(dt,go,turn,drift){
+ const bike=p.type===1,road=nearest(p.x,p.z,false,true)
+ p.off=!pad(p.x,p.z)&&road.dist>road.w/2+1.35
+ const priorHit=p.hit
+ const next=wheels(p,dt,go,turn,drift,p.off)
+ let {x,z}=next
+ const r=bike?.47:1.01
+ for(let i=0;i<3;i++){
+  const w=wall(x,z,r)
+  if(!w)break
+  const corrected=scrape(w,x,z)
+  x=corrected.x;z=corrected.z
+ }
+ for(const a of traffic){
+   const q=contact(p,a,x,z)
+   if(!q)continue
+   if(!wall(q.x,q.z,r)){x=q.x;z=q.z}
+   else{x=p.x;z=p.z;hit()}
+ }
+ if(x<bounds[0]||x>bounds[2]||z<bounds[1]||z>bounds[3]){
+   p.yaw=Math.atan2(p.x-(bounds[0]+bounds[2])/2,p.z-(bounds[1]+bounds[3])/2)
+   p.speed=4;p.side=p.rate=p.slip=p.drift=0;syncRoadSpeed(p)
+   toast('Returning to Agdal');return
+ }
+ p.x=x;p.z=z
+ const points=scoreSlide(p,dt,priorHit!==p.hit)
+ if(points>15)toast('Drift   +'+points+'    /    Best  '+p.best)
+ if(p.off&&!onLand(x,z)){reset();toast('Back on the road')}
+}
+export function toggleAcro(){
+ if(p.type!==2||p.plane){toast('Choose the sport jet for aerobatics');return}
+ if(p.returning){toast('Wait until the turn is complete');return}
+ setAcro(p,!p.acro)
+ if(p.acro&&p.speed<165)p.lever=Math.max(.8,p.lever)
+ toast(p.acro?'AEROBATICS   /   Hold pitch for a loop or bank for a roll':'Level assist on')
+ hints(true,p)
+}
+function fly(dt,go,turn,up){
+ const x=p.x-(bounds[0]+bounds[2])/2,z=p.z-(bounds[1]+bounds[3])/2,r=Math.hypot(x,z)
+ const diff=angle(Math.atan2(x,z)-p.yaw),inbound=Math.cos(diff)
+ if(r>(p.plane?3930:4650)&&!p.returning&&inbound<.05){
+  p.returning=true;p.returnSide=turn||Math.sign(diff)||1;toast('Banking back toward Rabat')
+ }
+ if(p.returning&&(inbound>.66||r<3450))p.returning=false
+ if(p.returning){
+  turn=p.returnSide
+  go=0;up=0;p.boost=false
+ }
+ const margin=p.plane?23:8
+ let floor=clearance(p.x,p.z)+margin
+ for(let n=1;n<=12;n++){
+   const d=n*p.speed*.1
+   floor=Math.max(floor,clearance(p.x-d*Math.sin(p.yaw),p.z-d*Math.cos(p.yaw))+margin-n*.75)
+ }
+ const wasAcro=p.acro
+ wings(p,dt,go,turn,up,floor)
+ if(wasAcro&&!p.acro){hints(true,p);toast('Recovery   /   Level assist on')}
+ const min=clearance(p.x,p.z)+margin-1
+ if(p.y<min){p.y=min;p.flightPath=Math.max(p.flightPath,0);p.pitch=Math.max(p.pitch,0);p.climb=Math.max(p.climb,0)}
+}
+export function step(dt){
+ const held=(...codes)=>+codes.some(c=>keys.has(c))
+ const gas=held('KeyW','ArrowUp'),brake=held('KeyS','ArrowDown')
+ const go=p.type===2?held('KeyW')-held('KeyS'):brake?(gas?-2:-1):gas
+ const turn=held('KeyA','ArrowLeft')-held('KeyD','ArrowRight')
+ const space=held('Space'), boost=held('ShiftLeft','ShiftRight')
+ cityStep(p,dt)
+ if(go||turn||space||boost||keys.has("ArrowUp")||keys.has("ArrowDown")){p.cruise=false;fadeHelp()}
+ p.boost=boost&&p.fuel>0&&(go>0||p.type===2)
+ if(!boost||p.boost)p.fuel=clamp(p.fuel+dt*(p.boost?-.19:.108),0,1)
+ if(p.cruise){
+   const before=p.yaw,curve=Math.abs(angle(at(p.distance+31).yaw-before))
+   let pace=clamp(23-curve*18,7,23)
+   const s=Math.sin(before),c=Math.cos(before)
+   for(const a of traffic){
+    const dx=a.x-p.x,dz=a.z-p.z,d=-dx*s-dz*c
+    if(d>0&&d<45&&Math.abs(dx*c-dz*s)<2.14){
+     const lead=a.v*Math.max(0,Math.cos(a.yaw-before))
+     pace=Math.min(pace,Math.max(0,lead+(d-6.6-.65*p.speed)*.85))
+    }
+   }
+   p.brake=p.speed>pace+1
+   p.throttle=damp(p.throttle,pace>p.speed+.4?.6:.18,5,dt)
+   p.speed+=clamp(pace-p.speed,-10*dt,4*dt)
+   syncRoadSpeed(p,dt)
+   p.distance+=p.speed*dt
+   Object.assign(p,follow(p.distance,1.42))
+   p.rate=damp(p.rate,angle(p.yaw-before)/dt,6,dt)
+   p.lean=damp(p.lean,clamp(p.rate*p.speed,-11,11)*(p.type===1?.051:-.003),7,dt)
+   fadeHelp()
+ }else if(p.type===2)fly(dt,go,turn,held('Space',p.aircraftPitch?'ArrowDown':'ArrowUp')-held('KeyQ','KeyE',p.aircraftPitch?'ArrowUp':'ArrowDown'))
+ else drive(dt,go,turn,space)
+}

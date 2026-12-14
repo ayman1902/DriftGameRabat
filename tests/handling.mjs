@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict'
+import {neutral,wheels,wings,scoreSlide} from '../src/physics.js'
+
+function drive(p,seconds,gas,turn,lock=false,hz=120){
+ for(let n=0;n<Math.round(seconds*hz);n++){
+  Object.assign(p,wheels(p,1/hz,gas,turn,lock,false))
+  scoreSlide(p,1/hz,false)
+  assert(Number.isFinite(p.x+p.z+p.speed+p.rate+p.rpm+p.side))
+ }
+}
+function start(car){
+ const p={car,type:0,speed:0,pitch:0,yaw:0,x:0,z:0}
+ neutral(p);return p
+}
+for(let car=0;car<3;car++){
+ for(const hz of [120,144,180,240])for(const turn of [-1,1]){
+  const p=start(car)
+  drive(p,.05,0,turn,false,hz)
+  drive(p,.7,1,turn,true,hz)
+  assert.equal(p.speed,0,'Steering or locking at rest moved car')
+  drive(p,2,1,turn,false,hz)
+  assert(p.speed>5&&turn*p.yaw>0,'Stuck after steering first')
+  const q=start(car)
+  drive(q,1,-1,0,false,hz)
+  assert(q.speed<0)
+  drive(q,4,1,turn,false,hz)
+  assert(q.speed>5&&q.gear>=1,'Stuck after reversing')
+ }
+ const p=start(car)
+ drive(p,2.6,1,0)
+ drive(p,.28,1,1,true)
+ assert.equal(p.rearSpeed,0)
+ drive(p,1.3,1,1)
+ assert(p.slip>.32&&p.wheel<0&&p.rearSpeed>p.speed*.98)
+ const before=p.points
+ drive(p,.09,1,0)
+ assert(p.points>before,'Slide lost during steering transition')
+ drive(p,1.5,1,-1)
+ assert(p.slip<-.23&&p.combo>=2)
+ drive(p,2.7,0,0)
+ assert(p.best>0&&Math.abs(p.slip)<.03)
+ const straight=start(car)
+ let launch=0
+ while(straight.speed<100/3.6&&launch<1200){
+  drive(straight,1/120,1,0)
+  launch++
+ }
+ assert(launch/120>4&&launch/120<6&&straight.gear>=2)
+ console.log('Car',car,'0-100 km/h in',(launch/120).toFixed(2),'s, linked drift',p.best)
+}
+for(const plane of [0,1]){
+ const p={type:2,plane,speed:plane?134:95,y:640,x:0,z:0,yaw:0,bank:0,pitch:0}
+ neutral(p)
+ let stalled=false,sank=false,lowSpeed=Infinity
+ for(let i=0;i<20*120;i++){
+  wings(p,1/120,-1,0,1,0)
+  stalled||=p.stall;sank||=p.climb< -3
+  lowSpeed=Math.min(lowSpeed,p.speed)
+ }
+ assert(stalled&&sank,'Idle climb never lost lift')
+ for(let i=0;i<120*16;i++)wings(p,1/120,1,0,0,0)
+ assert(!p.stall&&p.speed>lowSpeed+26&&Number.isFinite(p.y))
+ const power=p.lever
+ p.returning=true
+ for(let i=0;i<120*4;i++)wings(p,1/120,-1,1,0,0)
+ assert.equal(p.lever,power)
+ assert(p.yaw>.1&&p.bank>.6)
+ console.log('Plane',plane,'stall and recovery OK')
+}

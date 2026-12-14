@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {contact,neutral} from '../src/physics.js'
+globalThis.rabatMap=JSON.parse(readFileSync('src/rabat.json','utf8'))
+const {places,data,obstacle,pad}=await import('../src/island.js')
+for(const [n,q] of data.buildings)obstacle(q,n*3.35)
+const {snap,waypoint,updateRoute,clearRoute,gps}=await import('../src/streets.js')
+const {traffic,people,cityStep}=await import('../src/city.js')
+const pos=([name,x,z,yaw])=>({name,x,z,yaw,speed:0,type:0})
+const start=pos(places[0])
+let count=0
+for(const a of places.map(pos))for(const b of places.map(pos)){
+ if(a.name===b.name)continue
+ assert(waypoint(a,b.x,b.z,b.name))
+ assert(gps.remaining>0&&gps.path.length>1)
+ for(let i=1;i<gps.path.length;i++){
+  const {x,z,edge}=gps.path[i],from=gps.path[i-1]
+  assert(from.left>gps.path[i].left)
+  assert(Math.hypot(x-from.x,z-from.z)<=edge.length+.1)
+ }
+ assert.equal(updateRoute(snap(b)),b.name)
+ assert.equal(gps.goal,null)
+ count++
+}
+waypoint(start,places[3][1],places[3][2])
+const first=gps.path
+updateRoute(pos(places[5]))
+assert.notEqual(gps.path,first)
+updateRoute({...start,type:2})
+assert.equal(gps.path.length,2)
+assert.equal(gps.turn,'Direct')
+updateRoute(start)
+assert(gps.path.length>2)
+clearRoute()
+cityStep(start,1/120)
+assert(traffic.length>20&&people.length>20)
+const walkers=people.filter(a=>a.walking).map(a=>[a,a.x,a.z])
+const cars=traffic.map(a=>[a,a.x,a.z])
+for(let i=0;i<120;i++)cityStep(start,1/120)
+const moved=([a,x,z])=>Math.hypot(a.x-x,a.z-z)>.2
+assert(walkers.filter(moved).length>8&&cars.filter(moved).length>15)
+for(let i=0;i<15*120;i++)cityStep(start,1/120)
+assert(traffic.length<=40&&people.length<=43)
+assert(traffic.every(a=>Number.isFinite(a.yaw+a.x+a.z+a.v)&&a.v>=0))
+assert(people.every(a=>a.lo<=a.d&&a.d<=a.hi&&Number.isFinite(a.x+a.z+a.yaw)))
+cityStep(pos(places.at(-1)),1/120)
+assert(!traffic.concat(people).some(a=>pad(a.x,a.z)))
+const p={type:0,speed:21,yaw:0,hit:0},car={x:0,z:0,yaw:0,v:9}
+neutral(p)
+assert.equal(contact(p,car,3,3),undefined)
+const result=contact(p,car,0,4.3)
+assert(result.z>4.3&&p.speed<21&&car.v>9&&p.hit===1)
+p.side=1
+const u=p.speed
+contact(p,car,1.8,1)
+assert(Math.abs(p.speed-u)<.1&&p.hit===1)
+console.log({routes:count,walkersMoving:walkers.filter(moved).length,trafficMoving:cars.filter(moved).length})
