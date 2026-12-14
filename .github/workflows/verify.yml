@@ -44,11 +44,12 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
-      - name: Identify the last manual release on the first run
+      - name: Tag the original Agdal game snapshot on the first run
         shell: bash
         run: |
           if [ -z "$(git tag --list 'v*')" ]; then
-            git tag v0.6.0 48458d1cc70c4675da0985a8ecfc37c0a0022fd6
+            git tag v0.6.0 c8d3ba1564b2e3a2feb7f504c7e04347cfd9dc37
+            git push origin refs/tags/v0.6.0
           fi
       - name: Publish Windows build and checksum
         env:
