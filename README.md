@@ -1,6 +1,33 @@
-# DRIFT • Rabat / Agdal — Laptop edition 0.6.0
+# Drift Agdal
+
+An offline 3D driving and flight game set in Agdal, Rabat. Pick a route through the city, practise linked drifts on a figure eight, or fly a loop above the same streets.
+
+**[Download the project ZIP](https://github.com/ayman1902/DriftGameRabat/archive/refs/heads/main.zip)** · [Controls](#controls) · [Build and test](#build-and-test) · [Physics](src/roadPhysics.js) · [Routing](src/streets.js)
+
+![Street navigation in Agdal with route arrows and a minimap](docs/screenshots/route.png)
+
+| Driver's view | Aerobatic flight |
+| --- | --- |
+| ![Dashboard and street view](docs/screenshots/driver.png) | ![Banked jet above Agdal](docs/screenshots/acro.png) |
+
+## Run v0.6.0
 
 If you downloaded a ZIP, extract it first. Double-click **Drift Rabat.exe** on this Windows laptop. It starts in borderless fullscreen. Press **F11** to switch to a window. The offline app uses the installed [Microsoft WebView2 runtime](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution) with its own profile in `%LOCALAPPDATA%\DriftRabat`. The browser alternative is **Drift Rabat.html** and requires WebGL 2. The original Sunset Coast game remains available as Drift.exe.
+
+## How it works
+
+| Engineering problem | Implementation |
+| --- | --- |
+| Reliable braking across different frame rates | The [game loop](game.js) advances the simulation at 120 Hz independently of rendering. [Control tests](tests/controls.mjs) hold brake, throttle and boost together and verify that the vehicle stops and stays stopped. |
+| Navigation without a network connection | A [Python pipeline](tools/rabat.py) prepares OpenStreetMap geometry. [A* search](src/streets.js) uses a binary heap and a straight-line distance estimate. A spatial grid limits the search for nearby road segments. |
+| Continuous inverted flight | [Aerobatics](src/aerobatics.js) uses a quaternion for orientation. The test suite checks inversion, a full loop and roll, and recovery to level flight. |
+| Rendering on integrated graphics | The renderer limits scene detail by distance and adjusts resolution based on frame rate. The [Windows host](desktop/Drift.cs) loads the bundled Three.js game in WebView2. |
+
+### Local test results
+
+The [route tests](tests/city.mjs) exercise all 42 ordered trips between seven destinations. A [separate test](tests/route.mjs) samples the 4.71 km cruise loop every metre to check lane position and building intersections.
+
+On an Intel Iris Xe laptop at 1920 × 1080 in Auto mode, the Windows smoke test sampled **50 FPS** during a drift at 1536 × 864 and **52 FPS** in flight at 1728 × 972. These are two readings from one run. The game adjusts its internal resolution as rendering load changes.
 
 ## Agdal edition
 
