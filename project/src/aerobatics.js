@@ -37,8 +37,9 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false){
  const braking=p.returning?v>134:power<0&&p.lever<.22
  p.brakeAir=damp(p.brakeAir,+braking,4,dt)
 
- // Arrows request a coordinated bank. The independent roll input commands
- // an angular velocity. Neither subtracts authority from the pitch axis.
+ // Like a fly-by-wire fighter, the arrows command a roll rate and the jet
+ // holds whatever bank it is left at: release mid-turn and it keeps turning.
+ // Level (X), auto-return and the landing configuration fly wings-level.
  const recover=+level
  const assisted=p.returning||level
  // When descending through the vertical part of a loop, the horizon
@@ -46,12 +47,19 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false){
  const looping=pull>0&&!turn&&!roll&&!level&&!p.returning&&forward.y<-.58&&Math.abs(right.y)<.2
  const bankGoal=turn*(p.returning?1.22:p.gearDown?.48:1.04)*(.55+.45*authority)*(1-recover)
  let rollGoal=0
+ const holding=!assisted&&!p.gearDown
  if(roll&&!assisted)rollGoal=roll*(p.plane===2?3.68:3.08)
+ // Holding an arrow settles at a ~63 degree turning bank; the roll keys do
+ // full rolls. Either way the bank stays where it is once released.
+ else if(turn&&holding)rollGoal=turn*(p.plane===2?2.25:1.95)*clamp((1.1-turn*p.bank)/.22,-1,1)*smooth(horizontal,.06,.32)
+ else if(holding){}
  else if(!looping&&(assisted||turn||normal.y>0)){
   // The horizon is undefined at vertical. Fade its influence near the pole.
   rollGoal=clamp(5.2*wrap(bankGoal-p.bank),-3.45,3.45)*smooth(horizontal,.06,.32)
  }
- p.rollRate=damp(p.rollRate,rollGoal*(.36+.64*authority),p.plane===2?14:11.5,dt)
+ // Fly-by-wire stops the roll crisply when the stick is centred.
+ const stop=holding&&!turn&&!roll
+ p.rollRate=damp(p.rollRate,rollGoal*(.36+.64*authority),stop?24:p.plane===2?14:11.5,dt)
 
  // A bank redirects lift into the turn. Compensate for the lost vertical
  // component in ordinary turns, without dividing by zero at knife edge.
@@ -65,7 +73,7 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false){
  // A coordinated descending turn unloads the wing. Keep positive lift
  // while steering so the turn does not suddenly reverse on a push.
  let demand=base+pitchCommand*v/g
- if(turn&&pull<0&&!assisted&&!roll&&cosBank>.2)demand=Math.max(.64*horizontal,demand)
+ if((turn||Math.abs(right.y)>.2)&&pull<0&&!assisted&&!roll&&cosBank>.2)demand=Math.max(.64*horizontal,demand)
  const maxLoad=available,minLoad=-Math.min(4.5,pressure*peak*.78)
  const separation=(1-smooth(v,stallSpeed*.88,stallSpeed*1.39))*smooth(demand-maxLoad,0,.75)
  p.stall=separation>.12||v<stallSpeed*.96

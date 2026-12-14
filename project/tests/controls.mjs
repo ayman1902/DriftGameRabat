@@ -63,22 +63,24 @@ for(let i=0;i<1800&&arcPowered<2*Math.PI;i++){
 assert(arcPowered>=2*Math.PI&&p.y>80,'Insufficient entry height for a loop')
 console.log('Full-power loop exit',Math.round(p.y),'m')
 
-// Turning and pulling must work together without a mode key, including
-// releasing one axis while the other is still held.
+// Arrows command a roll rate, like a fly-by-wire fighter: the jet holds the
+// bank it is left at and keeps turning. Pull works together with the roll.
 for(const [code,sign] of [['ArrowLeft',1],['ArrowRight',-1]]){
  reset(places[0])
  const heading=p.yaw,altitude=p.y
- hold(code,'ArrowDown');run(1.8)
- assert(sign*(p.yaw-heading)>.55&&sign*p.bank>.8,'Lost bank or heading change while climbing')
+ hold(code,'ArrowDown');run(.5)
+ assert(sign*p.bank>.6&&sign*p.bank<1.3,'Roll rate out of range')
+ hold('ArrowDown');run(1.3)
+ assert(sign*(p.yaw-heading)>.55&&sign*p.bank>.6,'Lost bank or heading change while climbing')
  assert(p.y>altitude+30&&p.climb>20)
- hold('ArrowDown');run(.6)
- assert(Math.abs(p.bank)<.18&&p.climb>20)
  reset(places[0])
- hold(code,'ArrowUp');run(1.8)
+ hold(code);run(.5);hold('ArrowUp');run(1.3)
  assert(sign*(p.yaw-heading)>.045&&p.climb< -4,'Descending turn reversed or did not descend')
  reset(places[0])
- hold(code);run(3)
- assert(sign*(p.yaw-heading)>.25&&Math.abs(p.y-altitude)<5)
+ hold(code);run(.45);hold();run(.25);const banked=p.bank
+ run(3)
+ assert(Math.abs(p.bank-banked)<.06,'Bank was not held after release')
+ assert(sign*(p.yaw-heading)>.25&&Math.abs(p.y-altitude)<12,'Held bank did not keep a level turn')
 }
 reset(places[0])
 hold('KeyE');run(.95)

@@ -53,7 +53,14 @@ const plane={type:2,x:0,y:200,z:0,speed:95,yaw:0,pitch:0,bank:0}
 neutral(plane)
 for(let i=0;i<360;i++)wings(plane,1/120,0,1,1,0)
 assert(plane.y>275&&plane.speed<94&&plane.yaw>.3)
+// Fighter bank hold: releasing the turn keeps the bank; Level (X) rolls the
+// wings flat, then a push dives and gains speed.
+const held=plane.bank
+for(let i=0;i<120;i++)wings(plane,1/120,0,0,0,0)
+assert(Math.abs(plane.bank-held)<.08)
+for(let i=0;i<300;i++)wings(plane,1/120,0,0,0,0,0,true)
+assert(Math.abs(plane.bank)<.03)
 const climbSpeed=plane.speed
-for(let i=0;i<550;i++)wings(plane,1/120,0,0,-1,0)
-assert(plane.speed>climbSpeed+6&&Math.abs(plane.bank)<.01&&plane.climb<0)
+for(let i=0;i<300;i++)wings(plane,1/120,0,0,-1,0)
+assert(plane.speed>climbSpeed+6&&Math.abs(plane.bank)<.03&&plane.climb<0)
 console.log({routeMeters:length,maxDist,drift:a.best,brake:car.speed,descent:plane.climb})
