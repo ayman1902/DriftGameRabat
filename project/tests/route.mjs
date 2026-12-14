@@ -45,7 +45,8 @@ while(car.speed>.1&&stopTime<5){
  stopTime+=1/120
 }
 const deceleration=brakingSpeed*brakingSpeed/(2*(from-car.z))
-assert(stopTime>2.3&&stopTime<3.5&&deceleration>=8&&deceleration<12.5)
+// Dry-road service brake after a five-second launch at roughly 108 km/h.
+assert(stopTime>2.18&&stopTime<2.5&&deceleration>=12.5&&deceleration<13.9)
 assert(Math.abs(car.speed)<.11)
 const plane={type:2,x:0,y:200,z:0,speed:95,yaw:0,pitch:0,bank:0}
 neutral(plane)
