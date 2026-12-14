@@ -384,6 +384,7 @@ function run(){
  const quarters=globalThis.rabatDistricts||['yacoub'],here=globalThis.rabatDistrict||'yacoub'
  $('district').textContent='📍  '+(quarterNames[here]||here)+'   ›'
  if(here!=='yacoub')$('roadModes').children[0].textContent='City'
+ $('board').parentElement.querySelector('h2').innerHTML=(quarterNames[here]||here).split(' · ')[0]+' &nbsp; / &nbsp; Navigation'
  document.querySelector('.rrLocation').firstElementChild.nextSibling.textContent=(quarterNames[here]||here).toUpperCase()+' '
  $('district').onclick=()=>{
   const next=quarters[(quarters.indexOf(here)+1)%quarters.length]

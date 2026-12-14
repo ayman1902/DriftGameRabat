@@ -1,20 +1,53 @@
 # Rabat Rush
 
-An offline 3D driving and flight game set in Yacoub El Mansour, Rabat, along the Atlantic Corniche. Pick a route through the city, practise linked drifts on a figure eight, or fly a loop above the same streets.
+**Rabat Rush** is a free, offline 3D driving, drifting and flying game set in the real streets of Rabat, Morocco. Cruise the Atlantic Corniche at sunset, chain drifts through clipping zones in a seaside Drift Park, follow GPS directions across town, or take a fighter jet up and roll it over the coast. Every street and building comes from real OpenStreetMap data.
 
-**[Download for Windows](https://github.com/ayman1902/DriftGameRabat/releases/latest)** · [Controls](#controls) · [Build and test](#build-and-test) · [Physics](project/src/roadPhysics.js) · [Routing](project/src/streets.js)
+**[⬇ Download for Windows](https://github.com/ayman1902/DriftGameRabat/releases/latest)** · [Install](#install-and-play-on-windows) · [How to play](#how-to-play) · [Controls](#controls) · [Build and test](#build-and-test)
 
-![Street navigation in Rabat with route arrows and a minimap](project/docs/screenshots/route.png)
+![Title screen with the quarter picker, start options and vehicle card](project/docs/screenshots/title.jpg)
 
-| Driver's view | Aerobatic flight |
+| Cruising the Corniche | Drift Park clipping zones |
 | --- | --- |
-| ![Dashboard and street view](project/docs/screenshots/driver.png) | ![Banked jet above Rabat](project/docs/screenshots/acro.png) |
+| ![Veloce GT on Avenue Mustapha Assayeh between palms and the ocean](project/docs/screenshots/corniche.jpg) | ![46 degree slide scoring a clipping zone](project/docs/screenshots/drift-park.jpg) |
+| **Fighter jet over the coast** | **GPS navigation** |
+| ![Raptor 22 rolling inverted above the Atlantic](project/docs/screenshots/jet-roll.jpg) | ![Route guidance with minimap and turn card](project/docs/screenshots/navigation.jpg) |
+| **Cockpit view** | **Night in Rabat** |
+| ![First-person dashboard on the Corniche](project/docs/screenshots/cockpit.jpg) | ![Lit windows and shopfronts at night](project/docs/screenshots/night.jpg) |
+| **Garage** | **Bike wheelie** |
+| ![Garage with the vehicle lineup](project/docs/screenshots/garage.jpg) | ![Koi RS sport bike on its back wheel](project/docs/screenshots/bike-wheelie.jpg) |
 
-## Play on Windows
+## What you can do
 
-Under **Assets**, download the ZIP ending in **Windows-x64.zip**. Extract it and double-click **Rabat Rush.exe**. It opens on the fullscreen title screen. Browse the eight vehicles with **← / →** or open **Garage**. Select your time of day and press **Enter** or **Play** to begin. Aircraft can start airborne, on the runway or on final approach. Press **F11** to switch to a window. The offline app uses the installed [Microsoft WebView2 runtime](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution) with its own profile in `%LOCALAPPDATA%\DriftRabat`. For the browser version, open **project/Rabat Rush.html** in a browser with WebGL 2.
+- **Drive real Rabat.** Five quarters to choose from on the title screen: **Yacoub El Mansour · Corniche**, **Agdal · Hay Riad**, **Souissi**, **Takadoum · Hay Nahda** and **Rabat ancienne · Médina**. They are built from real streets, real building footprints and real floor counts, with mosques, schools and shops.
+- **Drift.** The cars have a drift-car setup with an angle kit: hold a 30–50° slide on the throttle, link slides left and right for a ×5 multiplier, and hit the six clipping zones in the Drift Park for big bonuses.
+- **Navigate.** Open the map (**M**), pick a destination or click any street, and follow the turn-by-turn arrows. Or let the car cruise on its own (**T**).
+- **Fly.** Take the Raptor 22 or F-35 Sport for loops and rolls. Like a real fly-by-wire fighter, it holds its bank when you let go. Or fly the Concorde and the Maghreb 800 airliner from the runway.
+- **Ride.** The Koi RS sport bike pulls wheelies.
 
-In a source checkout, the **project** folder holds the source, screenshots, build scripts and tests. Local Windows packages and test results go in **output**. Run the npm commands from the repository root.
+## Install and play on Windows
+
+1. Open the **[latest release](https://github.com/ayman1902/DriftGameRabat/releases/latest)** and, under **Assets**, download the file ending in **Windows-x64.zip**.
+2. Right-click the ZIP and choose **Extract All…**, then pick a folder (for example `Documents\Rabat Rush`).
+3. Double-click **Rabat Rush.exe**. If Windows SmartScreen says it protected your PC, click **More info → Run anyway**. The game is not code-signed.
+4. The game opens fullscreen on the title screen. Press **F11** for a window and **Esc** to pause.
+5. Optional: right-click **Rabat Rush.exe** and choose **Send to → Desktop (create shortcut)**.
+
+The game runs fully offline. It needs Windows 10 or 11 (64-bit) with the [Microsoft WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/), which is already installed on current Windows. Settings and the chosen quarter are saved in `%LOCALAPPDATA%\DriftRabat`. To uninstall, delete the game folder and that folder.
+
+Built it yourself from source? `npm run build:laptop` writes **Rabat Rush.exe** to the repository root. Double-click it the same way. A browser version also exists at **project/Rabat Rush.html** (any browser with WebGL 2).
+
+## How to play
+
+1. **Pick a quarter.** On the title screen, click the 📍 button to switch quarter. The game reloads in it.
+2. **Pick where to start**: **Corniche** (or **City** in the other quarters), **Drift Park** or **Surprise me** for a random destination.
+3. **Pick a vehicle** with **‹ ›** or open the **Garage** (**G**). The card shows its stats and keys.
+4. Press **Play** (or **Enter**).
+
+**Driving:** **W** gas, **S** brake and reverse, **A/D** steer, **Space** handbrake/drift, **Shift** nitro, **C** camera, **R** reset. Stuck after a crash or a glitch? Press **R** or the **↻** button in the top bar. **Esc → Restart game** reloads everything.
+
+**Drifting:** build speed, turn in and tap **Space** (or flick full lock on full throttle), then keep the gas on and steer into the slide to widen it or out of it to straighten. Switch sides within 1.7 s to raise the multiplier. In the Drift Park (**B**), pass through the yellow-ringed clipping zones while sideways. All six in one chain is a **full run**.
+
+**Flying:** **1 / 2 / 3** switch between car, bike and jet. **← / →** roll into a bank, and the jet keeps it when you let go. **↓** pulls up, **↑** dives, **W/S** set power, **A/D** do full rolls, **X** levels the wings, **V** lowers the gear, **J** and **L** start a runway take-off or a landing.
 
 ## How it works
 
@@ -27,7 +60,7 @@ In a source checkout, the **project** folder holds the source, screenshots, buil
 
 ### Local test results
 
-The [route tests](project/tests/city.mjs) exercise all 42 ordered trips between seven destinations. A [separate test](project/tests/route.mjs) samples the 4.71 km cruise loop every metre to check lane position and building intersections.
+The [route tests](project/tests/city.mjs) exercise all 42 ordered trips between seven destinations. A [separate test](project/tests/route.mjs) samples the 6.56 km Corniche cruise loop every metre to check lane position and building intersections.
 
 Auto mode starts at up to 1920 × 1080 and adjusts rendering resolution as load changes. Native holds the initial resolution. Use Eco for a lower fixed resolution.
 

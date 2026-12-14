@@ -121,10 +121,12 @@ internal sealed class GameWindow : Form {
             core.Settings.IsStatusBarEnabled = false;
             core.Settings.IsSwipeNavigationEnabled = false;
             core.Settings.IsPinchZoomEnabled = false;
-            bool initial = true;
+            // Serve the game from a local virtual host: NavigateToString is
+            // capped at 2 MB, and a real origin keeps localStorage (chosen
+            // quarter, settings) and allows the game's own reloads.
+            const string origin = "https://rabat-rush.game/";
             core.NavigationStarting += (s,a) => {
-                if (!initial) a.Cancel = true;
-                initial = false;
+                if (!a.Uri.StartsWith(origin)) a.Cancel = true;
             };
             core.NewWindowRequested += (s,a) => { a.Handled = true; };
             core.WebMessageReceived += (s,a) => {
@@ -137,7 +139,11 @@ internal sealed class GameWindow : Form {
             };
             if(Program.Testing)core.IsMuted=true;
             string game = Encoding.UTF8.GetString(Program.Resource("Game")).TrimStart('\uFEFF');
-            core.NavigateToString(game.Replace("<html lang=", "<html data-runtime='windows' lang="));
+            string site = Path.Combine(Program.Data, "Game");
+            Directory.CreateDirectory(site);
+            File.WriteAllText(Path.Combine(site, "index.html"), game.Replace("<html lang=", "<html data-runtime='windows' lang="), new UTF8Encoding(false));
+            core.SetVirtualHostNameToFolderMapping("rabat-rush.game", site, CoreWebView2HostResourceAccessKind.Deny);
+            core.Navigate(origin + "index.html");
             view.Focus();
         } catch (Exception ex) { Program.Error(ex); Close(); }
     }
@@ -152,7 +158,8 @@ internal sealed class GameWindow : Form {
             await Task.Delay(65);
             if(Int32.Parse(await core.ExecuteScriptAsync(time))-first>=milliseconds) return;
         }
-        throw new Exception("Simulation stopped during input check");
+        string state = await core.ExecuteScriptAsync("document.getElementById('stat').textContent+' | paused menu '+!document.getElementById('menu').hidden+' | time '+document.getElementById('view').dataset.time");
+        throw new Exception("Simulation stopped during a "+milliseconds+" ms input check: "+state);
     }
 
     private async void CheckGame() {
@@ -211,7 +218,8 @@ internal sealed class GameWindow : Form {
             await core.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keyup',{code:'ShiftLeft'}))");
             var speed = await core.ExecuteScriptAsync("Number(document.getElementById('num').textContent)");
             await core.ExecuteScriptAsync("window.key=(code,type='keydown')=>window.dispatchEvent(new KeyboardEvent(type,{code}));key('KeyS');key('KeyC');key('KeyC')");
-            await HoldFor(1900);
+            // From ~137 km/h after nitro, a 13 m/s2 service stop takes ~2.9 s.
+            await HoldFor(3200);
             var stopped=await core.ExecuteScriptAsync("Number(document.getElementById('num').textContent)");
             using(var shot=File.Create(Path.Combine(Program.Output,"driver.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
