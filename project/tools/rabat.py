@@ -26,6 +26,19 @@ DISTRICTS={
            ('Assalam','Assalam',-3800,2550),('El Massira','Massira',-3600,3000),('Hassan II','Hassan II',-3100,2600)],
    lot=None,entrance=None,scenery=(-7400,-300,-700,6600),airport=(-700,5600),hero='Assayeh'),
 }
+# Rabat quarters picked from the title menu. 'auto' districts choose their
+# destinations, cruise loop and main avenue from the longest major roads.
+def lonlat(w,e,s_,n):
+    return [round((w+6.835)*92330),round((34.02-n)*110930),round((e+6.835)*92330),round((34.02-s_)*110930)]
+def quarter(label,w,e,s_,n):
+    b=lonlat(w,e,s_,n)
+    cx,cz=(b[0]+b[2])/2,(b[1]+b[3])/2
+    return dict(source='rabat_all.json',label=label,bounds=b,auto=True,hero=None,lot=None,entrance=None,
+      scenery=(b[0]-2600,b[1]-2600,b[2]+2600,b[3]+2600),airport=(round(cx+3800),round(cz-3200)))
+DISTRICTS['agdal_riad']=quarter('Agdal · Riad',-6.875,-6.848,33.958,34.0)
+DISTRICTS['souissi']=quarter('Souissi',-6.855,-6.815,33.955,33.99)
+DISTRICTS['takadoum']=quarter('Takadoum · Hay Nahda',-6.83,-6.795,33.98,34.012)
+DISTRICTS['medina']=quarter('Rabat ancienne',-6.848,-6.815,34.008,34.036)
 district=sys.argv[1] if len(sys.argv)>1 else 'yacoub'
 cfg=DISTRICTS[district]
 ways=json.loads((project.parent/'output'/cfg['source']).read_text(encoding='utf8'))
@@ -99,10 +112,30 @@ component=max(nx.strongly_connected_components(graph),key=len)
 graph=graph.subgraph(component)
 def snap(x,z):
     return min(component,key=lambda t: (x-t[0])**2+(z-t[1])**2)
+if cfg.get('auto'):
+    total={}
+    for g,r in zip(roadset,roads):
+        if r[0]>=9 and names[r[1]]:total[names[r[1]]]=total.get(names[r[1]],0)+g.length
+    major=sorted(total,key=total.get,reverse=True)[:6]
+    cfg['hero']=major[0]
+    pts=[]
+    for n in major:
+        g=max((g for g,r in zip(roadset,roads) if names[r[1]]==n),key=lambda s:s.length)
+        m=g.interpolate(.5,normalized=True)
+        short=n.replace('Avenue ','').replace('Boulevard ','Bd ').replace('Rue ','')[:22]
+        pts.append((short,n,m.x,m.y))
+    cx,cz=(bounds[0]+bounds[2])/2,(bounds[1]+bounds[3])/2
+    pts.sort(key=lambda a:math.atan2(a[2]-cx,a[3]-cz))
+    cfg['places']=pts
+    cfg['loop']=[(a[2],a[3]) for a in pts]+[(pts[0][2],pts[0][3])]
+    print('auto places',[a[0] for a in pts])
 waypoints=[snap(*a) for a in cfg['loop']]
 path=[]
+used=set()
+cost=lambda u,v,d:d['weight']*(6 if (u,v) in used or (v,u) in used else 1)
 for a,b in zip(waypoints,waypoints[1:]):
-    nodes=nx.shortest_path(graph,a,b,weight='weight')
+    nodes=nx.shortest_path(graph,a,b,weight=cost if cfg.get('auto') else 'weight')
+    used.update(zip(nodes,nodes[1:]))
     print(a,'->',b,round(LineString(nodes).length),list(dict.fromkeys(graph[u][v]['name'] for u,v in zip(nodes,nodes[1:]))))
     path.extend(nodes[:-1])
 seen={}
@@ -113,6 +146,12 @@ for node in path:
     else:
         seen[node]=len(route)
         route.append(node)
+if cfg.get('auto'):
+    # Keep the whole ring; only remove out-and-back spikes.
+    route=[]
+    for node in path:
+        if len(route)>=2 and route[-2]==node:route.pop()
+        else:route.append(node)
 path=route
 print("Loop",LineString(path+[path[0]]).length,LineString(path).bounds)
 # Restrict corner cuts on roundabouts and dense blocks.
@@ -161,6 +200,24 @@ else:
             onShore=drive.intersection(land).length
             score=drive.length+3*onShore+.4*abs(x-(bounds[0]+bounds[2])/2)
             if best is None or score<best[0]:best=(score,[x,z],[round(e.x,1),round(e.y,1)])
+quay=None
+if not cfg['lot'] and best is None:
+    # Inland: the most open block with no street through it; the few small
+    # structures on it are cleared, with a driveway to the nearest main road.
+    raw_area=lambda pad:sum(raw[k].intersection(pad).area for k in rawTree.query(pad,predicate='intersects'))
+    for x in range(int(bounds[0])+160,int(bounds[2])-160,40):
+        for z in range(int(bounds[1])+250,int(bounds[3])-160,40):
+            pad=box(x-125,z-103,x+125,z+103)
+            if not land.contains(pad) or tree.query(pad.buffer(4),predicate='intersects').size:continue
+            top=Point(x-30,z-94)
+            ids=[j for j in tree.query(top,predicate='dwithin',distance=260) if roads[j][0]>=6.8]
+            if not ids:continue
+            j=min(ids,key=lambda j:roadset[j].distance(top))
+            e=roadset[j].interpolate(roadset[j].project(top))
+            score=raw_area(pad)+3*e.distance(top)
+            if best is None or score<best[0]:best=(score,[x,z],[round(e.x,1),round(e.y,1)])
+    _,lot,entrance=best
+elif not cfg['lot']:
     _,lot,entrance=best
     quay=box(lot[0]-125,lot[1]-103,lot[0]+125,lot[1]+103).union(LineString([entrance,(lot[0]-30,lot[1]-90)]).buffer(11,cap_style=2))
     land=land.union(quay).simplify(2)
@@ -246,7 +303,7 @@ if not beaches:
     built=unary_union([p.buffer(3) for p in builtPolys]) if builtPolys else Point(0,0).buffer(.1)
     shore=LineString(coast).buffer(18)
     sand=land.intersection(LineString(coast).buffer(260)).intersection(region).difference(streets).difference(built)
-    if not cfg['lot']:sand=sand.difference(quay.buffer(4))
+    if quay is not None:sand=sand.difference(quay.buffer(4))
     beaches=[flat(p.simplify(2).exterior.coords) for p in polys(sand) if p.area>500 and p.intersects(shore)]
 print(len(buildings),'buildings',len(trees),'trees',len(walls),'walls',len(beaches),'beaches')
 # Baked road silhouettes keep the skyline visible beyond the playable district.
@@ -268,4 +325,7 @@ print('signs',[a[1] for a in signs])
 hero=next((n for n in names if cfg['hero'] in n),'')
 out=dict(district=cfg['label'],corniche=hero,signs=signs,airport=list(cfg['airport']),
  fringe=fringe,lot=lot,entrance=entrance,bounds=bounds,lands=lands,loop=loop,roads=roads,names=names,buildings=buildings,parks=parks,trees=trees,places=places,walls=walls,beaches=beaches)
-(project/'src/rabat.json').write_text(json.dumps(out,ensure_ascii=False,separators=(',',':')),encoding='utf8')
+text=json.dumps(out,ensure_ascii=False,separators=(',',':'))
+(project/'src/maps').mkdir(exist_ok=True)
+(project/'src/maps'/(district+'.json')).write_text(text,encoding='utf8')
+if district=='yacoub':(project/'src/rabat.json').write_text(text,encoding='utf8')

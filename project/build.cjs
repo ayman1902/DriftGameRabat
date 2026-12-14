@@ -3,13 +3,20 @@ const fs=require('fs'),zlib=require('zlib')
 process.chdir(__dirname)
 const {version}=require('../package.json')
 const read=f=>fs.readFileSync(f,'utf8').replace(/^\uFEFF/,'')
-const map=zlib.gzipSync(read('src/rabat.json'),{level:9}).toString('base64')
+// Every quarter is embedded; only the one picked in the menu is unpacked.
+const order=['yacoub','agdal_riad','souissi','takadoum','medina']
+const maps=Object.fromEntries(order.filter(k=>fs.existsSync('src/maps/'+k+'.json'))
+ .map(k=>[k,zlib.gzipSync(read('src/maps/'+k+'.json'),{level:9}).toString('base64')]))
 const result=buildSync({
  absWorkingDir:__dirname,entryPoints:['game.js'],bundle:true,minify:true,
  write:false,format:'iife',target:'es2020',define:{GAME_VERSION:JSON.stringify(version)}
 })
 const script=`(async()=>{try{
- const bytes=Uint8Array.from(atob('${map}'),c=>c.charCodeAt(0));
+ const maps=${JSON.stringify(maps)};
+ let pick=null;try{pick=localStorage.getItem('rabatDistrict')}catch(e){}
+ if(!maps[pick])pick='yacoub';
+ globalThis.rabatDistrict=pick;globalThis.rabatDistricts=Object.keys(maps);
+ const bytes=Uint8Array.from(atob(maps[pick]),c=>c.charCodeAt(0));
  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
  globalThis.rabatMap=await new Response(stream).json();
  ${result.outputFiles[0].text}

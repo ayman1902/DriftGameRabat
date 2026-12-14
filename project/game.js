@@ -379,6 +379,17 @@ function run(){
  $('goHome').onclick=showHome
  $('prevCar').onclick=()=>cycle(-1);$('nextCar').onclick=()=>cycle(1)
  $('play').onclick=play;$('browse').onclick=openGarage
+ // Quarter picker: each quarter is its own compact map, loaded on restart.
+ const quarterNames={yacoub:'Yacoub El Mansour · Corniche',agdal_riad:'Agdal · Hay Riad',souissi:'Souissi',takadoum:'Takadoum · Hay Nahda',medina:'Rabat ancienne · Médina'}
+ const quarters=globalThis.rabatDistricts||['yacoub'],here=globalThis.rabatDistrict||'yacoub'
+ $('district').textContent='📍  '+(quarterNames[here]||here)+'   ›'
+ if(here!=='yacoub')$('roadModes').children[0].textContent='City'
+ document.querySelector('.rrLocation').firstElementChild.nextSibling.textContent=(quarterNames[here]||here).toUpperCase()+' '
+ $('district').onclick=()=>{
+  const next=quarters[(quarters.indexOf(here)+1)%quarters.length]
+  try{localStorage.setItem('rabatDistrict',next)}catch(e){}
+  $('loading').hidden=false;location.reload()
+ }
  let roadMode='corniche'
  for(const btn of $('roadModes').children)btn.onclick=()=>{
   roadMode=btn.dataset.road

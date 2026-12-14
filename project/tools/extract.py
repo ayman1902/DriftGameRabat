@@ -10,6 +10,7 @@ root=Path(__file__).resolve().parents[2]/'output'
 areas={
     'agdal':(-6.903,-6.78,33.964,34.069),
     'yacoub':(-6.945,-6.82,33.945,34.045),
+    'rabat_all':(-6.95,-6.74,33.92,34.07),
 }
 district=sys.argv[1] if len(sys.argv)>1 else 'yacoub'
 west,east,south,north=areas[district]
