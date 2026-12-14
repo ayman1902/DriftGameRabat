@@ -1,0 +1,277 @@
+using System;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+[assembly: AssemblyTitle("Drift - Rabat")]
+[assembly: AssemblyProduct("Drift")]
+[assembly: AssemblyVersion("0.6.0.0")]
+
+internal static class Program {
+    [DllImport("user32.dll")]
+    private static extern bool SetProcessDPIAware();
+    public static readonly string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DriftRabat");
+    public static bool Testing;
+    public static string Output = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"output","laptop");
+    public static byte[] Resource(string id) {
+        using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(id))
+        using (var buffer = new MemoryStream()) {
+            stream.CopyTo(buffer);
+            return buffer.ToArray();
+        }
+    }
+    private static Assembly Resolve(object sender, ResolveEventArgs args) {
+        var name = new AssemblyName(args.Name).Name;
+        if (name == "Microsoft.Web.WebView2.Core") return Assembly.Load(Resource("Core"));
+        if (name == "Microsoft.Web.WebView2.WinForms") return Assembly.Load(Resource("Forms"));
+        return null;
+    }
+    public static void Error(Exception e) {
+        Environment.ExitCode = 1;
+        if (Testing) File.WriteAllText(Path.Combine(Output,"failure.txt"),e.ToString());
+        else MessageBox.Show("Drift could not start.\n\n" + e.GetBaseException().Message +
+            "\n\nYou can also open Drift Rabat.html in Edge.", "Drift",MessageBoxButtons.OK,MessageBoxIcon.Error);
+    }
+
+    [STAThread]
+    public static void Main(string[] args) {
+        Testing = args.Contains("--smoke-test");
+        if (Testing) Directory.CreateDirectory(Output);
+        AppDomain.CurrentDomain.AssemblyResolve += Resolve;
+        SetProcessDPIAware();
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+        try { Start(); } catch(Exception ex) { Error(ex); }
+    }
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void Start() {
+        var folder = Path.Combine(Data, "sdk-1.0.4370.26");
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, "WebView2Loader.dll");
+        var bytes = Resource("Loader");
+        if (!File.Exists(path) || !File.ReadAllBytes(path).SequenceEqual(bytes)) File.WriteAllBytes(path,bytes);
+        CoreWebView2Environment.SetLoaderDllFolderPath(folder);
+        Application.Run(new GameWindow());
+    }
+}
+
+internal sealed class GameWindow : Form {
+    private readonly WebView2 view;
+    private bool full;
+    private Rectangle oldBounds;
+    private FormWindowState oldState;
+    private bool testingStarted;
+    public GameWindow() {
+        Text = "DRIFT   •   Rabat / Agdal";
+        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        BackColor = Color.FromArgb(23,21,42);
+        MinimumSize = new Size(830,535);
+        ClientSize = new Size(1280,720);
+        StartPosition = FormStartPosition.Manual;
+        var monitor = Screen.FromPoint(Cursor.Position);
+        var area = monitor.WorkingArea;
+        Size = new Size(Math.Min(Width, area.Width), Math.Min(Height, area.Height));
+        Location = new Point(area.X+(area.Width-Width)/2,area.Y+(area.Height-Height)/2);
+        if (Program.Testing) {
+            ShowInTaskbar = false;
+            Location = new Point(-8000, -8000);
+        }
+        view = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor };
+        Controls.Add(view);
+        ToggleFullscreen();
+        Shown += LoadGame;
+    }
+    private void ToggleFullscreen() {
+        if (!full) {
+            oldState = WindowState;
+            oldBounds = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+            Rectangle screen = Program.Testing ? new Rectangle(-8000,-8000,1920,1080) : Screen.FromRectangle(Bounds).Bounds;
+            WindowState = FormWindowState.Normal;
+            FormBorderStyle = FormBorderStyle.None;
+            Bounds = screen;
+        } else {
+            FormBorderStyle = FormBorderStyle.Sizable;
+            Bounds = oldBounds;
+            WindowState = oldState;
+        }
+        full = !full;
+        if (Visible) view.Focus();
+    }
+    private async void LoadGame(object sender, EventArgs e) {
+        try {
+            if (Program.Testing) {
+                if (!full || FormBorderStyle != FormBorderStyle.None) throw new Exception("Fullscreen startup failed");
+                ToggleFullscreen();
+                if (full || FormBorderStyle != FormBorderStyle.Sizable) throw new Exception("Windowed restore failed");
+                ToggleFullscreen();
+            }
+            var env = await CoreWebView2Environment.CreateAsync(null,Path.Combine(Program.Data,Program.Testing ? "TestProfile" : "Profile"));
+            await view.EnsureCoreWebView2Async(env);
+            var core = view.CoreWebView2;
+            core.Settings.AreDefaultContextMenusEnabled = false;
+            core.Settings.AreBrowserAcceleratorKeysEnabled = false;
+            core.Settings.IsZoomControlEnabled = false;
+            core.Settings.IsStatusBarEnabled = false;
+            core.Settings.IsSwipeNavigationEnabled = false;
+            core.Settings.IsPinchZoomEnabled = false;
+            bool initial = true;
+            core.NavigationStarting += (s,a) => {
+                if (!initial) a.Cancel = true;
+                initial = false;
+            };
+            core.NewWindowRequested += (s,a) => { a.Handled = true; };
+            core.WebMessageReceived += (s,a) => {
+                string message = a.TryGetWebMessageAsString();
+                if (message == "fullscreen") BeginInvoke((Action)ToggleFullscreen);
+                if (message == "exit") BeginInvoke((Action)Close);
+            };
+            if (Program.Testing) core.NavigationCompleted += (s,a) => {
+                if(!testingStarted) { testingStarted = true; BeginInvoke((Action)CheckGame); }
+            };
+            if(Program.Testing)core.IsMuted=true;
+            string game = Encoding.UTF8.GetString(Program.Resource("Game")).TrimStart('\uFEFF');
+            core.NavigateToString(game.Replace("<html lang=", "<html data-runtime='windows' lang="));
+            view.Focus();
+        } catch (Exception ex) { Program.Error(ex); Close(); }
+    }
+
+    // Match key holds to simulated time, including when the driver is
+    // compiling shaders or the desktop is busy.
+    private async Task HoldFor(int milliseconds) {
+        var core = view.CoreWebView2;
+        var time = "Math.round(1000*Number(document.getElementById('view').dataset.time))";
+        int first = Int32.Parse(await core.ExecuteScriptAsync(time));
+        for(int n=0;n<120;n++){
+            await Task.Delay(65);
+            if(Int32.Parse(await core.ExecuteScriptAsync(time))-first>=milliseconds) return;
+        }
+        throw new Exception("Simulation stopped during input check");
+    }
+
+    private async void CheckGame() {
+        var core = view.CoreWebView2;
+        try {
+            if(File.Exists(Path.Combine(Program.Output,"failure.txt")))File.Delete(Path.Combine(Program.Output,"failure.txt"));
+            await Task.Delay(3000);
+            string state = await core.ExecuteScriptAsync(@"(() => {
+              const canvas=document.querySelector('#view');
+              if(!canvas)return {error:document.body.innerText.slice(0,256),url:location.href.slice(0,48)};
+              const gl=canvas.getContext('webgl2');
+              const info=gl && gl.getExtension('WEBGL_debug_renderer_info');
+              return {ready:document.querySelector('#loading').hidden, message:document.querySelector('#loading').innerText,
+                cars:+canvas.dataset.traffic,walkers:+canvas.dataset.people,size:[canvas.width,canvas.height],profile:document.querySelector('#platform').textContent,quality:document.querySelector('#quality').textContent,gpu:info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL),
+                location:document.querySelector('#location').innerText};
+            })()");
+            File.WriteAllText(Path.Combine(Program.Output,"startup.json"),state);
+            using (var shot = File.Create(Path.Combine(Program.Output,"laptop.png")))
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            if (!state.Contains("\"ready\":true") || !state.Contains("Laptop edition") || !state.Contains("1920,1080")) throw new Exception(state);
+            string route = await core.ExecuteScriptAsync(@"(()=>{
+                const el=id=>document.getElementById(id);
+                el('pause').click();el('zin').click();
+                const a=el('atlas'),r=a.getBoundingClientRect();
+                for(let type of ['pointerdown','pointerup'])a.dispatchEvent(new PointerEvent(type,{clientX:r.left+r.width*.43,clientY:r.top+r.height*.52}));
+                const pin=el('summary').textContent;
+                el('clear').click();el('fit').click();el('places').children[2].click();
+                const road=el('summary').textContent;
+                el('startRoute').click();
+                return [pin,road,el('menu').hidden,el('view').dataset.traffic,el('view').dataset.people];
+            })()");
+            await Task.Delay(300);
+            using (var shot = File.Create(Path.Combine(Program.Output,"route.png")))
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            await core.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}))");
+            await HoldFor(1400);
+            var speed = await core.ExecuteScriptAsync("Number(document.getElementById('num').textContent)");
+            await core.ExecuteScriptAsync("window.key=(code,type='keydown')=>window.dispatchEvent(new KeyboardEvent(type,{code}));key('KeyS');key('KeyC');key('KeyC')");
+            await HoldFor(1900);
+            var stopped=await core.ExecuteScriptAsync("Number(document.getElementById('num').textContent)");
+            using(var shot=File.Create(Path.Combine(Program.Output,"driver.png")))
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            await core.ExecuteScriptAsync("key('KeyS','keyup');key('KeyW','keyup');key('KeyC');document.querySelector('[aria-label=Motorbike]').click()");
+            await Task.Delay(480);
+            var bike = await core.ExecuteScriptAsync("document.getElementById('stat').textContent");
+            await core.ExecuteScriptAsync("document.querySelector('[aria-label=Jet]').click()");
+            await core.ExecuteScriptAsync("key('ArrowDown')");
+            await HoldFor(1550);
+            string high=await core.ExecuteScriptAsync("Number(document.getElementById('view').dataset.altitude)");
+            await core.ExecuteScriptAsync("key('ArrowDown','keyup');key('ArrowUp')");
+            string low=high;
+            int descent=0;
+            for(int k=0;k<60;k++){
+                await Task.Delay(140);
+                low=await core.ExecuteScriptAsync("Number(document.getElementById('view').dataset.altitude)");
+                descent=Int32.Parse(await core.ExecuteScriptAsync("Number(document.getElementById('view').dataset.climb)"));
+                if(descent<-5 && Int32.Parse(low)<Int32.Parse(high)-6)break;
+            }
+            await core.ExecuteScriptAsync("key('ArrowUp','keyup')");
+            var jet = await core.ExecuteScriptAsync("document.getElementById('stat').textContent");
+            await core.ExecuteScriptAsync("key('KeyR');key('KeyX');key('ArrowLeft')");
+            await HoldFor(1080);
+            var roll = await core.ExecuteScriptAsync("Math.round(Math.abs(Number(document.getElementById('view').dataset.roll))*57.3)");
+            using(var shot=File.Create(Path.Combine(Program.Output,"acro.png")))
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            await core.ExecuteScriptAsync("key('ArrowLeft','keyup');key('KeyX')");
+            await core.ExecuteScriptAsync("document.getElementById('pause').click()");
+            var fps = await core.ExecuteScriptAsync("document.getElementById('performance').textContent");
+            await core.ExecuteScriptAsync("document.getElementById('places').lastElementChild.click();document.getElementById('jump').click();key('KeyW')");
+            await HoldFor(2650);
+            await core.ExecuteScriptAsync("key('KeyA');key('Space')");
+            await HoldFor(340);
+            await core.ExecuteScriptAsync("key('Space','keyup')");
+            await HoldFor(1100);
+            string drift = await core.ExecuteScriptAsync("document.getElementById('trip').textContent");
+            using (var shot = File.Create(Path.Combine(Program.Output,"drift.png")))
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            await core.ExecuteScriptAsync("key('KeyA','keyup');key('KeyD')");
+            await HoldFor(1380);
+            string combo = await core.ExecuteScriptAsync("document.getElementById('trip').textContent");
+            await core.ExecuteScriptAsync("key('KeyD','keyup');key('KeyW','keyup');key('KeyN');document.getElementById('pause').click()");
+            string driftFps = await core.ExecuteScriptAsync("document.getElementById('performance').textContent");
+            string sound = await core.ExecuteScriptAsync("document.getElementById('sound').textContent + ' / audio signal ' + document.getElementById('view').dataset.audio");
+            await core.ExecuteScriptAsync("document.getElementById('places').children[3].click()");
+            ClientSize = new Size(1152,648);
+            await Task.Delay(420);
+            using (var shot = File.Create(Path.Combine(Program.Output,"menu.png")))
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            for (int i=0; i<6; i++) {
+                await core.ExecuteScriptAsync("document.getElementById('places').children["+i+"].click();document.getElementById('jump').click()");
+                if(i==0)await core.ExecuteScriptAsync("document.querySelector('[aria-label=Jet]').click()");
+                if(i!=0)await core.ExecuteScriptAsync("document.querySelector('[aria-label=Car]').click()");
+                await Task.Delay(630);
+                using (var next = File.Create(Path.Combine(Program.Output,"scene"+i+".png")))
+                    await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,next);
+                await core.ExecuteScriptAsync("document.getElementById('pause').click()");
+            }
+            for(int n=0;n<6;n++) {
+                await core.ExecuteScriptAsync("document.getElementById('fromPause').click();document.getElementById('lineup').children["+n+"].click()");
+                await Task.Delay(360);
+                using(var shot=File.Create(Path.Combine(Program.Output,"garage"+n+".png")))
+                    await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+                await core.ExecuteScriptAsync("document.getElementById('choose').click()");
+                await Task.Delay(460);
+                var active=await core.ExecuteScriptAsync("document.getElementById('stat').textContent");
+                if(!active.Contains(new string[]{"VELOCE","AZUR","ATLAS","KOI","RAPTOR","CONCORDE"}[n])) throw new Exception("Vehicle selection failed "+n+" "+active);
+                if(n==5){
+                    using(var shot=File.Create(Path.Combine(Program.Output,"concorde.png")))
+                        await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+                }
+                await core.ExecuteScriptAsync("document.getElementById('pause').click()");
+            }
+            File.WriteAllLines(Path.Combine(Program.Output,"test.txt"),new string[]{speed,bike,jet,fps,drift,combo,driftFps,sound,route,high,low,descent.ToString(),"Brake speed "+stopped,"Roll angle "+roll});
+            if(Int32.Parse(stopped)>1 || Int32.Parse(roll)<84) throw new Exception("Service brake or aerobatic roll failed");
+            if(route.IndexOf("Road route")==route.LastIndexOf("Road route")||!route.Contains("true")||state.Contains("\"cars\":0")||state.Contains("\"walkers\":0")||Int32.Parse(high)<=162||Int32.Parse(low)>=Int32.Parse(high)||descent>=0) throw new Exception("Route or flight input failed");
+            if (!drift.Contains("DRIFT")||!combo.Contains("×2")||!sound.Contains("Muted")) throw new Exception("Drifting or effects test failed");
+            if (Int32.Parse(speed)<1 || !bike.Contains("KOI") || !jet.Contains("RAPTOR")) throw new Exception("Vehicle test failed");
+        } catch(Exception ex) { Program.Error(ex); }
+        finally { Close(); }
+    }
+}

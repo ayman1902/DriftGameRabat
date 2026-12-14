@@ -1,0 +1,86 @@
+# DRIFT • Rabat / Agdal — Laptop edition 0.6.0
+
+If you downloaded a ZIP, extract it first. Double-click **Drift Rabat.exe** on this Windows laptop. It starts in borderless fullscreen. Press **F11** to switch to a window. The offline app uses the installed [Microsoft WebView2 runtime](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution) with its own profile in `%LOCALAPPDATA%\DriftRabat`. The browser alternative is **Drift Rabat.html** and requires WebGL 2. The original Sunset Coast game remains available as Drift.exe.
+
+## Agdal edition
+
+Start on Avenue Fal Ould Oumeir. This edition focuses the drivable map on Agdal and nearby streets. It has a 4.7 km cruise loop, six named street destinations and a dedicated Drift Park connected by an access road. The streets beyond the driving boundary are scenery for flying. The broader Rabat map remains in Git at `v0.5.0`.
+
+## Choose a vehicle
+
+Press **G**. Browse with **← / →** or click a model. Drag to turn the preview and press **Enter** to select it. **Esc** cancels. **1** and **3** recall the car and aircraft you selected this session.
+
+| Vehicle | How it handles |
+| --- | --- |
+| Veloce GT | Seven-speed sports coupe with the most grip of the three cars. |
+| Azur RS | Light drift coupe. Turn and add power to break rear traction. |
+| Atlas V8 | Heavier six-speed muscle car. Brake before the corner and use the low-end torque on exit. |
+| Koi RS | Sport bike with a quicker launch and a shorter wheelbase. |
+| Raptor 22 | Agile sport jet with fast roll response. |
+| Concorde | Four-engine airliner with slower power changes and wider turns. |
+
+## Find a destination
+
+Press **M** and click a street or a numbered destination. Scroll to zoom, drag to pan and use the square frame button to see the whole map. Choose **Start route** and follow the pink arrows on the road, the minimap line and turn prompts. The route updates as you move. **Fast travel** moves you there immediately. **Clear** removes the route. The jet uses a direct line to the destination. Auto cruise follows its own scenic loop.
+
+## Your first drift
+
+Press **B** to take the selected car out on the figure-eight circuit. Hold **W** until you reach about 55–70 km/h. Steer into a circle, tap **Space** for about a quarter second, and keep the power on. Briefly countersteer to reduce the angle. Hold the opposite direction a little longer to transition into another slide.
+
+Press **S** or **↓** to brake, even with the accelerator or boost held down. Keep holding the brake to stay stopped. Release and press it again to reverse. Space locks the rear wheels on a car. Braking shifts weight forward. The front and rear tires share their available grip between steering and acceleration or braking. The handbrake reduces rear grip and steering assistance helps you catch the slide. Lifting off the throttle brings grip back.
+
+Link slides within 1.7 seconds to raise your multiplier, up to ×5. Straighten and drive cleanly to bank the points. A collision breaks the chain. Best scores last for the current session. Press **B** to return to the start.
+
+## Fly a loop or roll
+
+Select **Raptor 22** in the garage. In level flight press **X** to enter aerobatics. This disengages auto-leveling and raises the power lever to at least 80% at ordinary entry speeds. From the default spawn, hold **↓** for a loop, or hold **←** or **→** for a roll. Release a little before you reach level flight to allow for momentum. Try a loop at about 95–130 m/s with the throttle near 80%. At higher speeds and power a loop takes more space.
+
+Press **X** again to level out or **R** to reset. Low airspeed, ground proximity, altitude and the outer boundary can trigger assisted recovery. Concorde stays in assisted flight. **I** swaps pitch direction for both planes until you close the game.
+
+## Controls
+
+| Keys | Action |
+| --- | --- |
+| G | Browse the garage |
+| 1, 2, 3 | Selected car, bike, selected aircraft |
+| WASD, ZQSD or arrows | Drive, brake, reverse and steer on the ground. |
+| Space | Handbrake on the ground |
+| Jet ↓ / ↑ | Pull up / dive. Space pulls up and E dives. |
+| I / X | Swap arrow pitch direction / toggle aerobatics in the sport jet |
+| Jet ← / → | Bank left / right, or roll in aerobatics |
+| Jet W / S | Raise / lower engine power. Release to keep the setting. Hold S at low power for the air brake. |
+| Shift | Boost. Release to recharge. |
+| B | Enter Drift Park in the car |
+| T | Join the 4.7 km city cruise loop. Steer or change speed to take over. |
+| N | Toggle sound effects. Adjust volume in the pause menu. |
+| M or Esc | Navigation, fast travel, graphics, sound and exit |
+| C or mouse drag | Cycle views or look around. Press C twice for the car dashboard. |
+| R | Recover on a road, reset in Drift Park or recover in flight |
+| F or F11 | Fullscreen |
+| H | Hide instruments |
+
+Auto quality starts at native resolution on this laptop and reduces the 3D render resolution when needed. Select Native to hold 1080p in fullscreen or Eco for a lighter load. Start your Spotify or YouTube playlist separately. The app pauses when you switch windows.
+
+## Handling and flight
+
+Gear changes interrupt torque briefly. The engine note, tachometer and driven wheels share a gearbox model. Rear tire speed changes independently of road speed, so locking or spinning the tires leaves less grip for cornering. The model uses the [force and slip relationship described by MathWorks](https://www.mathworks.com/help/sdl/ref/tireroadinteractionmagicformula.html) and ideas from [Stanford’s drift control research](https://ddl.stanford.edu/publications/journal/towards-automated-vehicle-control-beyond-stability-limits-drifting-along). Its tire curve, tuning and steering assistance are original game approximations.
+
+Watch the climb rate when reversing pitch. Changing the nose attitude takes effect before the climb reverses. Banking diverts some lift into the turn. A steep climb costs speed, and you can stall if you run out of lift. Release the climb key and increase power to recover. The game assists near terrain and the map edge.
+
+The flight model uses [NASA’s lift equation](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/lift-equation/) and [induced drag relationship](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/induced-drag-coefficient/). The Concorde model draws on [British Airways’ published dimensions](https://www.britishairways.com/en-us/information/about-ba/history-and-heritage/celebrating-concorde) and [the Museum of Flight’s description of the delta wing](https://www.museumofflight.org/Exhibits-and-Events/Aircraft/concorde). Both aircraft are tuned for local subsonic flight. The game uses a simplified flight model with automatic leveling and a protective altitude floor. It does not simulate supersonic travel, runway operations or certified aircraft performance.
+
+## The city
+
+The game uses real road alignments and building footprints in and around Agdal in Rabat. The street map, coastline and parks come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via [Geofabrik’s Morocco extract](https://download.geofabrik.de/africa/morocco.html). The December 12, 2026 extract was simplified and projected into local metres. The modified map database in [src/rabat.json](src/rabat.json) is provided under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+
+Up to 40 nearby vehicles follow lanes, brake and turn at junctions. Up to 43 pedestrians walk along the sidewalks. They are scenery and have no collision response. The game populates nearby streets as you travel, so individual cars and pedestrians can change when you return. Traffic uses simplified junction rules. Occasional overlaps are possible at intersections. The vehicles use keyboard assists. The neighborhood, controls, intersections and vehicle dynamics have been tested locally. Performance can vary with graphics settings and other applications.
+
+Façades, some building heights, landmarks, planting, traffic, road widths and Drift Park are artistic approximations. The terrain is simplified. Streets allow travel in either direction and the game is unsuitable for navigation. Small props and cones are decorative. Flight assists keep the jet above obstacles and steer it back near the boundary.
+
+## Build and test
+
+The following commands require the source checkout. Run `npm ci` with Node.js 22 and then `npm run build:laptop` on Windows x64. Windows PowerShell and the .NET Framework compiler are required. The build downloads a pinned WebView2 SDK once. Run `npm run build` for just the standalone browser version. Run `npm test` for routing, traffic, pedestrian movement, contact, braking, stall recovery, steering from rest, reverse and linked drift checks. Running `Drift Rabat.exe` with the `--smoke-test` argument from a writable directory checks the desktop game, captures screenshots and writes diagnostics to `output/laptop`. The test mutes playback at the window while measuring the internal audio signal. After testing, run `powershell.exe -NoProfile -File desktop/package.ps1` to assemble and verify the Windows ZIP.
+
+For a map rebuild only, install Python packages osmium, shapely and networkx, save a Geofabrik Morocco PBF as `output/morocco.osm.pbf`, then run `python tools/extract.py` and `python tools/rabat.py` before rebuilding. No map download is needed for ordinary builds.
+
+Three.js is distributed under the MIT license embedded in the HTML. The [WebView2 SDK license](desktop/WebView2-LICENSE.txt) and [notices](desktop/WebView2-NOTICE.txt) are included in the project and executable.

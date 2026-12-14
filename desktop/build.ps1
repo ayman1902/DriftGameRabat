@@ -1,0 +1,41 @@
+$ErrorActionPreference = 'Stop'
+if ($PSVersionTable.PSVersion.Major -eq 5) {
+  $env:PSModulePath = "$PSHOME\Modules;" + $env:PSModulePath
+}
+Set-Location (Split-Path -Parent $PSScriptRoot)
+$version = '1.0.4370.26'
+$pkg = Join-Path $PWD "output\WebView2.$version"
+$expected = '1C0DACAC84B70109B3FD42F90C53A0BA942ABC3A87590D7A4E0CCD86E4A06CF4'
+New-Item -Type Directory -Path output -Force | Out-Null
+if (!(Test-Path -LiteralPath "$pkg.zip")) {
+  Invoke-WebRequest -UseBasicParsing -Uri "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$version/microsoft.web.webview2.$version.nupkg" -OutFile "$pkg.zip"
+}
+if ((Get-FileHash "$pkg.zip").Hash -ne $expected) { throw 'WebView2 SDK checksum mismatch.' }
+Expand-Archive -LiteralPath "$pkg.zip" -DestinationPath $pkg -Force
+$lib = Join-Path $pkg 'lib\net462'
+$core = Join-Path $lib 'Microsoft.Web.WebView2.Core.dll'
+$forms = Join-Path $lib 'Microsoft.Web.WebView2.WinForms.dll'
+$loader = Join-Path $pkg 'runtimes\win-x64\native\WebView2Loader.dll'
+Copy-Item -LiteralPath "$pkg\LICENSE.txt" -Destination 'desktop\WebView2-LICENSE.txt'
+Copy-Item -LiteralPath "$pkg\NOTICE.txt" -Destination 'desktop\WebView2-NOTICE.txt'
+
+Add-Type -AssemblyName System.Drawing
+$bmp = [Drawing.Bitmap]::new(64,64)
+$g = [Drawing.Graphics]::FromImage($bmp)
+$g.SmoothingMode = 'AntiAlias'
+$g.FillEllipse([Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(26,23,49)),0,0,63,63)
+$grad = [Drawing.Drawing2D.LinearGradientBrush]::new([Drawing.Point]::new(0,6),[Drawing.Point]::new(0,58),[Drawing.Color]::FromArgb(255,239,124),[Drawing.Color]::FromArgb(255,38,106))
+$g.FillEllipse($grad,7,7,50,50)
+foreach ($y in 30,38,45,51) {$g.FillRectangle([Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(26,23,49)),5,$y,54,3)}
+$ico = [Drawing.Icon]::FromHandle($bmp.GetHicon())
+$stream = [IO.File]::Create((Join-Path $PWD 'output\drift.ico'))
+$ico.Save($stream)
+$stream.Close()
+$ico.Dispose()
+$g.Dispose()
+$bmp.Dispose()
+
+$compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+& $compiler /nologo /optimize+ /target:winexe /platform:x64 "/out:Drift Rabat.exe" /win32icon:output\drift.ico /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/reference:$core" "/reference:$forms" "/resource:$core,Core" "/resource:$forms,Forms" "/resource:$loader,Loader" "/resource:Drift Rabat.html,Game" /resource:desktop\WebView2-LICENSE.txt,WebView2License /resource:desktop\WebView2-NOTICE.txt,WebView2Notice desktop\Drift.cs
+if ($LASTEXITCODE -ne 0) { throw 'Drift Rabat.exe compilation failed' }
+Get-Item "Drift Rabat.exe" | Select-Object Name, Length
