@@ -185,17 +185,18 @@ for t,q in ways:
             (parks if ispark else beaches).append(flat(poly.simplify(2.3).exterior.coords))
         continue
     if not poly.is_valid:poly=poly.buffer(0)
-    if poly.geom_type!='Polygon' or poly.area<47:continue
-    poly=poly.simplify(.53)
+    # Keep the small R+2/R+3 houses that make up most of the quarter.
+    if poly.geom_type!='Polygon' or poly.area<28:continue
+    poly=poly.simplify(.4)
     cx,cz=mid(poly.centroid)
     if poly.intersects(keepClear):continue
     # Leave clearance for wider arcade lanes.
     if not clear(poly,1):
         near=[roadset[j].buffer(roads[j][0]*.5+1.45,quad_segs=2) for j in tree.query(poly,predicate='dwithin',distance=10)]
         if near:poly=poly.difference(unary_union(near))
-        if poly.area<75:continue
-        poly=max(polys(poly),key=lambda p:p.area).simplify(.65)
-    if poly.area<60:continue
+        if poly.area<30:continue
+        poly=max(polys(poly),key=lambda p:p.area).simplify(.5)
+    if poly.area<26:continue
     levels=t.get('building:levels','')
     # Height profile: a taller residential front facing the ocean, mid-rise
     # blocks on the main avenues and low R+2/R+3 housing inside the quarter.
@@ -205,9 +206,14 @@ for t,q in ways:
     else:n=random.choice([2,3,3,3,4,4,5])
     if poly.area>1600:n=min(n,4)
     if levels.isdigit():n=min(17,max(1,int(levels)))
-    buildings.append([n,flat(poly.exterior.coords)]);builtPolys.append(poly)
+    # Building type from OSM: 1 mosque, 2 school, 3 shops, 4 house, 0 flats.
+    kind=t.get('building','yes')
+    am=t.get('amenity','')
+    k=1 if kind=='mosque' or am=='place_of_worship' else 2 if kind in ('school','university','college','dormitory') or am in ('school','college','university') else \
+      3 if kind in ('retail','commercial','office') or am in ('marketplace','bank') else 4 if kind in ('house','terrace','semidetached_house','detached') else 0
+    buildings.append([n,flat(poly.exterior.coords),k] if k else [n,flat(poly.exterior.coords)]);builtPolys.append(poly)
 # Keep palms, shade trees and park planting clear of buildings and roads.
-built=[Polygon(list(zip(q[::2],q[1::2]))) for n,q in buildings]
+built=[Polygon(list(zip(b[1][::2],b[1][1::2]))) for b in buildings]
 buildingTree=sh.STRtree(built)
 def blocked(p):
     return len(buildingTree.query(p,predicate='dwithin',distance=1.4))>0

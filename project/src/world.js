@@ -88,20 +88,22 @@ export function world(scene){
    prev=next
   }
  }
- for(let [floors,q] of data.buildings){
+ for(let [floors,q,kind=0] of data.buildings){
    let winding=0
    edge(q,(a,b,c,d)=>winding+=a*d-b*c)
    if(winding>0)q=Array.from({length:q.length},(_,i)=>q[q.length-2-(i&~1)+(i&1)])
    const x=q[0],z=q[1],h=floors*3.35+.7
    obstacle(q,h)
-   const mat=windows[floors<3?pick([1,2,3]):pick([0,0,1,3])]
+   // OSM building types: 1 mosque, 2 school, 3 shops, 4 house, 0 flats.
+   const mosque=kind===1,school=kind===2
+   const mat=windows[mosque?1:school?2:floors<3?pick([1,2,3]):pick([0,0,1,3])]
    // Rabat palette: mostly white and cream, with ochre, sand and rose walls.
-   const tint=rand()<.62?pick([0xffffff,0xfbeedc,0xf7eed9,0xf8efe5,0xfffbf3]):
+   const tint=mosque?0xfbf7ee:school?pick([0xe9c9a1,0xf0d7b0,0xe8c39a]):rand()<(kind===4?.75:.62)?pick([0xffffff,0xfbeedc,0xf7eed9,0xf8efe5,0xfffbf3]):
      pick([0xf0d7b0,0xe9c9a1,0xf2dccb,0xe8d2c4,0xdfe3dc,0xf3e2bd])
    const roof=pick([0xd8d3c8,0xe4e0d6,0xcfc8ba,0xc9bfae,0xdcd5c9])
-   const store=floors>2&&rand()<.73
+   const store=kind===3||!mosque&&!school&&floors>2&&rand()<(kind===4?.3:.73)
    const start=store?3.65:0
-   const band=pick([0x236457,0x2f526a,0x905239,0xb5862f,0x3c6e8f])
+   const band=mosque?0x1f6f4a:school?0x905239:pick([0x236457,0x2f526a,0x905239,0xb5862f,0x3c6e8f])
    edge(q,(a,b,c,d)=>{
      const width=Math.hypot(a-c,b-d)
      if(width<.2)return
@@ -175,7 +177,7 @@ export function world(scene){
    const b=nearby(x,z).at(-1),cx=(b.l+b.r)/2,cz=(b.k+b.f)/2
    // Tall blocks get a set-back penthouse storey, which breaks up the skyline.
    let top=null
-   if(floors>=5&&rand()<.6){
+   if(!mosque&&floors>=5&&rand()<.6){
     let mx=0,mz=0
     for(let i=0;i<q.length;i+=2){mx+=q[i];mz+=q[i+1]}
     mx/=q.length/2;mz/=q.length/2
@@ -193,6 +195,20 @@ export function world(scene){
      get(x,z).quad([a,ph,b],[c,ph,d],[c,ph+.4,d],[a,ph+.4,b],0xf7eddd)
     })
     tile(top,ph,roof,solid);obstacle(top,ph+.4)
+   }else if(mosque){
+    // Moroccan minaret: a square shaft with a green tile band, a lantern
+    // and a gilded finial, at the corner of the prayer hall.
+    const mx=q[0]+(cx-q[0])*Math.min(1,4/Math.max(1,Math.hypot(cx-q[0],cz-q[1]))),mz=q[1]+(cz-q[1])*Math.min(1,4/Math.max(1,Math.hypot(cx-q[0],cz-q[1])))
+    const top=h+Math.max(14,h*1.6)
+    box(mx,0,mz,4.2,top,4.2,0xfbf6ea)
+    box(mx,top-4.2,mz,4.5,1.5,4.5,0x1f7a52)
+    box(mx,top-2.4,mz,4.6,.5,4.6,0xf1e6cf)
+    box(mx,top,mz,2.3,3.1,2.3,0xfbf6ea)
+    box(mx,top+3.1,mz,2.6,.45,2.6,0x1f7a52)
+    box(mx,top+3.55,mz,.18,2.1,.18,0xd8b24a,detail)
+    box(mx,top+4.7,mz,.55,.55,.55,0xe8c25a,detail)
+    for(const k of [-1,1])box(mx+k*2.12,top-9,mz,.06,3.2,1.1,0x2a5a4a,detail)
+    obstacle([mx-2.2,mz-2.2,mx+2.2,mz-2.2,mx+2.2,mz+2.2,mx-2.2,mz+2.2],top+5)
    }else if(rand()<.74&&inside(q,cx,cz))box(cx,h,cz,3.7,rand(.65,2.55),3,0xcbbeaa)
    const span=Math.min(b.r-b.l,b.f-b.k)
    if(span>8)for(let i=0,n=Math.floor(rand(0,3.2));i<n;i++){
