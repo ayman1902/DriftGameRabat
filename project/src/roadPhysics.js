@@ -19,7 +19,7 @@ export function neutral(p){
  Object.assign(p,{ax:0,ay:0,rollV:0,pitchV:0,wheel:0,lever:.42,steer:0,slip:0,side:0,rate:0,lean:0,heave:0,brake:0,brakeHold:false,
   slide:0,drift:0,combo:0,points:0,grace:0,chain:0,throttle:p.type===2?.42:0,rollRate:0,pitchRate:0,flightPath:0,frame:null,climb:0,returning:false,
   gearDown:false,grounded:false,crashed:false,warning:"",runwayStart:"",
-  pressure:0,roadLift:0,suspensionV:0,
+  steerTime:0,pressure:0,roadLift:0,suspensionV:0,
   gear:1,shift:0,shiftLock:0,rpm:chassis(p).idle,redline:chassis(p).red,
   rearSpeed:0,frontSpeed:0,spin:0,scrub:0,grip:1,loadG:1,alpha:0,stall:false,recovery:false,brakeAir:0,boost:false})
 }
@@ -87,15 +87,22 @@ export function wheels(p,dt,gas,turn,handbrake,off){
  const locked=handbrake&&!bike
  const braking=!!(p.brakeHold||gas>0&&u<-.15||bike&&handbrake)
  p.brake=braking||locked?1:0
- p.throttle=approach(p.throttle,gas>0&&!braking?1:0,gas>0?15:28,dt)
+ p.throttle=approach(p.throttle,gas>0&&!braking?gas:0,gas>0?13:26,dt)
  // A direction change unloads the rack quickly. Short high-speed taps still
  // give fine adjustment, and control authority eases in past centre.
  const fast=curve(a,14,48),reversing=turn*p.steer<0
- const response=reversing?46:!turn?23:bike?16:21-8*fast
- p.steer=approach(p.steer,turn,response,dt)
- p.pressure=braking?approach(p.pressure,1,34,dt):0
+ p.steerTime=!turn||reversing?0:p.steerTime+dt
+ // A short motorway tap makes a lane correction. Sustained input and
+ // countersteering unlock the full rack, even at high speed.
+ const tap=bike||reversing||p.drift>.12?1:1-.33*fast*(1-curve(p.steerTime,.025,.145))
+ const response=reversing?65:!turn?29:bike?16:29-10*fast
+ p.steer=approach(p.steer,turn*tap,response,dt)
+ const pedal=Math.min(1,Math.abs(gas)||1)
+ p.pressure=braking?approach(p.pressure,pedal,34,dt):approach(p.pressure,0,26,dt)
  p.grip=approach(p.grip,off?.72:1,8,dt)
- const grip=g*c.mu*p.grip*(p.boost?1.08:1)
+ // Modest speed-dependent downforce, independent of engine boost.
+ const aero=bike?0:.5*1.225*(c===gt?.52:c===atlas?.16:.26)*a*a/c.mass
+ const grip=(g+aero)*c.mu*p.grip
  const frontLoad=clamp(lr/L-p.ax*c.height/(g*L),.16,.84)
  // A lateral load shift slightly reduces the axle's total grip. The outer
  // tire gains less than the inner tire loses as the suspension takes a set.
@@ -109,28 +116,30 @@ export function wheels(p,dt,gas,turn,handbrake,off){
  p.drift=approach(p.drift,active?1:0,active?12:gas===0?4:3,dt)
  // Reserve lateral grip in sustained corners. Ease torque as the requested
  // curvature consumes the tire budget. Release the trim for a powerslide.
- const corner=curve(Math.abs(p.steer),.35,1)*curve(a,8,21)*(1-p.drift)
- const engine=transmission(p,c,dt,locked)*(1-.73*corner)
+ const demand=curve(Math.abs(p.steer),.28,1)*curve(a,8,21)
+ const used=curve(Math.abs(p.ay)/grip,.23,.93)
+ const corner=(.38*demand+.62*used)*(1-p.drift)
+ const engine=transmission(p,c,dt,locked)*(1-.68*corner)
  const engineBrake=(.35+.94*p.rpm/c.red)*Math.tanh(u/4)
- const reverse=-4.05*(1-curve(-u,7,10))
+ const reverse=-4.05*pedal*(1-curve(-u,7,10))
  const torque=gas<0?reverse:engine-engineBrake*(1-p.throttle+corner*.62)
  const [rx,ry]=rearTire(p,c,dt,u,v-lr*p.rate,rMax,torque,braking,locked)
  // Reduce brake pressure at the front contact patch during a turn to
  // retain steering. Keep full straight-line braking and the stop latch.
- const trail=Math.abs(p.steer)*curve(a,3,12)
- const fx=braking?-Math.sign(u)*(.97-.16*trail)*fMax*p.pressure:0
+ const trail=Math.max(Math.abs(p.steer),used*.7)*curve(a,3,12)
+ const fx=braking?-Math.sign(u)*(.97-.21*trail)*fMax*p.pressure:0
  const frontGrip=Math.sqrt(Math.max(0,fMax*fMax-fx*fx))
  const frontAxis=Math.atan2(v+lf*p.rate,Math.max(3,u))
  // Limit the handwheel with speed. Blend in countersteer continuously as
  // sideslip grows. The assist acts only through the front tire contact.
  const lowAngle=bike?.54:p.car===1?.685:.645
- const rack=p.steer*(lowAngle/(1+(a/(bike?9.1:9.7))**1.95)+.014)
+ const rack=p.steer*(lowAngle/(1+(a/(bike?9.1:10.45))**1.93)+.016)
  const travel=curve(u,4.5,10)
  const blend=travel*Math.max(curve(Math.abs(p.slip),.075,.225)*curve(u,7,12),p.drift)
  const yawTarget=p.steer*grip*.94/Math.max(10,a)
  const error=yawTarget-p.rate
  // Lead the entry to an S-bend with front tire force. No direct yaw impulse.
- let steer=rack+travel*(1-p.drift)*clamp(error*(p.rate*turn<0?.24:.145),-.21,.21)
+ let steer=rack+travel*(1-p.drift)*clamp(error*(p.rate*turn<0?.27:.17),-.21,.21)
  // Past peak slip more steering only scrubs speed. Keep the tire near
  // the peak when the driver rapidly changes direction.
  const nearPeak=clamp(steer,frontAxis-.18,frontAxis+.18)
@@ -146,7 +155,7 @@ export function wheels(p,dt,gas,turn,handbrake,off){
   const opposite=clamp(frontAxis+delta,-.77,.77)
   steer+=(opposite-steer)*blend
  }
- p.wheel=approach(p.wheel,clamp(steer,-.78,.78),p.wheel*steer<0?70:48,dt)
+ p.wheel=approach(p.wheel,clamp(steer,-.78,.78),p.wheel*steer<0?88:59,dt)
  const alpha=(p.wheel-frontAxis)*8.6
  const fy=frontGrip*tire(Math.abs(alpha))*Math.sign(alpha)
  const frontSide=fy*Math.cos(p.wheel)+fx*Math.sin(p.wheel)

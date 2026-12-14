@@ -7,7 +7,7 @@ globalThis.document={getElementById(){return stub},createElement(){return stub}}
 globalThis.setTimeout=()=>0
 const {data,obstacle,practice,places}=await import('../src/island.js')
 for(const [n,q] of data.buildings)obstacle(q,n*3.35)
-const {p,keys,step,change,reset,airportStart}=await import('../src/sim.js')
+const {p,keys,readController,step,change,reset,airportStart}=await import('../src/sim.js')
 function hold(...codes){keys.clear();codes.forEach(c=>keys.add(c))}
 function run(seconds,hz=120){for(let i=0;i<seconds*hz;i++)step(1/hz)}
 for(let i=0;i<4;i++){
@@ -100,3 +100,10 @@ assert(!p.crashed&&p.speed===0)
 reset();p.gearDown=false;hold('ArrowUp');run(4);assert(p.crashed,'Gear-up touchdown allowed')
 reset();assert(!p.crashed&&p.gearDown&&p.y>40)
 console.log('Free rolls, terrain warning, impact, takeoff, landing and braking passed')
+
+change(0,0);reset(practice);hold()
+const controller=(axis,gas,brake)=>readController({axes:[axis],buttons:{6:{value:brake},7:{value:gas}}})
+controller(.06,.42,0);run(1.6);assert(p.speed>2&&p.steer===0&&p.throttle<.45)
+controller(.7,1,0);run(.5);assert(p.rate<-.1)
+controller(0,1,1);run(2.4);assert(p.speed===0)
+readController(null);run(.2);assert(!p.brake&&p.throttle<.01)

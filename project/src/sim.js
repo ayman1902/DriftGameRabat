@@ -8,6 +8,14 @@ import {neutral,wheels,wings,scoreSlide,contact} from './physics.js'
 import {toast,fadeHelp,hints} from './hud.js'
 export const p={type:0,aircraftPitch:true,car:0,plane:0,speed:0,cruise:false,fuel:1,hit:0,impact:0,off:false,waterfront:false}
 export const keys=new Set()
+const padInput={gas:0,brake:0,turn:0,lock:false}
+export function readController(pad){
+ const x=pad?.axes[0]||0
+ const stick=clamp((Math.abs(x)-.095)/.905,0,1)
+ const trigger=i=>clamp(((pad?.buttons[i]?.value||0)-.045)/.955,0,1)
+ Object.assign(padInput,{turn:-Math.sign(x)*stick*(.56+.44*stick),
+   gas:trigger(7),brake:trigger(6),lock:!!pad?.buttons[0]?.pressed})
+}
 export const damp=(a,b,d,t)=>mix(a,b,1-Math.exp(-d*t))
 export const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 function takeoff(){
@@ -173,12 +181,12 @@ function fly(dt,go,turn,up,roll,level){
 }
 export function step(dt){
  const held=(...codes)=>+codes.some(c=>keys.has(c))
- const gas=held('KeyW','ArrowUp'),brake=held('KeyS','ArrowDown')
- const go=p.type===2?held('KeyW')-held('KeyS'):brake?(gas?-2:-1):gas
+ const gas=held('KeyW','ArrowUp')||padInput.gas,brake=held('KeyS','ArrowDown')||padInput.brake
+ const go=p.type===2?held('KeyW')-held('KeyS'):brake?(gas?-2:-brake):gas
  const sport=p.type===2&&!p.plane
- const turn=sport?held('ArrowLeft')-held('ArrowRight'):held('KeyA','ArrowLeft')-held('KeyD','ArrowRight')
+ const turn=sport?held('ArrowLeft')-held('ArrowRight'):held('KeyA','ArrowLeft')-held('KeyD','ArrowRight')||(p.type!==2?padInput.turn:0)
  const roll=sport?held('KeyQ','KeyA')-held('KeyE','KeyD'):0
- const space=held('Space'), boost=held('ShiftLeft','ShiftRight')
+ const space=held('Space')||(p.type!==2&&padInput.lock), boost=held('ShiftLeft','ShiftRight')
  cityStep(p,dt)
  if(go||turn||roll||space||boost||keys.has("ArrowUp")||keys.has("ArrowDown")){p.cruise=false;fadeHelp()}
  p.boost=boost&&p.fuel>0&&(go>0||p.type===2)

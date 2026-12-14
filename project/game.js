@@ -14,7 +14,7 @@ import {skyWater} from './src/art.js'
 import {world} from './src/world.js'
 import {rides,blob} from './src/rides.js'
 import {$,drawMap,hud,map,hints,toast} from './src/hud.js'
-import {p,keys,change,airportStart,step,traffic,cruise,reset,angle,damp} from './src/sim.js'
+import {p,keys,readController,change,airportStart,step,traffic,cruise,reset,angle,damp} from './src/sim.js'
 
 import {effects,avoidWalls,tireMarks} from './src/effects.js'
 const desktop=document.documentElement.dataset.runtime==='windows' && window.chrome?.webview
@@ -251,6 +251,9 @@ function run(){
  function frame(now){
   const raw=(now-last)/1000,dt=clamp(raw,0,.2);last=now
   if(!paused){
+   const pad=navigator.getGamepads?.()[0]
+   readController(pad?.mapping==='standard'?pad:null)
+   if(pad&&p.type!==2&&(Math.abs(pad.axes[0])>.1||pad.buttons[7]?.pressed||pad.buttons[6]?.pressed))intro=false
    carry+=dt
    while(carry>=1/120){step(1/120);carry-=1/120}
    t+=dt;render(dt,t)
