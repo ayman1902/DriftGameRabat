@@ -2,36 +2,38 @@
 
 An offline 3D driving and flight game set in Agdal, Rabat. Pick a route through the city, practise linked drifts on a figure eight, or fly a loop above the same streets.
 
-**[Download the project ZIP](https://github.com/ayman1902/DriftGameRabat/archive/refs/heads/main.zip)** · [Controls](#controls) · [Build and test](#build-and-test) · [Physics](src/roadPhysics.js) · [Routing](src/streets.js)
+**[Download for Windows](https://github.com/ayman1902/DriftGameRabat/releases/latest)** · [Controls](#controls) · [Build and test](#build-and-test) · [Physics](project/src/roadPhysics.js) · [Routing](project/src/streets.js)
 
-![Street navigation in Agdal with route arrows and a minimap](docs/screenshots/route.png)
+![Street navigation in Agdal with route arrows and a minimap](project/docs/screenshots/route.png)
 
 | Driver's view | Aerobatic flight |
 | --- | --- |
-| ![Dashboard and street view](docs/screenshots/driver.png) | ![Banked jet above Agdal](docs/screenshots/acro.png) |
+| ![Dashboard and street view](project/docs/screenshots/driver.png) | ![Banked jet above Agdal](project/docs/screenshots/acro.png) |
 
-## Run v0.6.0
+## Play on Windows
 
-If you downloaded a ZIP, extract it first. Double-click **Drift Rabat.exe** on this Windows laptop. It starts in borderless fullscreen. Press **F11** to switch to a window. The offline app uses the installed [Microsoft WebView2 runtime](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution) with its own profile in `%LOCALAPPDATA%\DriftRabat`. The browser alternative is **Drift Rabat.html** and requires WebGL 2. The original Sunset Coast game remains available as Drift.exe.
+Under **Assets**, download the ZIP ending in **Windows-x64.zip**. Extract it and double-click **Drift Rabat.exe**. It starts in borderless fullscreen. Press **F11** to switch to a window. The offline app uses the installed [Microsoft WebView2 runtime](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution) with its own profile in `%LOCALAPPDATA%\DriftRabat`. For the browser version, open **project/Drift Rabat.html** in a browser with WebGL 2.
+
+The **project** folder holds the source, screenshots, build scripts and tests. Local Windows packages and test results go in **output**. Run the npm commands from the repository root.
 
 ## How it works
 
 | Engineering problem | Implementation |
 | --- | --- |
-| Reliable braking across different frame rates | The [game loop](game.js) advances the simulation at 120 Hz independently of rendering. [Control tests](tests/controls.mjs) hold brake, throttle and boost together and verify that the vehicle stops and stays stopped. |
-| Navigation without a network connection | A [Python pipeline](tools/rabat.py) prepares OpenStreetMap geometry. [A* search](src/streets.js) uses a binary heap and a straight-line distance estimate. A spatial grid limits the search for nearby road segments. |
-| Continuous inverted flight | [Aerobatics](src/aerobatics.js) uses a quaternion for orientation. The test suite checks inversion, a full loop and roll, and recovery to level flight. |
-| Rendering on integrated graphics | The renderer limits scene detail by distance and adjusts resolution based on frame rate. The [Windows host](desktop/Drift.cs) loads the bundled Three.js game in WebView2. |
+| Reliable braking across different frame rates | The [game loop](project/game.js) advances the simulation at 120 Hz independently of rendering. [Control tests](project/tests/controls.mjs) hold brake, throttle and boost together and verify that the vehicle stops and stays stopped. |
+| Navigation without a network connection | A [Python pipeline](project/tools/rabat.py) prepares OpenStreetMap geometry. [A* search](project/src/streets.js) uses a binary heap and a straight-line distance estimate. A spatial grid limits the search for nearby road segments. |
+| Continuous inverted flight | [Aerobatics](project/src/aerobatics.js) uses a quaternion for orientation. The test suite checks inversion, a full loop and roll, and recovery to level flight. |
+| Rendering on integrated graphics | The renderer limits scene detail by distance and adjusts resolution based on frame rate. The [Windows host](project/desktop/Drift.cs) loads the bundled Three.js game in WebView2. |
 
 ### Local test results
 
-The [route tests](tests/city.mjs) exercise all 42 ordered trips between seven destinations. A [separate test](tests/route.mjs) samples the 4.71 km cruise loop every metre to check lane position and building intersections.
+The [route tests](project/tests/city.mjs) exercise all 42 ordered trips between seven destinations. A [separate test](project/tests/route.mjs) samples the 4.71 km cruise loop every metre to check lane position and building intersections.
 
 On an Intel Iris Xe laptop at 1920 × 1080 in Auto mode, the Windows smoke test sampled **50 FPS** during a drift at 1536 × 864 and **52 FPS** in flight at 1728 × 972. These are two readings from one run. The game adjusts its internal resolution as rendering load changes.
 
 ## Agdal edition
 
-Start on Avenue Fal Ould Oumeir. This edition focuses the drivable map on Agdal and nearby streets. It has a 4.7 km cruise loop, six named street destinations and a dedicated Drift Park connected by an access road. The streets beyond the driving boundary are scenery for flying. The broader Rabat map remains in Git at `v0.5.0`.
+Start on Avenue Fal Ould Oumeir. This edition focuses the drivable map on Agdal and nearby streets. It has a 4.7 km cruise loop, six named street destinations and a dedicated Drift Park connected by an access road. The streets beyond the driving boundary are scenery for flying.
 
 ## Choose a vehicle
 
@@ -98,7 +100,7 @@ The flight model uses [NASA’s lift equation](https://www1.grc.nasa.gov/beginne
 
 ## The city
 
-The game uses real road alignments and building footprints in and around Agdal in Rabat. The street map, coastline and parks come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via [Geofabrik’s Morocco extract](https://download.geofabrik.de/africa/morocco.html). The December 12, 2026 extract was simplified and projected into local metres. The modified map database in [src/rabat.json](src/rabat.json) is provided under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+The game uses real road alignments and building footprints in and around Agdal in Rabat. The street map, coastline and parks come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via [Geofabrik’s Morocco extract](https://download.geofabrik.de/africa/morocco.html). The December 12, 2026 extract was simplified and projected into local metres. The modified map database in [src/rabat.json](project/src/rabat.json) is provided under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 
 Up to 40 nearby vehicles follow lanes, brake and turn at junctions. Up to 43 pedestrians walk along the sidewalks. They are scenery and have no collision response. The game populates nearby streets as you travel, so individual cars and pedestrians can change when you return. Traffic uses simplified junction rules. Occasional overlaps are possible at intersections. The vehicles use keyboard assists. The neighborhood, controls, intersections and vehicle dynamics have been tested locally. Performance can vary with graphics settings and other applications.
 
@@ -113,8 +115,8 @@ npm ci
 npm run verify
 ~~~
 
-The following commands require the source checkout. Run `npm ci` with Node.js 22 and then `npm run build:laptop` on Windows x64. Windows PowerShell and the .NET Framework compiler are required. The build downloads a pinned WebView2 SDK once. Run `npm run build` for just the standalone browser version. Run `npm test` for routing, traffic, pedestrian movement, contact, braking, stall recovery, steering from rest, reverse and linked drift checks. Running `Drift Rabat.exe` with the `--smoke-test` argument from a writable directory checks the desktop game, captures screenshots and writes diagnostics to `output/laptop`. The test mutes playback at the window while measuring the internal audio signal. After testing, run `powershell.exe -NoProfile -File desktop/package.ps1` to assemble and verify the Windows ZIP.
+The following commands require the source checkout. Run `npm ci` with Node.js 22 and then `npm run build:laptop` on Windows x64. Windows PowerShell and the .NET Framework compiler are required. The build downloads a pinned WebView2 SDK once. Run `npm run build` for just the standalone browser version. Run `npm test` for routing, traffic, pedestrian movement, contact, braking, stall recovery, steering from rest, reverse and linked drift checks. Running `Drift Rabat.exe` with the `--smoke-test` argument from a writable directory checks the desktop game, captures screenshots and writes diagnostics to `output/laptop`. The test mutes playback at the window while measuring the internal audio signal. After testing, run `powershell.exe -NoProfile -File project/desktop/package.ps1` to assemble and verify the Windows ZIP.
 
-For a map rebuild only, install Python packages osmium, shapely and networkx, save a Geofabrik Morocco PBF as `output/morocco.osm.pbf`, then run `python tools/extract.py` and `python tools/rabat.py` before rebuilding. No map download is needed for ordinary builds.
+For a map rebuild only, install Python packages osmium, shapely and networkx, save a Geofabrik Morocco PBF as `output/morocco.osm.pbf`, then run `python project/tools/extract.py` and `python project/tools/rabat.py` before rebuilding. No map download is needed for ordinary builds.
 
-Three.js is distributed under the MIT license embedded in the HTML. The [WebView2 SDK license](desktop/WebView2-LICENSE.txt) and [notices](desktop/WebView2-NOTICE.txt) are included in the project and executable.
+Three.js is distributed under the MIT license embedded in the HTML. The [WebView2 SDK license](project/desktop/WebView2-LICENSE.txt) and [notices](project/desktop/WebView2-NOTICE.txt) are included in the project and executable.

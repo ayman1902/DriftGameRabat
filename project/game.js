@@ -258,7 +258,7 @@ try{run()}catch(e){
  $('loading').replaceChildren($('error'))
  $('error').hidden=false
  $('reason').textContent=stage==='graphics'?'3D graphics are unavailable here':'Drift could not load the '+stage
- $('advice').textContent=desktop?'Close Drift and try again, or open Drift.html in Microsoft Edge.':'Open Drift Rabat.exe in your Drift folder to play the Windows laptop version. It runs separately from this browser.'
+ $('advice').textContent=desktop?'Close Drift and try again, or open the project folder and launch Drift Rabat.html in Microsoft Edge.':'Open Drift Rabat.exe in your Drift folder to play the Windows laptop version. It runs separately from this browser.'
  $('detail').textContent=e.message
  $('retry').textContent=desktop?'Exit game':'Try again'
  $('retry').onclick=()=>desktop?desktop.postMessage('exit'):location.reload()

@@ -38,7 +38,7 @@ internal static class Program {
         Environment.ExitCode = 1;
         if (Testing) File.WriteAllText(Path.Combine(Output,"failure.txt"),e.ToString());
         else MessageBox.Show("Drift could not start.\n\n" + e.GetBaseException().Message +
-            "\n\nYou can also open Drift Rabat.html in Edge.", "Drift",MessageBoxButtons.OK,MessageBoxIcon.Error);
+            "\n\nYou can also open project\\Drift Rabat.html in Edge.", "Drift",MessageBoxButtons.OK,MessageBoxIcon.Error);
     }
 
     [STAThread]

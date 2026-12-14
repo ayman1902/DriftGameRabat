@@ -24,5 +24,5 @@ jobs:
       - name: Compile and verify the Windows package
         shell: powershell
         run: |
-          ./desktop/build.ps1
-          ./desktop/package.ps1
+          ./project/desktop/build.ps1
+          ./project/desktop/package.ps1

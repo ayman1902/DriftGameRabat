@@ -1,7 +1,7 @@
 """Extract only the geometry and labels used to build the Rabat level."""
 import json, osmium as osm
 from pathlib import Path
-root=Path('output')
+root=Path(__file__).resolve().parents[2]/'output'
 def pos(loc):
     return [round((loc.lon+6.835)*92330,1),round((34.02-loc.lat)*110930,1)]
 def selected(loc):

@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -eq 5) {
   $env:PSModulePath = "$PSHOME\Modules;" + $env:PSModulePath
 }
-Set-Location (Split-Path -Parent $PSScriptRoot)
+Set-Location (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 $version = '1.0.4370.26'
 $pkg = Join-Path $PWD "output\WebView2.$version"
 $expected = '1C0DACAC84B70109B3FD42F90C53A0BA942ABC3A87590D7A4E0CCD86E4A06CF4'
@@ -16,8 +16,8 @@ $lib = Join-Path $pkg 'lib\net462'
 $core = Join-Path $lib 'Microsoft.Web.WebView2.Core.dll'
 $forms = Join-Path $lib 'Microsoft.Web.WebView2.WinForms.dll'
 $loader = Join-Path $pkg 'runtimes\win-x64\native\WebView2Loader.dll'
-Copy-Item -LiteralPath "$pkg\LICENSE.txt" -Destination 'desktop\WebView2-LICENSE.txt'
-Copy-Item -LiteralPath "$pkg\NOTICE.txt" -Destination 'desktop\WebView2-NOTICE.txt'
+Copy-Item -LiteralPath "$pkg\LICENSE.txt" -Destination 'project\desktop\WebView2-LICENSE.txt'
+Copy-Item -LiteralPath "$pkg\NOTICE.txt" -Destination 'project\desktop\WebView2-NOTICE.txt'
 
 Add-Type -AssemblyName System.Drawing
 $bmp = [Drawing.Bitmap]::new(64,64)
@@ -36,6 +36,6 @@ $g.Dispose()
 $bmp.Dispose()
 
 $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-& $compiler /nologo /optimize+ /target:winexe /platform:x64 "/out:Drift Rabat.exe" /win32icon:output\drift.ico /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/reference:$core" "/reference:$forms" "/resource:$core,Core" "/resource:$forms,Forms" "/resource:$loader,Loader" "/resource:Drift Rabat.html,Game" /resource:desktop\WebView2-LICENSE.txt,WebView2License /resource:desktop\WebView2-NOTICE.txt,WebView2Notice desktop\Drift.cs
+& $compiler /nologo /optimize+ /target:winexe /platform:x64 "/out:Drift Rabat.exe" /win32icon:output\drift.ico /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/reference:$core" "/reference:$forms" "/resource:$core,Core" "/resource:$forms,Forms" "/resource:$loader,Loader" "/resource:project\Drift Rabat.html,Game" /resource:project\desktop\WebView2-LICENSE.txt,WebView2License /resource:project\desktop\WebView2-NOTICE.txt,WebView2Notice project\desktop\Drift.cs
 if ($LASTEXITCODE -ne 0) { throw 'Drift Rabat.exe compilation failed' }
 Get-Item "Drift Rabat.exe" | Select-Object Name, Length

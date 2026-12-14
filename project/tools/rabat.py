@@ -6,7 +6,8 @@ from shapely.ops import polygonize,linemerge,unary_union
 from shapely.geometry import Point,Polygon,box,LineString
 import networkx as nx
 random.seed(807)
-ways=json.loads(Path('output/rabat.json').read_text())
+project=Path(__file__).resolve().parents[1]
+ways=json.loads((project.parent/'output/rabat.json').read_text(encoding='utf8'))
 bounds=[-3010,1290,-240,4120]
 region=box(*bounds)
 def label(t):return t.get('name:fr') or t.get('name:en') or t.get('name','')
@@ -180,4 +181,4 @@ for t,q in ways:
     for line in lines(LineString(q).intersection(outside)):
         if line.length>52:fringe.append(flat(line.simplify(6).coords,True))
 out=dict(fringe=fringe,lot=[-950,3880],entrance=[-1013.8,3740.3],bounds=bounds,lands=lands,loop=loop,roads=roads,names=names,buildings=buildings,parks=parks,trees=trees,places=places,walls=walls,beaches=beaches)
-Path('src/rabat.json').write_text(json.dumps(out,ensure_ascii=False,separators=(',',':')),encoding='utf8')
+(project/'src/rabat.json').write_text(json.dumps(out,ensure_ascii=False,separators=(',',':')),encoding='utf8')

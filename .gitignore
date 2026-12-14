@@ -3,3 +3,5 @@ output/
 .playwright*/
 *.log
 .DS_Store
+/Drift Rabat.exe
+/project/Drift Rabat.html
