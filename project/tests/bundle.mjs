@@ -4,6 +4,9 @@ import { Script } from 'node:vm'
 import { gunzipSync } from 'node:zlib'
 
 const html = readFileSync('Drift Rabat.html', 'utf8')
+const {version} = JSON.parse(readFileSync('../package.json', 'utf8'))
+assert.ok(html.includes('v' + version + '</div>'), 'Menu version must match package.json')
+assert.doesNotMatch(html, /<!--VERSION-->|\bGAME_VERSION\b/)
 const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
 assert.equal(scripts.length, 1, 'Expected one inline game script')
 const [, attributes, code] = scripts[0]

@@ -7,7 +7,8 @@
     "build": "node project/build.cjs",
     "verify": "npm test && npm run build && cd project && node tests/bundle.mjs",
     "test": "cd project && node tests/route.mjs && node tests/city.mjs && node tests/handling.mjs && node tests/controls.mjs && node tests/scenery.mjs",
-    "build:laptop": "node project/build.cjs && powershell.exe -NoProfile -File project/desktop/build.ps1"
+    "build:laptop": "node project/build.cjs && powershell.exe -NoProfile -File project/desktop/build.ps1",
+    "release": "semantic-release"
   },
   "keywords": [],
   "author": "Ayman Belhaj",
@@ -17,7 +18,52 @@
   },
   "devDependencies": {
     "@playwright/cli": "^0.1.26",
-    "esbuild": "^0.28.2"
+    "@semantic-release/exec": "7.1.0",
+    "@semantic-release/git": "10.0.1",
+    "esbuild": "^0.28.2",
+    "semantic-release": "25.0.3"
   },
-  "type": "module"
+  "type": "module",
+  "private": true,
+  "repository": "https://github.com/ayman1902/DriftGameRabat.git",
+  "release": {
+    "branches": [
+      "main"
+    ],
+    "tagFormat": "v${version}",
+    "plugins": [
+      "@semantic-release/commit-analyzer",
+      "@semantic-release/release-notes-generator",
+      [
+        "@semantic-release/exec",
+        {
+          "prepareCmd": "powershell.exe -NoProfile -File project/desktop/release.ps1 ${nextRelease.version}"
+        }
+      ],
+      [
+        "@semantic-release/git",
+        {
+          "assets": [
+            "package.json",
+            "package-lock.json"
+          ],
+          "message": "chore(release): v${nextRelease.version} [skip ci]"
+        }
+      ],
+      [
+        "@semantic-release/github",
+        {
+          "assets": [
+            "output/release/*.zip",
+            "output/release/*.sha256"
+          ],
+          "successComment": false,
+          "failTitle": false,
+          "releasedLabels": false,
+          "releaseNameTemplate": "Drift Agdal v${nextRelease.version}",
+          "releaseBodyTemplate": "Download **Drift-Agdal-v${nextRelease.version}-Windows-x64.zip**, extract it, and open **Drift Rabat.exe**. The game runs offline and uses Microsoft Edge WebView2.\n\n${nextRelease.notes}"
+        }
+      ]
+    ]
+  }
 }

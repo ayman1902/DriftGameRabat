@@ -100,7 +100,7 @@ function run(){
  if(desktop){
   $('quit').hidden=false
   $('quit').onclick=()=>desktop.postMessage('exit')
-  $('platform').textContent='Laptop edition   /   v0.6'
+  $('platform').textContent='Laptop edition   /   v'+GAME_VERSION
  }
  function switchPitch(){
   p.aircraftPitch=!p.aircraftPitch

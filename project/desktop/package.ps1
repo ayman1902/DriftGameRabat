@@ -1,6 +1,10 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $version = (Get-Content -LiteralPath (Join-Path $root 'package.json') -Raw | ConvertFrom-Json).version
+$exe = Get-Item -LiteralPath (Join-Path $root 'Drift Rabat.exe')
+if ($exe.VersionInfo.ProductVersion -ne $version) { throw 'Rebuild the Windows game before packaging.' }
+$html = Get-Content -LiteralPath (Join-Path $root 'project/Drift Rabat.html') -Raw -Encoding UTF8
+if (!$html.Contains("v$version</div>")) { throw 'Rebuild the HTML game before packaging.' }
 $name = "Drift-Agdal-v$version-Windows-x64"
 $output = Join-Path $root 'output'
 New-Item -ItemType Directory -Path $output -Force | Out-Null
@@ -44,4 +48,6 @@ try {
 } finally {
     if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp }
 }
-Get-FileHash -LiteralPath $zip -Algorithm SHA256 | Format-List
+$digest = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+"$digest  $name.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
+Write-Output "$digest  $name.zip"

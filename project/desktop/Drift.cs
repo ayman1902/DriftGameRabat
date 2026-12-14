@@ -13,7 +13,6 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("Drift - Rabat")]
 [assembly: AssemblyProduct("Drift")]
-[assembly: AssemblyVersion("0.6.0.0")]
 
 internal static class Program {
     [DllImport("user32.dll")]

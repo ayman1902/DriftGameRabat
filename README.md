@@ -14,7 +14,7 @@ An offline 3D driving and flight game set in Agdal, Rabat. Pick a route through 
 
 Under **Assets**, download the ZIP ending in **Windows-x64.zip**. Extract it and double-click **Drift Rabat.exe**. It starts in borderless fullscreen. Press **F11** to switch to a window. The offline app uses the installed [Microsoft WebView2 runtime](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution) with its own profile in `%LOCALAPPDATA%\DriftRabat`. For the browser version, open **project/Drift Rabat.html** in a browser with WebGL 2.
 
-The **project** folder holds the source, screenshots, build scripts and tests. Local Windows packages and test results go in **output**. Run the npm commands from the repository root.
+In a source checkout, the **project** folder holds the source, screenshots, build scripts and tests. Local Windows packages and test results go in **output**. Run the npm commands from the repository root.
 
 ## How it works
 
@@ -106,16 +106,29 @@ Up to 40 nearby vehicles follow lanes, brake and turn at junctions. Up to 43 ped
 
 Façades, some building heights, landmarks, planting, traffic, road widths and Drift Park are artistic approximations. The terrain is simplified. Streets allow travel in either direction and the game is unsuitable for navigation. Small props and cones are decorative. Flight assists keep the jet above obstacles and steer it back near the boundary.
 
+## Releases
+
+[GitHub Actions](https://github.com/ayman1902/DriftGameRabat/actions/workflows/verify.yml) tests each pull request and push to `main`. After the checks pass on `main`, [semantic-release](https://semantic-release.org/) reads the commits since the last version tag. It publishes the Windows ZIP, SHA-256 checksum and release notes on [GitHub Releases](https://github.com/ayman1902/DriftGameRabat/releases).
+
+| Commit example | Version change |
+| --- | --- |
+| `fix(driving): prevent reverse while braking` | Patch |
+| `feat(garage): add a paint selector` | Minor |
+| A commit with a `BREAKING CHANGE:` footer | Major |
+| `docs: update the controls table` | No release |
+
+Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for changes. The release job updates the version in the package files and builds the menu, executable and archive from that version. Keep generated builds out of Git.
+
 ## Build and test
 
-Run the following on Node.js 22 to install the locked dependencies, run the simulation tests, build the standalone HTML and verify the embedded map.
+Run the following on Node.js 24 to install the locked dependencies, run the simulation tests, build the standalone HTML and verify the embedded map.
 
 ~~~sh
 npm ci
 npm run verify
 ~~~
 
-The following commands require the source checkout. Run `npm ci` with Node.js 22 and then `npm run build:laptop` on Windows x64. Windows PowerShell and the .NET Framework compiler are required. The build downloads a pinned WebView2 SDK once. Run `npm run build` for just the standalone browser version. Run `npm test` for routing, traffic, pedestrian movement, contact, braking, stall recovery, steering from rest, reverse and linked drift checks. Running `Drift Rabat.exe` with the `--smoke-test` argument from a writable directory checks the desktop game, captures screenshots and writes diagnostics to `output/laptop`. The test mutes playback at the window while measuring the internal audio signal. After testing, run `powershell.exe -NoProfile -File project/desktop/package.ps1` to assemble and verify the Windows ZIP.
+To build the Windows launcher, run `npm run build:laptop` on Windows x64. Windows PowerShell and the .NET Framework compiler are required. The build downloads a pinned WebView2 SDK once. Run `npm run build` for just the standalone browser version. Run `npm test` for routing, traffic, pedestrian movement, contact, braking, stall recovery, steering from rest, reverse and linked drift checks. Running `Drift Rabat.exe` with the `--smoke-test` argument from a writable directory checks the desktop game, captures screenshots and writes diagnostics to `output/laptop`. The test mutes playback at the window while measuring the internal audio signal. After testing, run `powershell.exe -NoProfile -File project/desktop/package.ps1` to assemble and verify the Windows ZIP.
 
 For a map rebuild only, install Python packages osmium, shapely and networkx, save a Geofabrik Morocco PBF as `output/morocco.osm.pbf`, then run `python project/tools/extract.py` and `python project/tools/rabat.py` before rebuilding. No map download is needed for ordinary builds.
 

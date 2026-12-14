@@ -36,6 +36,12 @@ $g.Dispose()
 $bmp.Dispose()
 
 $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-& $compiler /nologo /optimize+ /target:winexe /platform:x64 "/out:Drift Rabat.exe" /win32icon:output\drift.ico /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/reference:$core" "/reference:$forms" "/resource:$core,Core" "/resource:$forms,Forms" "/resource:$loader,Loader" "/resource:project\Drift Rabat.html,Game" /resource:project\desktop\WebView2-LICENSE.txt,WebView2License /resource:project\desktop\WebView2-NOTICE.txt,WebView2Notice project\desktop\Drift.cs
+$gameVersion = (Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json).version
+if ($gameVersion -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a stable game version.' }
+@"
+[assembly: System.Reflection.AssemblyVersion("$gameVersion.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("$gameVersion")]
+"@ | Set-Content -LiteralPath output\Version.cs -Encoding ascii
+& $compiler /nologo /optimize+ /target:winexe /platform:x64 "/out:Drift Rabat.exe" /win32icon:output\drift.ico /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/reference:$core" "/reference:$forms" "/resource:$core,Core" "/resource:$forms,Forms" "/resource:$loader,Loader" "/resource:project\Drift Rabat.html,Game" /resource:project\desktop\WebView2-LICENSE.txt,WebView2License /resource:project\desktop\WebView2-NOTICE.txt,WebView2Notice project\desktop\Drift.cs output\Version.cs
 if ($LASTEXITCODE -ne 0) { throw 'Drift Rabat.exe compilation failed' }
 Get-Item "Drift Rabat.exe" | Select-Object Name, Length

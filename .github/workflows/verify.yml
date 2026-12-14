@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run verify
@@ -26,3 +26,35 @@ jobs:
         run: |
           ./project/desktop/build.ps1
           ./project/desktop/package.ps1
+
+  release:
+    needs: verify
+    if: github.repository == 'ayman1902/DriftGameRabat' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    concurrency: drift-windows-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Identify the last manual release on the first run
+        shell: bash
+        run: |
+          if [ -z "$(git tag --list 'v*')" ]; then
+            git tag v0.6.0 48458d1cc70c4675da0985a8ecfc37c0a0022fd6
+          fi
+      - name: Publish Windows build and checksum
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GIT_AUTHOR_NAME: Ayman Belhaj
+          GIT_AUTHOR_EMAIL: 49163010+ayman1902@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: npm run release
