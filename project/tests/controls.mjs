@@ -7,7 +7,7 @@ globalThis.document={getElementById(){return stub},createElement(){return stub}}
 globalThis.setTimeout=()=>0
 const {data,obstacle,practice,places}=await import('../src/island.js')
 for(const [n,q] of data.buildings)obstacle(q,n*3.35)
-const {p,keys,step,change,reset}=await import('../src/sim.js')
+const {p,keys,step,change,reset,airportStart}=await import('../src/sim.js')
 function hold(...codes){keys.clear();codes.forEach(c=>keys.add(c))}
 function run(seconds,hz=120){for(let i=0;i<seconds*hz;i++)step(1/hz)}
 for(let i=0;i<4;i++){
@@ -75,13 +75,28 @@ hold('KeyE');run(.95)
 assert(p.bank< -2,'Free roll did not respond')
 hold('KeyX');run(2.5)
 assert(Math.abs(p.bank)<.08&&Math.abs(p.climb)<3,'Level recovery failed')
-reset(places[0])
-hold('KeyW','ArrowDown')
-let lowest=p.y,highest=p.y
-for(let n=0;n<120*34;n++){
- step(1/120)
- lowest=Math.min(lowest,p.y);highest=Math.max(highest,p.y)
- assert(Number.isFinite(p.y+p.speed+p.yaw)&&Math.abs(p.frame.length()-1)<1e-6)
+// Full rolls on both keyboard layouts, without selecting a flight mode.
+for(const code of ['KeyA','KeyD','KeyQ','KeyE']){
+ reset(places[0]);hold(code)
+ let arc=0
+ for(let i=0;i<280;i++){step(1/120);arc+=p.rollRate/120}
+ assert(Math.abs(arc)>2*Math.PI&&!p.crashed)
 }
-assert(lowest>75&&highest>450&&highest<1450,'Repeated full-power loops reached the floor or ceiling')
-console.log('Coordinated turns, inverted recovery and repeated loops passed')
+reset(places[0]);hold('ArrowUp')
+let alarm=false
+for(let i=0;i<900&&!p.crashed;i++){
+ step(1/120);alarm||=p.warning==='PULL UP'
+ assert(!p.recovery&&!p.brakeAir)
+}
+assert(alarm&&p.crashed&&p.speed===0,'Dive must warn and end at impact')
+airportStart('departure')
+hold('KeyW','ArrowDown');run(6)
+assert(!p.grounded&&!p.crashed&&p.y>6&&p.climb>5,'Rotation failed')
+airportStart('approach');hold()
+for(let i=0;i<2400&&!p.grounded&&!p.crashed;i++)step(1/120)
+assert(p.grounded&&!p.crashed,'Runway touchdown failed '+JSON.stringify([p.x,p.z,p.y,p.climb]))
+hold('KeyS');run(9)
+assert(!p.crashed&&p.speed===0)
+reset();p.gearDown=false;hold('ArrowUp');run(4);assert(p.crashed,'Gear-up touchdown allowed')
+reset();assert(!p.crashed&&p.gearDown&&p.y>40)
+console.log('Free rolls, terrain warning, impact, takeoff, landing and braking passed')

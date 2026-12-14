@@ -1,3 +1,4 @@
+import {airport,strip} from './runway.js'
 import {lineup,vehicleIndex} from './vehicles.js'
 import {atlas,routeLine,miniTarget,guidance} from './navigation.js'
 import {roads,blocks,places,onLand,district,lands,bounds,data,lotX,lotZ,driveway} from './island.js'
@@ -41,8 +42,19 @@ export function map(p,full=false){
  c.save();c.translate(200,200);c.rotate(p.yaw);c.scale(s,s);c.translate(-p.x,-p.z)
  c.fillStyle='#13526b';c.fillRect(-9000,-9000,18000,18000)
  c.drawImage(tile,l,k,width,height)
+ if(p.type===2){
+  c.save();c.translate(airport.x,airport.z);c.rotate(-airport.yaw)
+  c.fillStyle='#94ffdb';c.fillRect(-27,-airport.half,54,airport.half*2)
+  c.fillStyle='#354356';c.fillRect(-20,-airport.half,40,airport.half*2)
+  c.restore()
+ }
  routeLine(c,p,10/s)
  c.restore();c.save();c.translate(200,200)
+ if(p.type===2&&!p.plane&&Math.hypot(p.x-airport.x,p.z-airport.z)*s>175){
+  const a=p.yaw+Math.atan2(airport.x-p.x,p.z-airport.z)
+  c.save();c.translate(155*Math.sin(a),-155*Math.cos(a))
+  c.textAlign='center';c.font='bold 24px Arial';c.fillStyle='#94ffdb';c.fillText('RBA',0,8);c.restore()
+ }
  miniTarget(c,p,s)
  {
   arrow(c,23);c.rotate(p.yaw);c.translate(0,-167);c.rotate(-p.yaw)
@@ -61,14 +73,26 @@ export function hud(p){
  $('tachbar').style.width=100*p.rpm/p.redline+'%'
  $('tachbar').style.background=p.rpm>p.redline*.9?'#ff4878':'#fff'
  $('flight').hidden=!fly
+ const info=$('airInfo')
+ info.hidden=!fly||!!p.plane||p.crashed
+ if(!info.hidden){
+  const {along,side}=strip(p.x,p.z)
+  const near=Math.abs(along)<2400&&Math.abs(side)<420
+  const offset=side*Math.cos(p.yaw-airport.yaw)
+  const line=Math.abs(offset)<3?'CENTER':Math.round(Math.abs(side))+' M '+(offset>0?'RIGHT':'LEFT')
+  info.textContent=p.grounded?'GEAR DOWN   ·   S BRAKE   ·   '+(p.aircraftPitch?'↓':'↑')+' LIFT':
+   p.gearDown&&near?'GEAR DOWN   ·   '+line+'   ·   '+p.climb.toFixed(1)+' M/S':
+   'RBA '+(Math.hypot(p.x-airport.x,p.z-airport.z)/1000).toFixed(1)+' KM   ·   V GEAR '+(p.gearDown?'DOWN':'UP')
+ }
  if(fly){
   $('horizon').style.transform='translateY('+climbOffset(p)+'px) rotate('+p.bank+'rad)'
-  $('flightState').textContent=p.returning?'RETURNING':p.stall?'STALL  •  POWER UP':p.recovery?'RECOVERING':(p.loadG.toFixed(1)+' G   '+(p.brakeAir>.4?'AIR BRAKE':Math.round(p.bank*57.3)+'° BANK'))
+  $('flightState').classList.toggle('critical',!!p.warning&&!p.grounded)
+  $('flightState').textContent=p.warning?p.warning:p.returning?'RETURNING':p.stall?'STALL  •  POWER UP':p.recovery?'RECOVERING':(p.loadG.toFixed(1)+' G   '+(p.brakeAir>.4?'AIR BRAKE':Math.round(p.bank*57.3)+'° BANK'))
   $('flightState').style.color=p.stall||p.recovery?'#ffbd71':''
  }
  $('fill').style.width=p.fuel*100+'%'
  const place=district(p.x,p.z)
- $('location').textContent=fly&&!onLand(p.x,p.z)?(p.x<0?'Atlantique':'Bouregreg'):place
+ $('location').textContent=fly&&Math.hypot(p.x-airport.x,p.z-airport.z)<2090?'Rabat–Salé':fly&&!onLand(p.x,p.z)?(p.x<0?'Atlantique':'Bouregreg'):place
  p.waterfront=/océan|corniche|marsa|oudaya|bouregreg|côtière/i.test(place)
  let trip=$('trip')
  trip.hidden=!fly&&!p.cruise&&!p.points
@@ -83,7 +107,7 @@ export function toast(s){
 }
 export function hints(fly,p){
  const pitch=p?.aircraftPitch===false?'↑ Climb   ↓ Dive':'↓ Pull up   ↑ Dive'
- const plane='<kbd>'+pitch+'</kbd> <kbd>← →</kbd> Bank <kbd>W S</kbd> Power'+(p?.plane?'':' <kbd>Q E</kbd> Roll <kbd>X</kbd> Level')
+ const plane='<kbd>'+pitch+'</kbd> <kbd>← →</kbd> Bank <kbd>W S</kbd> Power'+(p?.plane?'':' <kbd>A D</kbd> Roll <kbd>V</kbd> Gear <kbd>J L</kbd> Runway')
  $('hint').innerHTML=(fly?plane:'<kbd>W</kbd> Gas <kbd>S</kbd> Brake <kbd>A D</kbd> Steer <kbd>Space</kbd> Drift <kbd>B</kbd> Park')+' <kbd>M</kbd> Map'
  $('hint').hidden=false;clearTimeout(timer2);timer2=null
 }

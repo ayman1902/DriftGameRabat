@@ -18,6 +18,7 @@ const moto={mass:274,radius:.326,front:.78,rear:.73,height:.55,inertia:.64,mu:1.
 export function neutral(p){
  Object.assign(p,{ax:0,ay:0,rollV:0,pitchV:0,wheel:0,lever:.42,steer:0,slip:0,side:0,rate:0,lean:0,heave:0,brake:0,brakeHold:false,
   slide:0,drift:0,combo:0,points:0,grace:0,chain:0,throttle:p.type===2?.42:0,rollRate:0,pitchRate:0,flightPath:0,frame:null,climb:0,returning:false,
+  gearDown:false,grounded:false,crashed:false,warning:"",runwayStart:"",
   pressure:0,roadLift:0,suspensionV:0,
   gear:1,shift:0,shiftLock:0,rpm:chassis(p).idle,redline:chassis(p).red,
   rearSpeed:0,frontSpeed:0,spin:0,scrub:0,grip:1,loadG:1,alpha:0,stall:false,recovery:false,brakeAir:0,boost:false})

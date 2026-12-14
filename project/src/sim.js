@@ -1,3 +1,4 @@
+import {startRun,taxi,contactAir} from './runway.js'
 import {alignJet} from './aerobatics.js'
 import {cityStep,traffic} from './city.js'
 export {traffic}
@@ -22,7 +23,12 @@ function clearSpawn(){
   if(Math.hypot(p.x-a.x,p.z-a.z)<7)traffic.splice(i,1)
  }
 }
+export function airportStart(mode){
+ p.type=2;p.plane=0
+ neutral(p);startRun(p,mode);hints(true,p)
+}
 export function reset(place){
+ if(!place&&p.type===2&&p.runwayStart)return airportStart(p.runwayStart)
  if(!place&&p.type!==2&&pad(p.x,p.z))place=places.at(-1)
  const r=place?{x:place[1],z:place[2],yaw:place[3]}:nearest(p.x,p.z)
  if(!place&&Math.cos(r.yaw-p.yaw)<0)r.yaw+=Math.PI
@@ -133,6 +139,13 @@ function drive(dt,go,turn,drift){
  if(p.off&&!onLand(x,z)){reset();toast('Back on the road')}
 }
 function fly(dt,go,turn,up,roll,level){
+ if(!p.plane){
+  if(p.crashed){p.boost=false;return}
+  if(p.grounded){taxi(p,dt,go,turn,up);return}
+  wings(p,dt,go,turn,up,0,roll,level)
+  contactAir(p)
+  return
+ }
  const x=p.x-(bounds[0]+bounds[2])/2,z=p.z-(bounds[1]+bounds[3])/2,r=Math.hypot(x,z)
  const diff=angle(Math.atan2(x,z)-p.yaw),inbound=Math.cos(diff)
  if(r>(p.plane?3930:4650)&&!p.returning&&inbound<.05){
@@ -162,8 +175,9 @@ export function step(dt){
  const held=(...codes)=>+codes.some(c=>keys.has(c))
  const gas=held('KeyW','ArrowUp'),brake=held('KeyS','ArrowDown')
  const go=p.type===2?held('KeyW')-held('KeyS'):brake?(gas?-2:-1):gas
- const turn=held('KeyA','ArrowLeft')-held('KeyD','ArrowRight')
- const roll=p.type===2&&!p.plane?held('KeyQ')-held('KeyE'):0
+ const sport=p.type===2&&!p.plane
+ const turn=sport?held('ArrowLeft')-held('ArrowRight'):held('KeyA','ArrowLeft')-held('KeyD','ArrowRight')
+ const roll=sport?held('KeyQ','KeyA')-held('KeyE','KeyD'):0
  const space=held('Space'), boost=held('ShiftLeft','ShiftRight')
  cityStep(p,dt)
  if(go||turn||roll||space||boost||keys.has("ArrowUp")||keys.has("ArrowDown")){p.cruise=false;fadeHelp()}

@@ -1,3 +1,4 @@
+import {airfield} from './src/airfield.js'
 import {cockpit} from './src/cockpit.js'
 import {guide} from './src/guide.js'
 import {showroom} from './src/garage.js'
@@ -13,7 +14,7 @@ import {skyWater} from './src/art.js'
 import {world} from './src/world.js'
 import {rides,blob} from './src/rides.js'
 import {$,drawMap,hud,map,hints,toast} from './src/hud.js'
-import {p,keys,change,step,traffic,cruise,reset,angle,damp} from './src/sim.js'
+import {p,keys,change,airportStart,step,traffic,cruise,reset,angle,damp} from './src/sim.js'
 
 import {effects,avoidWalls,tireMarks} from './src/effects.js'
 const desktop=document.documentElement.dataset.runtime==='windows' && window.chrome?.webview
@@ -40,6 +41,7 @@ function run(){
  let sx=Infinity,sz=Infinity,shading=false
  const sky=skyWater(scene), landscape=world(scene), {models,lamps,jets}=rides()
  for(const model of models)model.traverse(o=>{if(o.isMesh)o.receiveShadow=true})
+ const field=airfield(scene,models[4])
  scene.add(camera)
  const interior=cockpit(camera)
  const particles=effects(scene),tracks=tireMarks(scene)
@@ -107,6 +109,12 @@ function run(){
   $('pitchMode').textContent=p.aircraftPitch?'↓ Pull up  /  ↑ Dive':'↑ Pull up  /  ↓ Dive'
   if(p.type===2)hints(true,p)
  }
+ function flyFrom(mode){
+  clearRoute();airportStart(mode);select(2);cam=0;keys.clear();pause(false)
+  toast(mode==='departure'?'Rabat–Salé  ·  W for power  ·  Pull up at 202 km/h':'Final approach  ·  Keep wings level  ·  S to brake on touchdown')
+ }
+ $('depart').onclick=()=>flyFrom('departure')
+ $('approach').onclick=()=>flyFrom('approach')
  $('pitchMode').onclick=switchPitch
  $('pause').onclick=()=>pause(true);$('resume').onclick=()=>pause(false)
  $('full').onclick=full;$('sound').onclick=mute;volume()
@@ -127,8 +135,12 @@ function run(){
   if(k==='KeyG'){openGarage();return}
   if(!paused)sfx.unlock()
   if(['Escape','KeyM','KeyP'].includes(k)){pause(!paused);return}
+  if(k==='KeyJ'||k==='KeyL'){flyFrom(k==='KeyJ'?'departure':'approach');return}
   if(k==='KeyI'){switchPitch();return}
   if(paused)return
+  if(k==='KeyV'&&p.type===2&&!p.plane&&!p.grounded&&!p.crashed){
+   p.gearDown=!p.gearDown;toast(p.gearDown?'Gear down  ·  Approach trim':'Gear up')
+  }
   keys.add(k)
   if(['KeyW','KeyS','KeyA','KeyD','KeyT','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(k))intro=false
   if(/^Digit[123]$/.test(k))select(+k[5]-1)
@@ -148,18 +160,19 @@ function run(){
  $('view').onlostpointercapture=()=>drag=null
  
  const chase=new T.Quaternion(),trim=new T.Quaternion(),angles=new T.Euler(0,0,0,'YXZ')
- let flightFrame=null
+ let flightFrame=null,rollOffset=0
  function render(dt,t){
   const fly=p.type===2,bike=p.type===1,sp=Math.abs(p.speed),hood=cam===2
   const index=vehicleIndex(p),liner=fly&&p.plane===1
   models.forEach((m,i)=>m.visible=i===index&&!hood)
+  field(p)
   let model=models[index]
   model.position.set(p.x,p.y+p.roadLift,p.z)
   let tilt=fly?0:p.lean
   model.rotation.set(p.pitch+(fly?0:p.heave),p.yaw,p.bank+tilt,'YXZ')
   if(p.frame){
    model.quaternion.copy(p.frame)
-   model.rotateX(p.alpha-.0365)
+   model.rotateX(p.grounded?0:p.alpha-.0365)
   }
   for(const wheel of model.userData.wheels){
    const front=wheel.position.z<0
@@ -180,10 +193,10 @@ function run(){
    j.material.opacity=p.boost?1:.14+.53*p.throttle
    j.scale.set(p.boost?6:3,p.boost?4:2.5,1)
   })
-  shadow.visible=!fly
-  shadow.position.copy(model.position);shadow.position.y+=.066
+  shadow.visible=!fly||(!p.plane&&p.y<23)
+  shadow.position.copy(model.position);shadow.position.y=fly?.18:shadow.position.y+.066
   shadow.rotation.set(p.pitch,p.yaw,p.bank,'YXZ')
-  shadow.scale.setScalar(bike?.53:1)
+  shadow.scale.setScalar(fly?3.8:bike?.53:1)
   population(p,quality===2)
   directions(p,!hide)
   if(!intro&&!drag){orbit=damp(orbit,0,4,dt);lift=damp(lift,0,4,dt)}
@@ -201,11 +214,15 @@ function run(){
   camera.position.y=Math.max(camera.position.y,ground(camera.position.x,camera.position.z)+.59)
   camera.rotation.set(pitch-lift-(hood?.036:fly?.148:wide?.233:intro?.101:.143),a,fly?p.bank*(hood?.92:.36):p.lean*(bike?(hood?.72:.18):.34),'YXZ')
   if(p.frame){
-   if(flightFrame!==p.frame)chase.copy(p.frame)
+   if(flightFrame!==p.frame){chase.copy(p.frame);rollOffset=0}
+   // Hold the horizon during a free roll so the whole rotation is visible.
+   if(!hood&&!p.crashed&&Math.abs(p.rollRate)>.14&&Math.abs(p.flightPath)<1.15)
+    rollOffset=angle(rollOffset+p.rollRate*dt)
+   else rollOffset=damp(rollOffset,0,3.8,dt)
    chase.slerp(p.frame,1-Math.exp(-dt*(hood?58:14)))
    camera.quaternion.copy(chase).multiply(trim.setFromEuler(angles.set(-lift,orbit,0)))
    // Let the jet bank against the horizon without a camera flip at vertical.
-   if(!hood)camera.rotateZ(-.54*Math.sin(p.bank)*Math.cos(p.flightPath))
+   if(!hood)camera.rotateZ(-rollOffset-.42*Math.sin(p.bank-rollOffset)*Math.cos(p.flightPath))
    camera.position.set(0,height,back).applyQuaternion(camera.quaternion).add(model.position)
    camera.position.y=Math.max(camera.position.y,ground(camera.position.x,camera.position.z)+.59)
    camera.rotateX(hood?-.03:-.148)

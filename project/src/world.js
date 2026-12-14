@@ -1,3 +1,4 @@
+import {strip} from './runway.js'
 import {planting} from './planting.js'
 import * as T from 'three'
 import {data,pad,bounds,lands,roads,rand,pick,obstacle,nearest,nearby,inside,onLand} from './island.js'
@@ -44,6 +45,8 @@ export function world(scene){
    get(x,z,flat).quad(point(0,-4),point(0,4),point(len,4),point(len,-4),0x716e69)
    for(let d=14;d<len;d+=42){
     const [u,,v]=point(d,d%3===0?23:-23)
+    const field=strip(u,v)
+    if(Math.abs(field.along)<1270&&Math.abs(field.side)<260)continue
     if((u<west-26||u>east+26||v<north-26||v>south+26)&&onLand(u,v))
      box(u,0,v,rand(12,24),rand(6,21),rand(12,24),pick([0xdeccbc,0xd3c2a7,0xeae0cf]),flat)
    }

@@ -104,6 +104,9 @@ p{color:#bfc0d9;line-height:1.5;margin:14px 0}
 #pitchMode{padding:3px 6px;font-size:13px;color:var(--mint)}
 .brand small{letter-spacing:1.4px}
 @media(max-width:1250px){#hint{font-size:11px;gap:5px;padding:9px 10px}#hint kbd{margin-left:3px}}
+.airbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:10px;color:var(--mint);font-size:12px;letter-spacing:1px}.airbar b{margin-right:auto}.airbar button{padding:7px 10px;color:#c0fff8;background:#124244}
+#airInfo{position:absolute;left:50%;transform:translateX(-50%);top:61%;white-space:nowrap;padding:6px 10px;background:#09182abf;border-radius:5px;color:#b4ffeb;font:bold 13px monospace}
+#flightState.critical{color:white!important;background:#b8203a;padding:7px 12px;font-size:16px}
 </style></head><body>
 <canvas id="view"></canvas>
 <div id="hud">
@@ -115,7 +118,7 @@ p{color:#bfc0d9;line-height:1.5;margin:14px 0}
 </div><button id="pause" aria-label="Pause and settings" title="Pause · Esc"></button></nav>
 <div id="guide" hidden><span id="symbol"></span><div><strong id="turn"></strong><span id="remaining"></span></div></div><div id="local"><canvas id="map" width="400" height="400"></canvas><div id="location"></div></div>
 <div id="flight" hidden><div id="horizon"></div><div id="vector"></div><div id="flightState"></div></div><div id="dash"><span id="gear">N</span><span id="num">000</span><span id="unit">KM/H</span><div id="boost"><div id="fill"></div></div><div id="stat"></div><div id="tach"><div id="tachbar"></div></div></div>
-<div id="hint"></div><div id="trip" hidden></div><div id="toast" hidden></div>
+<div id="airInfo" hidden></div><div id="hint"></div><div id="trip" hidden></div><div id="toast" hidden></div>
 </div>
 <div id="garage" hidden>
  <div id="garageTitle">DRIFT <span>RABAT &nbsp; / &nbsp; GARAGE</span></div>
@@ -131,6 +134,7 @@ p{color:#bfc0d9;line-height:1.5;margin:14px 0}
 <small id="credit">© OpenStreetMap contributors · ODbL</small>
 </div>
 <div id="destination"><span id="summary">Click a street or choose a destination</span><button id="clear" hidden>Clear</button></div>
+<div class="airbar"><b>RABAT–SALÉ</b><button id="depart">J · Take off</button><button id="approach">L · Landing practice</button></div>
 <div id="places"></div><div id="routebar"><button id="startRoute" disabled>Start route</button><button id="jump" disabled>Fast travel</button></div></section>
 <section><div id="platform">Rabat &nbsp; / &nbsp; v<!--VERSION--></div><h1>Paused</h1><table>
 <tr><td>Gas / Brake</td><td>W / S · ↑ / ↓</td></tr>
@@ -138,7 +142,7 @@ p{color:#bfc0d9;line-height:1.5;margin:14px 0}
 <tr><td>Drift / Park / Boost</td><td>Space / B / Shift</td></tr>
 <tr><td>Jet pitch · I to swap</td><td><button id="pitchMode">↓ Pull up  /  ↑ Dive</button></td></tr>
 <tr><td>Jet power / bank</td><td>W S / ← →</td></tr>
-<tr><td>Jet roll / Hold to level</td><td>Q E / X</td></tr>
+<tr><td>Sport jet · roll / level / gear</td><td>A D / X / V</td></tr>
 <tr><td>Auto cruise / Reset</td><td>T / R</td></tr>
 <tr><td>Camera / Look around</td><td>C / Drag</td></tr>
 <tr><td>HUD / Fullscreen</td><td>H / F</td></tr>

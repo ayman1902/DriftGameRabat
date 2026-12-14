@@ -222,7 +222,17 @@ internal sealed class GameWindow : Form {
             var roll = await core.ExecuteScriptAsync("Math.round(Math.abs(Number(document.getElementById('view').dataset.roll))*57.3)");
             using(var shot=File.Create(Path.Combine(Program.Output,"acro.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
-            await core.ExecuteScriptAsync("key('KeyQ','keyup')");
+            await core.ExecuteScriptAsync("key('KeyQ','keyup');key('KeyJ')");
+            await HoldFor(260);
+            using(var shot=File.Create(Path.Combine(Program.Output,"runway.png")))
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            await core.ExecuteScriptAsync("key('KeyJ','keyup');key('KeyL')");
+            await HoldFor(400);
+            if(!((await core.ExecuteScriptAsync("document.getElementById('airInfo').textContent")).Contains("GEAR DOWN")))
+                throw new Exception("Landing gear or approach display unavailable");
+            using(var shot=File.Create(Path.Combine(Program.Output,"approach.png")))
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            await core.ExecuteScriptAsync("key('KeyL','keyup')");
             await core.ExecuteScriptAsync("document.getElementById('pause').click()");
             var fps = await core.ExecuteScriptAsync("document.getElementById('performance').textContent");
             await core.ExecuteScriptAsync("document.getElementById('places').lastElementChild.click();document.getElementById('jump').click();key('KeyW')");

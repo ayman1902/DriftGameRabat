@@ -1,6 +1,6 @@
 // Local Web Audio synthesis. No files or network requests during play.
 export function audioSystem(){
- let ac,master,limiter,noise,motor,intake,whine,wind,skid,road,jet,boost,bump,passing,pan,surf
+ let ac,master,limiter,noise,motor,intake,whine,wind,skid,road,jet,boost,bump,passing,pan,surf,alert
  let meter,samples,peak=0
  let level=.26,lastHit=0,muted=false
  const set=(param,v,time=.052)=>param.setTargetAtTime(v,ac.currentTime,time)
@@ -37,6 +37,7 @@ export function audioSystem(){
   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
   motor=voice([0,.77,.21,.22,1,.21,.36,.08,.17,.08,.15,.09,.19,.08,.11,.05,.06], 'lowpass',740)
   intake=voice([0,.65,.28,.95,.27,.13,.22,.07,.11,.08,.04,.09],'lowpass',900)
+  alert=voice('sine','lowpass',2300)
   whine=voice('sine','lowpass',3300)
   wind=voice('noise','lowpass',500,.62)
   road=voice('noise','bandpass',218,.69)
@@ -61,6 +62,8 @@ export function audioSystem(){
   const amp=fly?0:(.18+.12*v+.39*load)*(shift>0?.52:1)*(view===2?.78:1)
   motor.tune(f*(bike?1.76:p.car===1?1.45:p.car===2?.79:1),amp,435+1800*load+v*600)
   intake.tune(f*(bike?2.015:2.012),amp*.41,300+rpm*.16)
+  const alarm=fly&&!p.grounded&&!p.crashed&&!!p.warning,urgent=p.warning==='PULL UP'
+  alert.tune(urgent?920:620,alarm&&(t%(urgent?.34:1.1)<.125)?.235:0,2100,.012)
   whine.tune(fly?(p.plane?260:410)+v*265+load*975:1150+210*Math.sin(t*17),fly?.046+.036*load:Math.abs(p.slip)>.19?.024:0)
   jet.tune(0,fly?.65+load*.82+Math.min(.5,p.brakeAir*.41):0,(p.plane?238:355)+load*882+v*354, .17)
   wind.tune(0,.042+v*v*1.02,310+v*1120)
