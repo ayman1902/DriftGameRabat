@@ -68,7 +68,7 @@ export function hud(p){
  $('num').textContent=String(v).padStart(3,'0')
  $('gear').textContent=fly?'✈':p.speed<-.3?'R':p.brakeHold?'B':v===0?'N':p.gear
  const name=lineup[vehicleIndex(p)][0].toUpperCase()
- $('stat').textContent=name+(fly?'   •   THR '+Math.round(p.lever*100)+'%   •   ALT '+Math.round(p.y)+' M':'   •   '+(p.brakeHold?'BRAKING':p.brake?'HANDBRAKE':p.off?'OFF ROAD':Math.round(p.rpm/10)*10+' RPM'))
+ $('stat').textContent=name+(fly?'   •   THR '+Math.round(p.lever*100)+'%   •   ALT '+Math.round(p.y)+' M':'   •   '+(p.wheelie>.06?'WHEELIE  ·  '+Math.round(p.wheelie*57.3)+'°':p.brakeHold||p.type===1&&p.brake?'BRAKING':p.brake?'HANDBRAKE':p.off?'OFF ROAD':Math.round(p.rpm/10)*10+' RPM'))
  $('tach').hidden=fly
  $('tachbar').style.width=100*p.rpm/p.redline+'%'
  $('tachbar').style.background=p.rpm>p.redline*.9?'#ff4878':'#fff'
@@ -108,7 +108,7 @@ export function toast(s){
 export function hints(fly,p){
  const pitch=p?.aircraftPitch===false?'↑ Climb   ↓ Dive':'↓ Pull up   ↑ Dive'
  const plane='<kbd>'+pitch+'</kbd> <kbd>← →</kbd> Bank <kbd>W S</kbd> Power'+(p?.plane?'':' <kbd>A D</kbd> Roll <kbd>V</kbd> Gear <kbd>J L</kbd> Runway')
- $('hint').innerHTML=(fly?plane:'<kbd>W</kbd> Gas <kbd>S</kbd> Brake <kbd>A D</kbd> Steer <kbd>Space</kbd> Drift <kbd>B</kbd> Park')+' <kbd>M</kbd> Map'
+ $('hint').innerHTML=(fly?plane:p?.type===1?'<kbd>W + X</kbd> Wheelie <kbd>S</kbd> Brake <kbd>A D</kbd> Steer':'<kbd>W</kbd> Gas <kbd>S</kbd> Brake <kbd>A D</kbd> Steer <kbd>Space</kbd> Drift <kbd>B</kbd> Park')+' <kbd>M</kbd> Map'
  $('hint').hidden=false;clearTimeout(timer2);timer2=null
 }
 export function fadeHelp(){

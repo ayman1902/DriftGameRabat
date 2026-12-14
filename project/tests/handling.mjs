@@ -90,6 +90,27 @@ for(let car=0;car<3;car++){
  const p=start(car)
  p.speed=100/3.6;syncRoadSpeed(p)
  drive(p,5,-2,0)
- assert(p.speed===0&&-p.z>29&&-p.z<46,'Unexpected stopping distance')
+ assert(p.speed===0&&-p.z>27&&-p.z<32.5,'Unexpected stopping distance')
  console.log('Car',car,'reversal ms at 35/60/90/130/180 km/h',timings.join('/'),'stop from 100 km/h',(-p.z).toFixed(1),'m')
 }
+
+for(let car=0;car<3;car++){
+ const p=start(car)
+ p.speed=160/3.6;syncRoadSpeed(p)
+ drive(p,.1,-2,0,true)
+ assert(p.pressure>.99&&p.speed<43.45,'Service brake lost to handbrake')
+ drive(p,5,-2,0,true)
+ assert(p.speed===0&&-p.z<81,'Long stop at highway speed')
+}
+const moto=start(0)
+moto.type=1;neutral(moto)
+const bikeStep=(seconds,gas,lean,lift)=>{
+ for(let i=0;i<Math.round(120*seconds);i++)
+  Object.assign(moto,wheels(moto,1/120,gas,lean,false,false,lift))
+}
+bikeStep(.35,0,0,true);assert(moto.wheelie===0)
+bikeStep(2,1,0,true)
+console.log('Bike front lift',Math.round(moto.wheelie*57.3),'degrees')
+assert(moto.wheelie>.56&&moto.frontSpeed<moto.rearSpeed)
+bikeStep(.75,-2,.2,true);assert(moto.wheelie<.03&&moto.speed<10)
+bikeStep(2,-2,0,false);assert(!moto.speed&&moto.wheelie===0)

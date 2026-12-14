@@ -14,7 +14,7 @@ export function readController(pad){
  const stick=clamp((Math.abs(x)-.095)/.905,0,1)
  const trigger=i=>clamp(((pad?.buttons[i]?.value||0)-.045)/.955,0,1)
  Object.assign(padInput,{turn:-Math.sign(x)*stick*(.56+.44*stick),
-   gas:trigger(7),brake:trigger(6),lock:!!pad?.buttons[0]?.pressed})
+   gas:trigger(7),brake:trigger(6),lock:!!pad?.buttons[0]?.pressed,pull:!!pad?.buttons[3]?.pressed})
 }
 export const damp=(a,b,d,t)=>mix(a,b,1-Math.exp(-d*t))
 export const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -121,7 +121,7 @@ function drive(dt,go,turn,drift){
  const bike=p.type===1,road=nearest(p.x,p.z,false,true)
  p.off=!pad(p.x,p.z)&&road.dist>road.w/2+1.35
  const priorHit=p.hit
- const next=wheels(p,dt,go,turn,drift,p.off)
+ const next=wheels(p,dt,go,turn,drift,p.off,keys.has("KeyX")||padInput.pull)
  let {x,z}=next
  const r=bike?.47:1.01
  for(let i=0;i<3;i++){

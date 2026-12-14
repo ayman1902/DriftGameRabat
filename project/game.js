@@ -205,7 +205,14 @@ function run(){
    }
    if(front)wheel.rotation.y=damp(wheel.rotation.y,clamp(p.wheel,-.78,.78),36,dt)
   }
-  if(bike)model.position.y+=Math.abs(tilt)*.04
+  if(bike){
+   // Pivot the model about the rear axle instead of sinking the rear tire.
+   const pitch=p.wheelie
+   model.rotateX(pitch)
+   model.position.y+=Math.abs(tilt)*.04+.79*Math.sin(pitch)+.38*(1-Math.cos(pitch))
+   const shift=.79*(1-Math.cos(pitch))-.38*Math.sin(pitch)
+   model.position.x+=shift*Math.sin(p.yaw);model.position.z+=shift*Math.cos(p.yaw)
+  }
   interior(hood&&p.type===0,p,t)
   for(const {light,kind} of model.userData.lampState)light.visible=kind==='brake'?!!p.brake:p.speed<-.25
   lamps.forEach(l=>l.material.opacity=p.brake?1:.47)
@@ -227,6 +234,7 @@ function run(){
   let back=hood?0:liner?(wide?115:79):fly?(wide?45:28):bike?(wide?8:5.58):wide?10.5:intro?6.78:7.35
   let pitch=fly?p.flightPath*(hood?1:.89):p.pitch*.72+clamp(p.ax*.00195,-.028,.021)
   let height=hood?(fly?1.5:bike?1.45:1.18):liner?(wide?29:19.2):fly?(wide?11:6.7):wide?4.45:intro?2.05:2.47
+  if(bike){height+=p.wheelie*(hood?.78:.47);pitch+=p.wheelie*(hood?.27:.057)}
   if(!fly&&!hood&&!intro)back+=clamp(p.ax*.067,-.55,.47)+Math.min(.74,sp*.017)
   let elev=lift-pitch
   camera.position.set(p.x+Math.sin(a)*back*Math.cos(elev),p.y+height+back*Math.sin(elev)+p.roadLift*(hood?1:.4),p.z+Math.cos(a)*back*Math.cos(elev))

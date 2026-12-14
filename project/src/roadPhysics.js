@@ -19,7 +19,7 @@ export function neutral(p){
  Object.assign(p,{ax:0,ay:0,rollV:0,pitchV:0,wheel:0,lever:.42,steer:0,slip:0,side:0,rate:0,lean:0,heave:0,brake:0,brakeHold:false,
   slide:0,drift:0,combo:0,points:0,grace:0,chain:0,throttle:p.type===2?.42:0,rollRate:0,pitchRate:0,flightPath:0,frame:null,climb:0,returning:false,
   gearDown:false,grounded:false,crashed:false,warning:"",runwayStart:"",
-  steerTime:0,pressure:0,roadLift:0,suspensionV:0,
+  wheelie:0,wheelieRate:0,steerTime:0,pressure:0,roadLift:0,suspensionV:0,
   gear:1,shift:0,shiftLock:0,rpm:chassis(p).idle,redline:chassis(p).red,
   rearSpeed:0,frontSpeed:0,spin:0,scrub:0,grip:1,loadG:1,alpha:0,stall:false,recovery:false,brakeAir:0,boost:false})
 }
@@ -76,7 +76,7 @@ function rearTire(p,c,dt,u,v,load,drive,braking,locked){
  p.rearSpeed=rim;p.spin=(rim-u)/ref
  return [fx/n,fy/n]
 }
-export function wheels(p,dt,gas,turn,handbrake,off){
+export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  const bike=p.type===1,c=chassis(p),a=Math.abs(p.speed)
  const lf=c.front,lr=c.rear,L=lf+lr
  let v=p.side,u=Math.sign(p.speed)*Math.sqrt(Math.max(0,a*a-v*v))
@@ -84,8 +84,9 @@ export function wheels(p,dt,gas,turn,handbrake,off){
  // arms reverse. This also prevents creeping while opposing keys are held.
  if(gas>=0)p.brakeHold=false
  else if(gas===-2||u>.15)p.brakeHold=true
- const locked=handbrake&&!bike
  const braking=!!(p.brakeHold||gas>0&&u<-.15||bike&&handbrake)
+ // The service brake always takes priority over a locked rear axle.
+ const locked=handbrake&&!bike&&!braking
  p.brake=braking||locked?1:0
  p.throttle=approach(p.throttle,gas>0&&!braking?gas:0,gas>0?13:26,dt)
  // A direction change unloads the rack quickly. Short high-speed taps still
@@ -97,8 +98,18 @@ export function wheels(p,dt,gas,turn,handbrake,off){
  const tap=bike||reversing||p.drift>.12?1:1-.33*fast*(1-curve(p.steerTime,.025,.145))
  const response=reversing?65:!turn?29:bike?16:29-10*fast
  p.steer=approach(p.steer,turn*tap,response,dt)
- const pedal=Math.min(1,Math.abs(gas)||1)
- p.pressure=braking?approach(p.pressure,pedal,34,dt):approach(p.pressure,0,26,dt)
+ const pedal=handbrake&&bike?1:Math.min(1,Math.abs(gas)||1)
+ if(bike){
+  // Spring-damped pitch about the rear contact patch. The rider eases
+  // off as the bars turn, traction drops, or the rear wheel overspeeds.
+  const balance=curve(u,2.8,8)*(1-curve(u,26,45))*(1-.66*Math.abs(p.steer))
+  const aim=pull&&!braking&&!off?balance*p.throttle*(.72+.08*curve(p.ax,1,9)):0
+  const k=braking?84:aim<p.wheelie?46:25
+  p.wheelieRate+=((aim-p.wheelie)*k-1.68*Math.sqrt(k)*p.wheelieRate)*dt
+  p.wheelie=clamp(p.wheelie+p.wheelieRate*dt,0,.86)
+  if(!p.wheelie)p.wheelieRate=0
+ }
+ p.pressure=braking?approach(p.pressure,pedal,90,dt):approach(p.pressure,0,26,dt)
  p.grip=approach(p.grip,off?.72:1,8,dt)
  // Modest speed-dependent downforce, independent of engine boost.
  const aero=bike?0:.5*1.225*(c===gt?.52:c===atlas?.16:.26)*a*a/c.mass
@@ -107,8 +118,11 @@ export function wheels(p,dt,gas,turn,handbrake,off){
  // A lateral load shift slightly reduces the axle's total grip. The outer
  // tire gains less than the inner tire loses as the suspension takes a set.
  const transfer=bike?0:clamp(2*c.height*Math.abs(p.ay)/(1.62*g),0,.94)
+ // Peak longitudinal friction is higher than lateral grip on dry pavement.
+ // Blend by pressure so a light squeeze still gives fine speed control.
+ const longitudinal=braking&&!off&&!bike?1+.125*p.pressure:1
  const fMax=grip*frontLoad*(1-.065*transfer**2)
- const rMax=grip*(1-frontLoad)*(1-.048*transfer**2)
+ const rMax=grip*longitudinal*(1-frontLoad)*(1-.048*transfer**2)
  // Handbrake cuts the clutch. Power can sustain a slide after release, with
  // progressively more rear slip available as the tires break traction.
  const active=!bike&&u>5&&!braking&&((locked&&turn)||(p.drift>.18&&gas>0&&turn)||
@@ -127,8 +141,8 @@ export function wheels(p,dt,gas,turn,handbrake,off){
  // Reduce brake pressure at the front contact patch during a turn to
  // retain steering. Keep full straight-line braking and the stop latch.
  const trail=Math.max(Math.abs(p.steer),used*.7)*curve(a,3,12)
- const fx=braking?-Math.sign(u)*(.97-.21*trail)*fMax*p.pressure:0
- const frontGrip=Math.sqrt(Math.max(0,fMax*fMax-fx*fx))
+ const fx=braking?-Math.sign(u)*(.99-.14*trail)*fMax*longitudinal*p.pressure:0
+ const frontGrip=Math.sqrt(Math.max(0,fMax*fMax-(fx/longitudinal)**2))
  const frontAxis=Math.atan2(v+lf*p.rate,Math.max(3,u))
  // Limit the handwheel with speed. Blend in countersteer continuously as
  // sideslip grows. The assist acts only through the front tire contact.
@@ -158,12 +172,13 @@ export function wheels(p,dt,gas,turn,handbrake,off){
  p.wheel=approach(p.wheel,clamp(steer,-.78,.78),p.wheel*steer<0?88:59,dt)
  const alpha=(p.wheel-frontAxis)*8.6
  const fy=frontGrip*tire(Math.abs(alpha))*Math.sign(alpha)
- const frontSide=fy*Math.cos(p.wheel)+fx*Math.sin(p.wheel)
+ const wheelContact=1-.94*curve(p.wheelie,.025,.42)
+ const frontSide=(fy*Math.cos(p.wheel)+fx*Math.sin(p.wheel))*wheelContact
  const ax=fx*Math.cos(p.wheel)-travel*fy*Math.sin(p.wheel)+rx-g*Math.sin(p.pitch)
  const ay=travel*(frontSide+ry)+(1-travel)*u*u*Math.tan(p.wheel)/L
  const moment=(frontSide*lf-ry*lr)/c.inertia
  const dynamic=clamp(p.rate+dt*(moment-.46*p.rate),-1.92,1.92)
- const low=u*Math.tan(p.wheel)/L
+ const low=wheelContact*u*Math.tan(p.wheel)/L
  p.rate=low+(dynamic-low)*travel
  const theta=p.rate*dt,co=Math.cos(theta),si=Math.sin(theta)
  const uf=u+ax*dt,vf=v+ay*dt
@@ -190,7 +205,7 @@ export function wheels(p,dt,gas,turn,handbrake,off){
  p.side=clamp(v,-.91*Math.abs(p.speed),.91*Math.abs(p.speed))
  p.slip=-Math.asin(p.side/Math.max(Math.abs(p.speed),3))
  p.yaw+=theta
- p.frontSpeed=u*(1-.115*p.pressure)
+ p.frontSpeed=p.wheelie>.04?p.frontSpeed*Math.exp(-dt*.34):u*(1-.115*p.pressure)
  p.ax=approach(p.ax,clamp(ax,-14,11),9.2,dt)
  p.ay=approach(p.ay,ay,11,dt)
  const flex=c===atlas?1.27:c===azur?.93:1
