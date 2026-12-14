@@ -1,8 +1,9 @@
+import {runwayData} from './src/runway.js'
 import {airfield} from './src/airfield.js'
 import {cockpit} from './src/cockpit.js'
 import {guide} from './src/guide.js'
 import {showroom} from './src/garage.js'
-import {vehicleIndex,lineup} from './src/vehicles.js'
+import {vehicleIndex,lineup,sportJet} from './src/vehicles.js'
 import {cityView} from './src/cityView.js'
 import {people} from './src/city.js'
 import {controls} from './src/navigation.js'
@@ -42,7 +43,7 @@ function run(){
  let sx=Infinity,sz=Infinity,shading=false
  const sky=skyWater(scene), landscape=world(scene), {models,lamps,jets}=rides()
  for(const model of models)model.traverse(o=>{if(o.isMesh)o.receiveShadow=true})
- const field=airfield(scene,models[4])
+ const field=airfield(scene,models)
  scene.add(camera)
  const periods=[
   ['Sunset',[-.85,.25,-.45],0xf7ba80,2.3,0xffeadf,1.44,0xffc7a6,.18,.6],
@@ -130,7 +131,7 @@ function run(){
  }
  function flyFrom(mode){
   clearRoute();airportStart(mode);select(2);cam=0;keys.clear();pause(false)
-  toast(mode==='departure'?'Rabat–Salé  ·  W for power  ·  Pull up at 202 km/h':'Final approach  ·  Keep wings level  ·  S to brake on touchdown')
+  toast(mode==='departure'?'Rabat–Salé  ·  W for power  ·  Pull up at '+Math.ceil(runwayData(p).rotate*3.6)+' km/h':'Final approach  ·  Keep wings level  ·  S to brake on touchdown')
  }
  $('depart').onclick=()=>flyFrom('departure')
  $('approach').onclick=()=>flyFrom('approach')
@@ -158,8 +159,8 @@ function run(){
   if(k==='KeyJ'||k==='KeyL'){flyFrom(k==='KeyJ'?'departure':'approach');return}
   if(k==='KeyI'){switchPitch();return}
   if(paused)return
-  if(k==='KeyV'&&p.type===2&&!p.plane&&!p.grounded&&!p.crashed){
-   p.gearDown=!p.gearDown;toast(p.gearDown?'Gear down  ·  Approach trim':'Gear up')
+  if(k==='KeyV'&&p.type===2&&!p.grounded&&!p.crashed){
+   p.gearDown=!p.gearDown;p.returning=false;toast(p.gearDown?'Gear down  ·  Approach trim':'Gear up')
   }
   keys.add(k)
   if(['KeyW','KeyS','KeyA','KeyD','KeyT','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(k))intro=false
@@ -183,7 +184,7 @@ function run(){
  let flightFrame=null,rollOffset=0
  function render(dt,t){
   const fly=p.type===2,bike=p.type===1,sp=Math.abs(p.speed),hood=cam===2
-  const index=vehicleIndex(p),liner=fly&&p.plane===1
+  const index=vehicleIndex(p),liner=fly&&!sportJet(p)
   models.forEach((m,i)=>m.visible=i===index&&!hood)
   field(p)
   let model=models[index]
@@ -220,10 +221,10 @@ function run(){
    j.material.opacity=p.boost?1:.14+.53*p.throttle
    j.scale.set(p.boost?6:3,p.boost?4:2.5,1)
   })
-  shadow.visible=!fly||(!p.plane&&p.y<23)
+  shadow.visible=!fly||p.y<23
   shadow.position.copy(model.position);shadow.position.y=fly?.18:shadow.position.y+.066
   shadow.rotation.set(p.pitch,p.yaw,p.bank,'YXZ')
-  shadow.scale.setScalar(fly?3.8:bike?.53:1)
+  shadow.scale.setScalar(fly?liner?15:3.8:bike?.53:1)
   population(p,quality===2)
   directions(p,!hide)
   if(!intro&&!drag){orbit=damp(orbit,0,4,dt);lift=damp(lift,0,4,dt)}
@@ -231,7 +232,7 @@ function run(){
   const lead=fly?0:clamp(p.rate*.045,-.054,.054)
   yaw+=angle(p.yaw+lead-(fly?0:p.slip*.65)-yaw)*(1-Math.exp(-(fly?5:13)*dt))
   let a=(hood?p.yaw:yaw)+orbit,wide=cam===1
-  let back=hood?0:liner?(wide?115:79):fly?(wide?45:28):bike?(wide?8:5.58):wide?10.5:intro?6.78:7.35
+  let back=hood?0:liner?(p.plane===3?1.37:1)*(wide?115:79):fly?(wide?45:28):bike?(wide?8:5.58):wide?10.5:intro?6.78:7.35
   let pitch=fly?p.flightPath*(hood?1:.89):p.pitch*.72+clamp(p.ax*.00195,-.028,.021)
   let height=hood?(fly?1.5:bike?1.45:1.18):liner?(wide?29:19.2):fly?(wide?11:6.7):wide?4.45:intro?2.05:2.47
   if(bike){height+=p.wheelie*(hood?.78:.47);pitch+=p.wheelie*(hood?.27:.057)}

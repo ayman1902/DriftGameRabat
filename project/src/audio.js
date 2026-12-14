@@ -64,8 +64,8 @@ export function audioSystem(){
   intake.tune(f*(bike?2.015:2.012),amp*.41,300+rpm*.16)
   const alarm=fly&&!p.grounded&&!p.crashed&&!!p.warning,urgent=p.warning==='PULL UP'
   alert.tune(urgent?920:620,alarm&&(t%(urgent?.34:1.1)<.125)?.235:0,2100,.012)
-  whine.tune(fly?(p.plane?260:410)+v*265+load*975:1150+210*Math.sin(t*17),fly?.046+.036*load:Math.abs(p.slip)>.19?.024:0)
-  jet.tune(0,fly?.65+load*.82+Math.min(.5,p.brakeAir*.41):0,(p.plane?238:355)+load*882+v*354, .17)
+  whine.tune(fly?(p.plane===3?164:p.plane===1?260:p.plane===2?490:410)+v*265+load*975:1150+210*Math.sin(t*17),fly?.046+.036*load:Math.abs(p.slip)>.19?.024:0)
+  jet.tune(0,fly?.65+load*.82+Math.min(.5,p.brakeAir*.41):0,(p.plane===1||p.plane===3?238:355)+load*882+v*354, .17)
   wind.tune(0,.042+v*v*1.02,310+v*1120)
   const slide=p.scrub
   skid.tune(0,fly?0:slide*1.52,1090+speed*6+Math.sin(t*27)*123)

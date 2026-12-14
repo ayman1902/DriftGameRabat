@@ -117,3 +117,20 @@ controller(.06,.42,0);run(1.6);assert(p.speed>2&&p.steer===0&&p.throttle<.45)
 controller(.7,1,0);run(.5);assert(p.rate<-.1)
 controller(0,1,1);run(2.4);assert(p.speed===0)
 readController(null);run(.2);assert(!p.brake&&p.throttle<.01)
+
+for(const variant of [1,2,3]){
+ change(2,variant)
+ airportStart('departure');hold('KeyW','ArrowDown')
+ for(let i=0;i<3600&&p.grounded;i++)step(1/120)
+ assert(!p.crashed&&!p.grounded&&p.speed>55&&p.plane===variant,'Runway takeoff '+variant)
+ run(1.5);assert(p.climb>0&&!p.crashed)
+ airportStart('approach');hold()
+ for(let i=0;i<2300&&!p.grounded&&!p.crashed;i++)step(1/120)
+ console.log('Landing',variant,p.grounded,p.y.toFixed(1),p.speed.toFixed(1))
+ assert(p.grounded&&!p.crashed,'Failed landing '+variant)
+ hold('KeyS');run(22);assert(!p.speed&&!p.crashed)
+}
+change(2,2);reset(places[0]);hold('KeyD')
+let rotation=0
+for(let t=0;t<240;t++){step(1/120);rotation-=p.rollRate/120}
+assert(rotation>Math.PI*2&&!p.crashed)

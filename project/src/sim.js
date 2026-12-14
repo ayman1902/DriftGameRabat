@@ -1,3 +1,4 @@
+import {sportJet} from './vehicles.js'
 import {startRun,taxi,contactAir} from './runway.js'
 import {alignJet} from './aerobatics.js'
 import {cityStep,traffic} from './city.js'
@@ -19,11 +20,11 @@ export function readController(pad){
 export const damp=(a,b,d,t)=>mix(a,b,1-Math.exp(-d*t))
 export const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 function takeoff(){
- p.y=Math.max(clearance(p.x,p.z)+94,p.plane?218:485)
- p.speed=p.plane?134:115;p.bank=p.pitch=0;p.cruise=false;p.off=false
- p.throttle=p.lever=p.plane?.52:.42
- p.alpha=p.plane?.109:.0365
- if(!p.plane)alignJet(p)
+ p.y=Math.max(clearance(p.x,p.z)+94,sportJet(p)?485:315)
+ p.speed=sportJet(p)?115:p.plane===3?112:134;p.bank=p.pitch=0;p.cruise=false;p.off=false
+ p.throttle=p.lever=sportJet(p)?.42:.52
+ p.alpha=sportJet(p)?.0365:.109
+ if(sportJet(p))alignJet(p)
 }
 function clearSpawn(){
  for(let i=traffic.length-1;i>=0;i--){
@@ -32,7 +33,7 @@ function clearSpawn(){
  }
 }
 export function airportStart(mode){
- p.type=2;p.plane=0
+ p.type=2
  neutral(p);startRun(p,mode);hints(true,p)
 }
 export function reset(place){
@@ -147,7 +148,7 @@ function drive(dt,go,turn,drift){
  if(p.off&&!onLand(x,z)){reset();toast('Back on the road')}
 }
 function fly(dt,go,turn,up,roll,level){
- if(!p.plane){
+ if(sportJet(p)||p.gearDown||p.crashed){
   if(p.crashed){p.boost=false;return}
   if(p.grounded){taxi(p,dt,go,turn,up);return}
   wings(p,dt,go,turn,up,0,roll,level)
@@ -156,7 +157,7 @@ function fly(dt,go,turn,up,roll,level){
  }
  const x=p.x-(bounds[0]+bounds[2])/2,z=p.z-(bounds[1]+bounds[3])/2,r=Math.hypot(x,z)
  const diff=angle(Math.atan2(x,z)-p.yaw),inbound=Math.cos(diff)
- if(r>(p.plane?3930:4650)&&!p.returning&&inbound<.05){
+ if(r>(3930)&&!p.returning&&inbound<.05){
   p.returning=true;p.returnSide=turn||Math.sign(diff)||1;toast('Banking back toward Rabat')
  }
  if(p.returning&&(inbound>.66||r<3450))p.returning=false
@@ -164,7 +165,7 @@ function fly(dt,go,turn,up,roll,level){
   turn=p.returnSide
   go=0;up=0;p.boost=false
  }
- const margin=p.plane?23:8
+ const margin=23
  let floor=clearance(p.x,p.z)+margin
  for(let n=1;n<=12;n++){
    const d=n*p.speed*Math.cos(p.flightPath)*.1
@@ -183,7 +184,7 @@ export function step(dt){
  const held=(...codes)=>+codes.some(c=>keys.has(c))
  const gas=held('KeyW','ArrowUp')||padInput.gas,brake=held('KeyS','ArrowDown')||padInput.brake
  const go=p.type===2?held('KeyW')-held('KeyS'):brake?(gas?-2:-brake):gas
- const sport=p.type===2&&!p.plane
+ const sport=p.type===2&&sportJet(p)
  const turn=sport?held('ArrowLeft')-held('ArrowRight'):held('KeyA','ArrowLeft')-held('KeyD','ArrowRight')||(p.type!==2?padInput.turn:0)
  const roll=sport?held('KeyQ','KeyA')-held('KeyE','KeyD'):0
  const space=held('Space')||(p.type!==2&&padInput.lock), boost=held('ShiftLeft','ShiftRight')
@@ -213,7 +214,7 @@ export function step(dt){
    fadeHelp()
  }else if(p.type===2){
    const pull=held('Space',p.aircraftPitch?'ArrowDown':'ArrowUp')
-   const dive=held(p.aircraftPitch?'ArrowUp':'ArrowDown')||(p.plane&&held('KeyE','KeyQ'))
+   const dive=held(p.aircraftPitch?'ArrowUp':'ArrowDown')||(!sport&&held('KeyE','KeyQ'))
    fly(dt,go,turn,pull-dive,roll,keys.has('KeyX'))
  }
  else drive(dt,go,turn,space)

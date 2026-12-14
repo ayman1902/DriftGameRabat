@@ -46,12 +46,12 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false){
  const looping=pull>0&&!turn&&!roll&&!level&&!p.returning&&forward.y<-.58&&Math.abs(right.y)<.2
  const bankGoal=turn*(p.returning?1.22:p.gearDown?.48:1.04)*(.55+.45*authority)*(1-recover)
  let rollGoal=0
- if(roll&&!assisted)rollGoal=roll*3.08
+ if(roll&&!assisted)rollGoal=roll*(p.plane===2?3.68:3.08)
  else if(!looping&&(assisted||turn||normal.y>0)){
   // The horizon is undefined at vertical. Fade its influence near the pole.
   rollGoal=clamp(5.2*wrap(bankGoal-p.bank),-3.45,3.45)*smooth(horizontal,.06,.32)
  }
- p.rollRate=damp(p.rollRate,rollGoal*(.36+.64*authority),11.5,dt)
+ p.rollRate=damp(p.rollRate,rollGoal*(.36+.64*authority),p.plane===2?14:11.5,dt)
 
  // A bank redirects lift into the turn. Compensate for the lost vertical
  // component in ordinary turns, without dividing by zero at knife edge.
@@ -70,7 +70,7 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false){
  const separation=(1-smooth(v,stallSpeed*.88,stallSpeed*1.39))*smooth(demand-maxLoad,0,.75)
  p.stall=separation>.12||v<stallSpeed*.96
  const lift=clamp(demand,minLoad,maxLoad)*(1-.29*separation)
- p.alpha=damp(p.alpha,lift/(pressure*slope),12.5,dt)
+ p.alpha=damp(p.alpha,lift/(pressure*slope),p.gearDown?8.7:p.plane===2?15:12.5,dt)
  p.loadG=clamp(p.alpha*pressure*slope,minLoad,maxLoad)
  // Resolve gravity in all three local axes. A pull at 90 degrees of bank
  // bends the path sideways. Inverted, the same pull bends it downwards.
@@ -80,7 +80,7 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false){
  q.multiply(rotation).normalize()
  const cl=p.loadG/pressure
  const drag=g*pressure*(.045+.055*cl*cl+.17*separation+.13*p.brakeAir+(p.gearDown?.039:0))
- const thrust=(18.5*p.throttle**2+(p.boost?7:0))*(1-.72*smooth(v,110,254))*rho/1.225
+ const thrust=((p.plane===2?17:18.5)*p.throttle**2+(p.boost?7:0))*(1-.72*smooth(v,110,254))*rho/1.225
  p.ax=thrust-drag-g*forward.y
  p.speed=Math.max(1,v+p.ax*dt)
 

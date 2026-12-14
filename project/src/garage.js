@@ -2,7 +2,7 @@ import * as T from 'three'
 import {paint} from './art.js'
 import {blob} from './rides.js'
 
-import {lineup,vehicleIndex} from './vehicles.js'
+import {lineup,vehicleIndex,previewScale} from './vehicles.js'
 const $=id=>document.getElementById(id)
 export function showroom(renderer,models,p,choose,onClose){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.1,90)
@@ -31,7 +31,7 @@ export function showroom(renderer,models,p,choose,onClose){
   index=(i+models.length)%models.length
   const [name,category,note,...values]=lineup[index]
   $('vehicleTitle').textContent=name
-  $('category').textContent='0'+(1+index)+' / 06   ·   '+category
+  $('category').textContent='0'+(1+index)+' / 0'+lineup.length+'   ·   '+category
   $('description').textContent=note
   $('values').replaceChildren(...values.map(v=>{const e=document.createElement('span');e.textContent=v;return e}))
   $('choose').textContent=index>=4?'Fly '+name:'Ride '+name
@@ -45,7 +45,7 @@ export function showroom(renderer,models,p,choose,onClose){
   }
   preview.visible=true;preview.rotation.set(0,0,0)
   preview.position.set(0,index>=4?1.06:.014,0)
-  preview.scale.setScalar([1,1,1,1.49,.357,.099][index])
+  preview.scale.setScalar(previewScale[index])
   stage.add(preview)
   shadow.scale.x=index>=4?1.53:index===3?.58:1
   shadow.material.opacity=index>=4?.65:1
@@ -70,7 +70,7 @@ export function showroom(renderer,models,p,choose,onClose){
  }
  for(const [i,entry] of lineup.entries()){
   const b=document.createElement('button')
-  b.textContent=entry[0];b.onclick=()=>show(i);$('lineup').append(b)
+  b.textContent=entry[0];b.title=entry[1];b.onclick=()=>show(i);$('lineup').append(b)
  }
  $('choose').onclick=apply;$('leave').onclick=close
  const drag=$('rotate')

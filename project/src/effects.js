@@ -20,7 +20,7 @@ export function effects(scene){
     const s=pool[n++%pool.length]
     s.visible=true;s.age=0;s.vapor=fly
     s.material.color.set(fly?0xb7eeff:0xffe4d3)
-    s.position.set(sign*(fly?p.plane?12.74:6.48:p.type===1?.12:.94),fly?p.plane?-.1:.16:.12,fly?p.plane?12.2:2.7:p.type===1?.91:1.6)
+    s.position.set(sign*(fly?[6.48,12.74,5.48,37][p.plane]:p.type===1?.12:.94),fly?[.16,-.1,.16,2][p.plane]:.12,fly?[2.7,12.2,2,11][p.plane]:p.type===1?.91:1.6)
       .applyQuaternion(p.frame||orientation.setFromEuler(angles.set(p.pitch,p.yaw,p.bank,'YXZ')))
     s.position.x+=p.x;s.position.y+=p.y;s.position.z+=p.z
    }

@@ -1,8 +1,8 @@
 import * as T from 'three'
 import {Batch,paint} from './art.js'
-import {airport,rideHeight} from './runway.js'
+import {airport,runwayData} from './runway.js'
 
-export function airfield(scene,jet){
+export function airfield(scene,models){
  const group=new T.Group(),paving=new Batch(),building=new Batch(),lights=new Batch()
  group.position.set(airport.x,0,airport.z);group.rotation.y=airport.yaw;scene.add(group)
  const h=airport.half,w=airport.width/2
@@ -85,18 +85,23 @@ export function airfield(scene,jet){
  })
  const board=new T.Mesh(new T.PlaneGeometry(70,8.75),new T.MeshBasicMaterial({map:sign}))
  board.position.set(182,15,0);board.rotation.y=-Math.PI/2;group.add(board)
+ const gears=models.slice(4).map((jet,plane)=>{
  const gear=new T.Group()
+ const rideHeight=runwayData({plane}).height
  const strut=new T.MeshLambertMaterial({color:0xb4bec8}),rubber=new T.MeshLambertMaterial({color:0x10121a})
- for(const [x,z,r] of [[-1.55,1.63,.42],[1.55,1.63,.42],[0,-4.7,.32]]){
+ const points=plane===3?[[-6,5,.84],[6,5,.84],[-2,7,.84],[2,7,.84],[0,-24,.75]]:
+  plane===1?[[-3,6,.71],[3,6,.71],[0,-17,.54]]:[[-1.55,1.63,.42],[1.55,1.63,.42],[0,-4.7,.32]]
+ for(const [x,z,r] of points){
   const leg=new T.Mesh(new T.CylinderGeometry(.094,.115,rideHeight-r,7),strut)
   leg.position.set(x,-(rideHeight-r)/2,z)
   const wheel=new T.Mesh(new T.CylinderGeometry(r,r,.32,16),rubber)
   wheel.rotation.z=Math.PI/2;wheel.position.set(x,r-rideHeight,z)
   gear.add(leg,wheel)
  }
- gear.visible=false;jet.add(gear)
+ gear.visible=false;jet.add(gear);return gear
+ })
  return (p)=>{
   group.visible=Math.hypot(p.x-airport.x,p.z-airport.z)<4900
-  gear.visible=!!p.gearDown
+  gears.forEach((gear,i)=>gear.visible=i===p.plane&&!!p.gearDown)
  }
 }

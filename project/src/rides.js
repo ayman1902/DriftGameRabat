@@ -1,3 +1,4 @@
+import {solo,jumbo} from './aircraft.js'
 import {body} from './coachwork.js'
 import {concorde} from './concorde.js'
 import * as T from 'three'
@@ -168,7 +169,9 @@ export function rides(){
    }
  })
  const liner=assemble(kit=>concorde(kit,materials,jets))
- return {models:[...cars,bike,jet,liner],lamps,jets}
+ const single=assemble(kit=>solo(kit,materials,jets))
+ const airbus=assemble(kit=>jumbo(kit,materials))
+ return {models:[...cars,bike,jet,liner,single,airbus],lamps,jets}
 }
 export function trafficModel(col){
  return assemble(({box,cyl,hull})=>{

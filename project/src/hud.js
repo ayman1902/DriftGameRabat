@@ -1,5 +1,5 @@
 import {airport,strip} from './runway.js'
-import {lineup,vehicleIndex} from './vehicles.js'
+import {lineup,vehicleIndex,sportJet} from './vehicles.js'
 import {atlas,routeLine,miniTarget,guidance} from './navigation.js'
 import {roads,blocks,places,onLand,district,lands,bounds,data,lotX,lotZ,driveway} from './island.js'
 export const $=id=>document.getElementById(id)
@@ -50,7 +50,7 @@ export function map(p,full=false){
  }
  routeLine(c,p,10/s)
  c.restore();c.save();c.translate(200,200)
- if(p.type===2&&!p.plane&&Math.hypot(p.x-airport.x,p.z-airport.z)*s>175){
+ if(p.type===2&&Math.hypot(p.x-airport.x,p.z-airport.z)*s>175){
   const a=p.yaw+Math.atan2(airport.x-p.x,p.z-airport.z)
   c.save();c.translate(155*Math.sin(a),-155*Math.cos(a))
   c.textAlign='center';c.font='bold 24px Arial';c.fillStyle='#94ffdb';c.fillText('RBA',0,8);c.restore()
@@ -74,7 +74,7 @@ export function hud(p){
  $('tachbar').style.background=p.rpm>p.redline*.9?'#ff4878':'#fff'
  $('flight').hidden=!fly
  const info=$('airInfo')
- info.hidden=!fly||!!p.plane||p.crashed
+ info.hidden=!fly||p.crashed
  if(!info.hidden){
   const {along,side}=strip(p.x,p.z)
   const near=Math.abs(along)<2400&&Math.abs(side)<420
@@ -107,7 +107,7 @@ export function toast(s){
 }
 export function hints(fly,p){
  const pitch=p?.aircraftPitch===false?'↑ Climb   ↓ Dive':'↓ Pull up   ↑ Dive'
- const plane='<kbd>'+pitch+'</kbd> <kbd>← →</kbd> Bank <kbd>W S</kbd> Power'+(p?.plane?'':' <kbd>A D</kbd> Roll <kbd>V</kbd> Gear <kbd>J L</kbd> Runway')
+ const plane='<kbd>'+pitch+'</kbd> <kbd>← →</kbd> Bank <kbd>W S</kbd> Power'+(p&&sportJet(p)?' <kbd>A D</kbd> Roll':'')+' <kbd>V</kbd> Gear <kbd>J L</kbd> Runway'
  $('hint').innerHTML=(fly?plane:p?.type===1?'<kbd>W + X</kbd> Wheelie <kbd>S</kbd> Brake <kbd>A D</kbd> Steer':'<kbd>W</kbd> Gas <kbd>S</kbd> Brake <kbd>A D</kbd> Steer <kbd>Space</kbd> Drift <kbd>B</kbd> Park')+' <kbd>M</kbd> Map'
  $('hint').hidden=false;clearTimeout(timer2);timer2=null
 }
