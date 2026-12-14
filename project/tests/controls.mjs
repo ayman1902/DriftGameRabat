@@ -139,6 +139,7 @@ change(0,0);reset(practice);hold('KeyW');run(2)
 const normal=p.speed
 reset(practice);hold('KeyW','ShiftLeft');run(2)
 assert(p.speed>normal+3&&p.boost&&p.fuel<.6)
+const boosted=p.speed
 hold('KeyS','ShiftLeft');run(.1);assert(!p.boost&&p.brake)
 const left=p.fuel;hold();run(.25);assert(p.fuel>left)
-console.log('Nitro speed gain at two seconds',Math.round((p.speed-normal)*3.6),'km/h after braking')
+console.log('Nitro speed gain at two seconds',Math.round((boosted-normal)*3.6),'km/h')

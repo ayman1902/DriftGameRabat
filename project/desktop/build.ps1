@@ -24,7 +24,7 @@ $bmp = [Drawing.Bitmap]::new(64,64)
 $g = [Drawing.Graphics]::FromImage($bmp)
 $g.SmoothingMode = 'AntiAlias'
 $g.FillEllipse([Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(26,23,49)),0,0,63,63)
-$grad = [Drawing.Drawing2D.LinearGradientBrush]::new([Drawing.Point]::new(0,6),[Drawing.Point]::new(0,58),[Drawing.Color]::FromArgb(255,239,124),[Drawing.Color]::FromArgb(255,38,106))
+$grad = [Drawing.Drawing2D.LinearGradientBrush]::new([Drawing.Point]::new(0,6),[Drawing.Point]::new(0,58),[Drawing.Color]::FromArgb(255,142,56),[Drawing.Color]::FromArgb(255,65,38))
 $g.FillEllipse($grad,7,7,50,50)
 foreach ($y in 30,38,45,51) {$g.FillRectangle([Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(26,23,49)),5,$y,54,3)}
 $ico = [Drawing.Icon]::FromHandle($bmp.GetHicon())
@@ -42,6 +42,6 @@ if ($gameVersion -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a stable game ve
 [assembly: System.Reflection.AssemblyVersion("$gameVersion.0")]
 [assembly: System.Reflection.AssemblyInformationalVersion("$gameVersion")]
 "@ | Set-Content -LiteralPath output\Version.cs -Encoding ascii
-& $compiler /nologo /optimize+ /target:winexe /platform:x64 "/out:Drift Rabat.exe" /win32icon:output\drift.ico /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/reference:$core" "/reference:$forms" "/resource:$core,Core" "/resource:$forms,Forms" "/resource:$loader,Loader" "/resource:project\Drift Rabat.html,Game" /resource:project\desktop\WebView2-LICENSE.txt,WebView2License /resource:project\desktop\WebView2-NOTICE.txt,WebView2Notice project\desktop\Drift.cs output\Version.cs
-if ($LASTEXITCODE -ne 0) { throw 'Drift Rabat.exe compilation failed' }
-Get-Item "Drift Rabat.exe" | Select-Object Name, Length
+& $compiler /nologo /optimize+ /target:winexe /platform:x64 "/out:Rabat Rush.exe" /win32icon:output\drift.ico /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/reference:$core" "/reference:$forms" "/resource:$core,Core" "/resource:$forms,Forms" "/resource:$loader,Loader" "/resource:project\Rabat Rush.html,Game" /resource:project\desktop\WebView2-LICENSE.txt,WebView2License /resource:project\desktop\WebView2-NOTICE.txt,WebView2Notice project\desktop\Drift.cs output\Version.cs
+if ($LASTEXITCODE -ne 0) { throw 'Rabat Rush.exe compilation failed' }
+Get-Item "Rabat Rush.exe" | Select-Object Name, Length

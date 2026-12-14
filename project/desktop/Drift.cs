@@ -11,8 +11,8 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: AssemblyTitle("Drift - Rabat")]
-[assembly: AssemblyProduct("Drift")]
+[assembly: AssemblyTitle("Rabat Rush")]
+[assembly: AssemblyProduct("Rabat Rush")]
 
 internal static class Program {
     [DllImport("user32.dll")]
@@ -36,8 +36,8 @@ internal static class Program {
     public static void Error(Exception e) {
         Environment.ExitCode = 1;
         if (Testing) File.WriteAllText(Path.Combine(Output,"failure.txt"),e.ToString());
-        else MessageBox.Show("Drift could not start.\n\n" + e.GetBaseException().Message +
-            "\n\nYou can also open project\\Drift Rabat.html in Edge.", "Drift",MessageBoxButtons.OK,MessageBoxIcon.Error);
+        else MessageBox.Show("Rabat Rush could not start.\n\n" + e.GetBaseException().Message +
+            "\n\nYou can also open project\\Rabat Rush.html in Edge.", "Rabat Rush",MessageBoxButtons.OK,MessageBoxIcon.Error);
     }
 
     [STAThread]
@@ -69,7 +69,7 @@ internal sealed class GameWindow : Form {
     private FormWindowState oldState;
     private bool testingStarted;
     public GameWindow() {
-        Text = "DRIFT   •   Rabat / Agdal";
+        Text = "RABAT RUSH   •   Agdal";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BackColor = Color.FromArgb(23,21,42);
         MinimumSize = new Size(830,535);
@@ -160,6 +160,17 @@ internal sealed class GameWindow : Form {
         try {
             if(File.Exists(Path.Combine(Program.Output,"failure.txt")))File.Delete(Path.Combine(Program.Output,"failure.txt"));
             await Task.Delay(3000);
+            var title=await core.ExecuteScriptAsync("!document.querySelector('#home').hidden && document.querySelector('#hud').hidden && !document.querySelector('#view').dataset.time");
+            if(title!="true") throw new Exception("Expected a stationary title screen");
+            using(var shot=File.Create(Path.Combine(Program.Output,"title.png")))
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            await core.ExecuteScriptAsync("document.getElementById('browse').click();document.getElementById('lineup').children[6].click();document.getElementById('choose').click()");
+            await Task.Delay(420);
+            if(await core.ExecuteScriptAsync("document.querySelector('#home').hidden || document.querySelector('#startModes').hidden")!="false") throw new Exception("Garage skipped menu");
+            using(var shot=File.Create(Path.Combine(Program.Output,"jet-title.png")))
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            await core.ExecuteScriptAsync("document.getElementById('nextCar').click();document.getElementById('nextCar').click();document.getElementById('play').click()");
+            await Task.Delay(620);
             string state = await core.ExecuteScriptAsync(@"(() => {
               const canvas=document.querySelector('#view');
               if(!canvas)return {error:document.body.innerText.slice(0,256),url:location.href.slice(0,48)};
@@ -192,8 +203,12 @@ internal sealed class GameWindow : Form {
             using(var shot=File.Create(Path.Combine(Program.Output,"night.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
             await core.ExecuteScriptAsync("for(let i=0;i<3;i++)window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyY'}))");
-            await core.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}))");
+            await core.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));window.dispatchEvent(new KeyboardEvent('keydown',{code:'ShiftLeft'}))");
             await HoldFor(1400);
+            if(!(await core.ExecuteScriptAsync("document.getElementById('nitro').textContent")).Contains("ACTIVE")) throw new Exception("Nitro inactive");
+            using(var shot=File.Create(Path.Combine(Program.Output,"nitro.png")))
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            await core.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keyup',{code:'ShiftLeft'}))");
             var speed = await core.ExecuteScriptAsync("Number(document.getElementById('num').textContent)");
             await core.ExecuteScriptAsync("window.key=(code,type='keydown')=>window.dispatchEvent(new KeyboardEvent(type,{code}));key('KeyS');key('KeyC');key('KeyC')");
             await HoldFor(1900);
@@ -201,10 +216,15 @@ internal sealed class GameWindow : Form {
             using(var shot=File.Create(Path.Combine(Program.Output,"driver.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
             await core.ExecuteScriptAsync("key('KeyS','keyup');key('KeyW','keyup');key('KeyC');document.querySelector('[aria-label=Motorbike]').click()");
-            await Task.Delay(480);
+            await core.ExecuteScriptAsync("key('KeyW');key('KeyX')");
+            await HoldFor(1700);
+            using(var shot=File.Create(Path.Combine(Program.Output,"wheelie.png")))
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            await core.ExecuteScriptAsync("key('KeyW','keyup');key('KeyX','keyup')");
             var bike = await core.ExecuteScriptAsync("document.getElementById('stat').textContent");
             await core.ExecuteScriptAsync("document.querySelector('[aria-label=Jet]').click()");
             await HoldFor(130);
+            if(!(await core.ExecuteScriptAsync("document.getElementById('stat').textContent")).Contains("RAPTOR")) throw new Exception("Browsing changed the remembered jet");
             var startAltitude = await core.ExecuteScriptAsync("Number(document.getElementById('view').dataset.altitude)");
             await core.ExecuteScriptAsync("key('ArrowLeft');key('ArrowDown')");
             await HoldFor(1550);
@@ -269,7 +289,7 @@ internal sealed class GameWindow : Form {
                     await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,next);
                 await core.ExecuteScriptAsync("document.getElementById('pause').click()");
             }
-            for(int n=0;n<6;n++) {
+            for(int n=0;n<8;n++) {
                 await core.ExecuteScriptAsync("document.getElementById('fromPause').click();document.getElementById('lineup').children["+n+"].click()");
                 await Task.Delay(360);
                 using(var shot=File.Create(Path.Combine(Program.Output,"garage"+n+".png")))
@@ -277,9 +297,9 @@ internal sealed class GameWindow : Form {
                 await core.ExecuteScriptAsync("document.getElementById('choose').click()");
                 await Task.Delay(460);
                 var active=await core.ExecuteScriptAsync("document.getElementById('stat').textContent");
-                if(!active.Contains(new string[]{"VELOCE","AZUR","ATLAS","KOI","RAPTOR","CONCORDE"}[n])) throw new Exception("Vehicle selection failed "+n+" "+active);
-                if(n==5){
-                    using(var shot=File.Create(Path.Combine(Program.Output,"concorde.png")))
+                if(!active.Contains(new string[]{"VELOCE","AZUR","ATLAS","KOI","RAPTOR","CONCORDE","F-35","MAGHREB"}[n])) throw new Exception("Vehicle selection failed "+n+" "+active);
+                if(n>=5){
+                    using(var shot=File.Create(Path.Combine(Program.Output,"aircraft"+n+".png")))
                         await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
                 }
                 await core.ExecuteScriptAsync("document.getElementById('pause').click()");

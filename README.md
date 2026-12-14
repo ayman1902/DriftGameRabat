@@ -1,4 +1,4 @@
-# Drift Agdal
+# Rabat Rush
 
 An offline 3D driving and flight game set in Agdal, Rabat. Pick a route through the city, practise linked drifts on a figure eight, or fly a loop above the same streets.
 
@@ -12,7 +12,7 @@ An offline 3D driving and flight game set in Agdal, Rabat. Pick a route through 
 
 ## Play on Windows
 
-Under **Assets**, download the ZIP ending in **Windows-x64.zip**. Extract it and double-click **Drift Rabat.exe**. It starts in borderless fullscreen. Press **F11** to switch to a window. The offline app uses the installed [Microsoft WebView2 runtime](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution) with its own profile in `%LOCALAPPDATA%\DriftRabat`. For the browser version, open **project/Drift Rabat.html** in a browser with WebGL 2.
+Under **Assets**, download the ZIP ending in **Windows-x64.zip**. Extract it and double-click **Rabat Rush.exe**. It opens on the fullscreen title screen. Browse the eight vehicles with **← / →** or open **Garage**. Select your time of day and press **Enter** or **Play** to begin. Aircraft can start airborne, on the runway or on final approach. Press **F11** to switch to a window. The offline app uses the installed [Microsoft WebView2 runtime](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution) with its own profile in `%LOCALAPPDATA%\DriftRabat`. For the browser version, open **project/Rabat Rush.html** in a browser with WebGL 2.
 
 In a source checkout, the **project** folder holds the source, screenshots, build scripts and tests. Local Windows packages and test results go in **output**. Run the npm commands from the repository root.
 
@@ -47,12 +47,18 @@ Press **G**. Browse with **← / →** or click a model. Drag to turn the previe
 | Azur RS | Light drift coupe. Turn and add power to break rear traction. |
 | Atlas V8 | Heavier six-speed muscle car. Brake before the corner and use the low-end torque on exit. |
 | Koi RS | Sport bike with a quicker launch and a shorter wheelbase. |
-| Raptor 22 | Agile sport jet with fast roll response. |
+| Raptor 22 | Twin-engine sport jet with an olive and sand livery. |
+| F-35 Sport | Unarmed airshow model with faster rolls and an ochre desert livery. |
+| Maghreb 800 | Double-deck commercial jet with four engines and gradual throttle response. |
 | Concorde | Four-engine airliner with slower power changes and wider turns. |
 
 ## Find a destination
 
 Press **M** and click a street or a numbered destination. Scroll to zoom, drag to pan and use the square frame button to see the whole map. Choose **Start route** and follow the pink arrows on the road, the minimap line and turn prompts. The route updates as you move. **Fast travel** moves you there immediately. **Clear** removes the route. The jet uses a direct line to the destination. Auto cruise follows its own scenic loop.
+
+## Braking and nitro
+
+In the 120 Hz simulation, the Veloce GT stops from 100 km/h in 29.3 m on dry pavement. The test starts at the brake command and excludes reaction time. Pressing both brakes gives the service brake priority. Nitro cuts out during braking and recharges when you release Shift. The segmented gauge shows the remaining charge.
 
 ## Your first drift
 
@@ -64,12 +70,12 @@ Link slides within 1.7 seconds to raise your multiplier, up to ×5. Straighten a
 
 ## Rabat–Salé airport
 
-Press **J** to start the sport jet on the runway or **L** to start on final approach. Both choices are available from the pause menu. The runway and surrounding buildings use condensed, fictional geography. The airport is a flight destination outside the street network.
+Press **J** to start the selected aircraft on the runway or **L** to start on final approach. Both choices are available from the pause menu. The runway and surrounding buildings use condensed, fictional geography. The airport is a flight destination outside the street network.
 
 - Hold **W** for power. At the rotation cue, pull up with **↓** and raise the gear with **V** once airborne.
 - In landing practice the jet starts lined up, gear down and trimmed for descent. Keep the wings level, use short pitch taps and hold **S** after touchdown. The green runway and RBA marker on the minimap help with a return flight.
 - Use **V** for approach trim and landing gear during free flight. Line up from either end. Hard, steep or gear-up landings end the run. Press **R** to retry.
-- The sport jet gives visible and audible warnings and leaves low flight under your control. Use **X** when you want help leveling. Impact checks cover the runway, surface and mapped city building footprints. Decorative props and distant scenery lack collision geometry.
+- Each sport jet gives visible and audible warnings and leaves low flight under your control. Use **X** when you want help leveling. Impact checks cover the runway, surface and mapped city building footprints. Decorative props and distant scenery lack collision geometry.
 
 ## Fly a climbing turn, loop or roll
 
@@ -79,7 +85,7 @@ Choose **Raptor 22** in the garage. From the default spawn, hold **← + ↓** f
 - Hold **A** or **D** for a full roll. **Q** and **E** also work. These inputs work alongside pitch and power. On a French AZERTY keyboard the same physical keys are **A** and **E**.
 - Hold **X** to level the sport jet or press **R** to reset. **I** swaps pitch direction for both aircraft.
 
-Airspeed drops during sustained climbs. Increase power with **W** or ease off the pitch input if the stall warning appears. Concorde retains altitude and boundary assistance and uses gentler bank and pitch limits.
+Airspeed drops during sustained climbs. Increase power with **W** or ease off the pitch input if the stall warning appears. With landing gear retracted, Concorde and the Maghreb 800 retain altitude and boundary assistance. Their bank and pitch limits are gentler.
 
 ## Controls
 
@@ -97,7 +103,9 @@ Airspeed drops during sustained climbs. Increase power with **W** or ease off th
 | Standard gamepad | Left stick to steer, RT for gas, LT to brake or reverse, bottom face button for handbrake |
 | I / X | Swap pitch direction / hold to level the sport jet |
 | Jet W / S | Raise / lower engine power. Release to keep the setting. Hold S at low power for the air brake. |
-| Shift | Boost. Release to recharge. |
+| W + Shift | Nitro on the road. Release Shift to recharge. Clean drifts refill the tank faster. Shift boosts power in flight. |
+| W + X on bike | Lift the front wheel as you accelerate. Release X or brake to bring it down. |
+| B / Y on a standard gamepad | Nitro / wheelie on the road |
 | B | Enter Drift Park in the car |
 | T | Join the 4.7 km city cruise loop. Steer or change speed to take over. |
 | N | Toggle sound effects. Adjust volume in the pause menu. |
@@ -119,7 +127,7 @@ Watch the climb rate when reversing pitch. Changing the nose attitude takes effe
 
 The sport jet tracks its direction of travel with a quaternion. The simulation resolves gravity along the moving axes and tilts the lift vector as the plane banks. The same calculations drive turns, loops and inverted flight. Free roll directly controls the roll rate. A coordinated descending turn reduces lift while keeping the turn in the requested direction.
 
-The flight model uses [NASA’s lift equation](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/lift-equation/) and [induced drag relationship](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/induced-drag-coefficient/). The Concorde model draws on [British Airways’ published dimensions](https://www.britishairways.com/en-us/information/about-ba/history-and-heritage/celebrating-concorde) and [the Museum of Flight’s description of the delta wing](https://www.museumofflight.org/Exhibits-and-Events/Aircraft/concorde). Both aircraft are tuned for local subsonic flight. Only the sport jet supports runway operations. Both flight models are designed for gameplay and omit supersonic travel.
+The flight model uses [NASA’s lift equation](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/lift-equation/) and [induced drag relationship](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/induced-drag-coefficient/). The Concorde model draws on [British Airways’ published dimensions](https://www.britishairways.com/en-us/information/about-ba/history-and-heritage/celebrating-concorde) and [the Museum of Flight’s description of the delta wing](https://www.museumofflight.org/Exhibits-and-Events/Aircraft/concorde). All four aircraft are tuned for local subsonic flight and support runway operations. Both flight models are designed for gameplay and omit supersonic travel.
 
 ## The city
 
@@ -155,7 +163,7 @@ npm ci
 npm run verify
 ~~~
 
-To build the Windows launcher, run `npm run build:laptop` on Windows x64. Windows PowerShell and the .NET Framework compiler are required. The build downloads a pinned WebView2 SDK once. Run `npm run build` for just the standalone browser version. Run `npm test` for routing, traffic, pedestrian movement, contact, braking, stall recovery, steering from rest, reverse and linked drift checks. Running `Drift Rabat.exe` with the `--smoke-test` argument from a writable directory checks the desktop game, captures screenshots and writes diagnostics to `output/laptop`. The test mutes playback at the window while measuring the internal audio signal. After testing, run `powershell.exe -NoProfile -File project/desktop/package.ps1` to assemble and verify the Windows ZIP.
+To build the Windows launcher, run `npm run build:laptop` on Windows x64. Windows PowerShell and the .NET Framework compiler are required. The build downloads a pinned WebView2 SDK once. Run `npm run build` for just the standalone browser version. Run `npm test` for routing, traffic, pedestrian movement, contact, braking, stall recovery, steering from rest, reverse and linked drift checks. Running `Rabat Rush.exe` with the `--smoke-test` argument from a writable directory checks the desktop game, captures screenshots and writes diagnostics to `output/laptop`. The test mutes playback at the window while measuring the internal audio signal. After testing, run `powershell.exe -NoProfile -File project/desktop/package.ps1` to assemble and verify the Windows ZIP.
 
 For a map rebuild only, install Python packages osmium, shapely and networkx, save a Geofabrik Morocco PBF as `output/morocco.osm.pbf`, then run `python project/tools/extract.py` and `python project/tools/rabat.py` before rebuilding. No map download is needed for ordinary builds.
 

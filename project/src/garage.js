@@ -34,11 +34,12 @@ export function showroom(renderer,models,p,choose,onClose){
   $('category').textContent='0'+(1+index)+' / 0'+lineup.length+'   ·   '+category
   $('description').textContent=note
   $('values').replaceChildren(...values.map(v=>{const e=document.createElement('span');e.textContent=v;return e}))
-  $('choose').textContent=index>=4?'Fly '+name:'Ride '+name
+  $('choose').textContent='Select '+name
   for(const [j,b] of [...$('lineup').children].entries())b.classList.toggle('chosen',index===j)
   if(preview)stage.remove(preview)
   preview=new T.Group()
   for(const child of models[index].children){
+   if(child.name==='nitro')continue
    const part=child.clone()
    if(part.userData.radius){part.position.y=part.userData.radius;part.rotation.set(0,0,0)}
    preview.add(part)

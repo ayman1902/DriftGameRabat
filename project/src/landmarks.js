@@ -47,7 +47,7 @@ export function landmarks({get,box,tile,palm,pools,surface,stone,solid,detail,fl
     c.font='bold 64px Arial';c.fillText(text,376,220,680)
   }))
  }
- const board=sign('DRIFT  •  RABAT','حلبة الانجراف')
+ const board=sign('RABAT  RUSH','حلبة الانجراف')
  for(let x of [lotX-114,lotX+114]){
    box(x,.09,lotZ-9,.35,7,.35,0x242d3c);box(x,.09,lotZ+9,.35,7,.35,0x242d3c)
    const d=x>lotX?-10:10

@@ -1,17 +1,17 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $version = (Get-Content -LiteralPath (Join-Path $root 'package.json') -Raw | ConvertFrom-Json).version
-$exe = Get-Item -LiteralPath (Join-Path $root 'Drift Rabat.exe')
+$exe = Get-Item -LiteralPath (Join-Path $root 'Rabat Rush.exe')
 if ($exe.VersionInfo.ProductVersion -ne $version) { throw 'Rebuild the Windows game before packaging.' }
-$html = Get-Content -LiteralPath (Join-Path $root 'project/Drift Rabat.html') -Raw -Encoding UTF8
+$html = Get-Content -LiteralPath (Join-Path $root 'project/Rabat Rush.html') -Raw -Encoding UTF8
 if (!$html.Contains("v$version</div>")) { throw 'Rebuild the HTML game before packaging.' }
-$name = "Drift-Agdal-v$version-Windows-x64"
+$name = "Rabat-Rush-v$version-Windows-x64"
 $output = Join-Path $root 'output'
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 $zip = Join-Path $output "$name.zip"
 $temp = Join-Path $output ([IO.Path]::GetRandomFileName())
 $files = @(
-    'Drift Rabat.exe', 'README.md', 'project/Drift Rabat.html',
+    'Rabat Rush.exe', 'README.md', 'project/Rabat Rush.html',
     'project/desktop/WebView2-LICENSE.txt', 'project/desktop/WebView2-NOTICE.txt',
     'project/src/rabat.json', 'node_modules/three/LICENSE'
 )

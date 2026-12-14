@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:,"><title>DRIFT • Agdal</title>
+<link rel="icon" href="data:,"><title>Rabat Rush</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#17152a;color:#fff;font:600 14px 'Segoe UI',sans-serif;overflow:hidden;user-select:none;--mint:#64ffe5;--edge:clamp(20px,3.1vw,62px)}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;transition:.17s}button:hover{color:var(--mint);background:#ffffff15}button:focus-visible{outline:2px solid var(--mint)}
 #view,#hud,#menu,#loading{position:fixed;inset:0;width:100%;height:100%}
@@ -116,10 +116,80 @@ p{color:#bfc0d9;line-height:1.5;margin:14px 0}
  .airbar b{font-size:14px}.panel #performance{font-size:11px;margin-bottom:3px}
 }
 #nitro{font:italic 900 11px Arial;letter-spacing:.13em;color:var(--mint);margin:7px 0 0}#boost{margin:5px 0 10px}.boosting #nitro{color:#96e8ff}.boosting #fill{background:#80dfff}.boosting #num{text-shadow:0 0 30px #2a99ff}
+#home{position:fixed;inset:0;--pad:5.4vw;background:linear-gradient(90deg,#080d18ed 0%,#0a101caa 24%,transparent 60%),linear-gradient(0deg,#080d1afc 0%,#090d1938 23%,transparent 51%,#080d1924 78%,#080d1990);color:#fffaf1}
+#home header,#home footer{position:absolute;display:flex;align-items:center;justify-content:space-between;left:var(--pad);right:var(--pad)}
+#home header{top:5.2vh}#home footer{bottom:5.4vh}
+.rrLocation,.quick,.buildInfo,.selector,#home button{display:flex;align-items:center;gap:1em}
+.rrLocation{font:800 clamp(10px,1vw,18px) 'Segoe UI';letter-spacing:.18em}
+.rrLocation span{opacity:.62}
+.rrMark{transform:skewX(-18deg);display:inline-block;height:1.52em;width:.56em;background:#ff492e;box-shadow:.8em 0 #ff8c45,1.6em 0 #fff6dc;margin-right:1.95em}
+#home button{border-radius:6px;font-weight:750;justify-content:center}
+#home button:hover{color:white;background:#ffffff2e}
+#home button:active{transform:translateY(2px)}
+#home button svg{width:1.3em;height:1.3em;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#home .quick button,.selector button{padding:0 1.15em;height:3em;border:1px solid #ffffff40;background:#0b1123a6;font-size:clamp(12px,1vw,19px)}
+#home .quick button:hover,.selector button:hover{background:#222836}
+#home #screenKey{padding:0;width:3em}
+#home .intro{position:absolute;left:var(--pad);top:49%;transform:translateY(-50%)}
+#home h1{width:min(37vw,68vh);margin:0 0 5.4vh -.5vw;line-height:0;filter:drop-shadow(0 .8vh 2.2vh #130d144f)}
+#home .actions{width:min(24vw,42vh);display:grid;gap:1vh}
+#home .actions button{font-size:clamp(14px,1.42vw,30px);padding:0 1em;height:clamp(40px,7.1vh,82px);justify-content:flex-start;gap:.87em;background:#0d1429bd;border:1px solid #ffffff36}
+#home .actions button:hover{background:#29374a}
+#home #play,#home #prefBack{background:#ff5436;color:white;border-color:#ff7954}
+#home #play:hover,#home #prefBack:hover{background:#ff7848}
+#home kbd{margin:0 0 0 auto;border:1px solid #ffffff66;background:transparent;color:inherit;font:750 .55em 'Segoe UI';letter-spacing:.08em;padding:.3em .6em;box-shadow:none}
+#home #exitHome{font-size:1.2em;padding:.45em 0}#home #exitHome:hover{color:#ff835b;background:none}
+.buildInfo{font-size:clamp(11px,.92vw,19px);gap:1.6vw}.buildInfo span{letter-spacing:.12em;color:#c6cbd6}
+.selector div{min-width:15.5vw;text-align:center}.selector small{display:block;color:#ff9a67;font-size:clamp(10px,.86vw,17px);text-transform:uppercase;letter-spacing:.16em}
+.selector strong{font:italic 900 clamp(20px,2.25vw,48px) 'Arial Black',Arial;letter-spacing:-.048em}
+#home .selector button{font:400 clamp(26px,2.15vw,52px) Arial;width:1.45em;height:1.45em;padding:0 0 .1em}
+#startModes{display:flex;gap:5px;margin:-2.4vh 0 2.2vh}#startModes button{background:#0b1123a8;padding:.64em .9em;font-size:clamp(11px,.97vw,22px)}
+#startModes .picked{background:#fff9ed;color:#151629}
+#config{background:#11192a;color:white;border-radius:16px;width:min(440px,88vw);border:1px solid #ffffff36;padding:28px}
+#config::backdrop{background:#070c18b8}
+#config button,#config label{width:100%;padding:15px;background:#202a3b;margin:7px 0;display:flex;align-items:center;justify-content:space-between;border-radius:6px}
+#config input{accent-color:#ff6e40;width:45%}
+#lineup{grid-template-columns:repeat(8,1fr);gap:.55vw}#lineup button{font-size:clamp(11px,1.02vw,22px);padding:1.65vh .15em}
+#garageTitle span,#category{color:#ff945b}#choose,#resume{background:#ff603e;color:white}#choose:hover,#resume:hover{background:#ff7848;color:white}#lineup button.chosen{background:#55251e;color:#ffdda1;border-color:#ff744d}
+#menu .panel{background:#10182b}#menu section:first-child{background:#172134}.panel h2{color:#ff9b66}
+#hud .brand b{font:italic 900 clamp(18px,1.98vw,35px)/1 'Arial Black',Arial;letter-spacing:-.06em}#hud .brand em{color:#ff7146}
+@media(max-width:850px){#home .actions{width:clamp(158px,34vw,245px)}#home .actions button{height:6.5vh;min-height:30px}#home h1{width:42vw}#lineup{grid-template-columns:repeat(4,1fr);bottom:3vh}#garageHint{display:none}}
+@media(max-aspect-ratio:1/1){#home .intro{top:39%}#home .selector div{min-width:119px}#home .buildInfo span,#home kbd{display:none}#home h1{width:67vw}#home .actions{width:52vw}.rrLocation{gap:.35em}}
+@media(max-height:480px){#home .actions button{min-height:27px;height:8.5vh;font-size:12px}#home h1{width:56vh;margin-bottom:4vh}#home .intro{top:51%}#home header{top:2vh}#home footer{bottom:2vh}}
+#home .intro,#home footer{animation:riseIn .35s ease-out both}
+@keyframes riseIn{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:none}}
+@media(prefers-reduced-motion:reduce){#home .intro,#home footer{animation:none}}
+#menu .panel{scrollbar-width:thin;scrollbar-color:#ffffff45 transparent}
+#menu .panel .options{gap:6px}#menu .options button{padding:8px 10px}#menu #resume{margin-top:8px}
+#menu #goHome{color:#ffab7c}
 </style></head><body>
 <canvas id="view"></canvas>
-<div id="hud">
-<div class="brand"><i class="logo"></i><div><b>DRIFT</b><small>Rabat · Agdal</small></div></div>
+<main id="home" hidden aria-label="Rabat Rush main menu">
+ <header><div class="rrLocation"><i class="rrMark"></i>AGDAL <span>/</span> RABAT <span>·</span> MA</div>
+ <div class="quick"><button id="lightKey" title="Time of day · Y"><svg viewBox="0 0 24 24"><path d="M2 18h20M5 21h14M4 15a8 8 0 0 1 16 0M12 2v2M3 6l2 2M21 6l-2 2"/></svg><span></span></button><button id="screenKey" aria-label="Toggle fullscreen" title="Fullscreen · F"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div></header>
+ <div class="intro">
+ <h1 aria-label="Rabat Rush"><svg viewBox="0 0 405 166" aria-hidden="true">
+  <defs>
+   <path id="R" fill-rule="evenodd" d="M0 76V0H60L71 10V39L59 48H53L73 76H44L27 50H24V76ZM24 17V33H44L47 30V20L44 17Z"/>
+   <path id="A" fill-rule="evenodd" d="M0 76L20 0H59L79 76H54L51 62H28L25 76ZM31 46H48L40 13Z"/>
+   <linearGradient id="heat" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff913e"/><stop offset="1" stop-color="#ff432e"/></linearGradient>
+  </defs>
+  <g transform="matrix(1 0 -.21 1 34 2)" fill="#fff9ed"><use href="#R"/><use href="#A" x="70"/><path fill-rule="evenodd" d="M151 0H212L222 9V31L213 38L223 44V67L212 76H151ZM175 16V30H195L198 27V19L195 16ZM175 45V60H196L199 57V48L196 45Z"/><use href="#A" x="225"/><path d="M294 0H367V20H343V76H317V20H294Z"/></g>
+  <g transform="matrix(1.19 0 -.22 1 18 85)" fill="url(#heat)"><use href="#R"/><path d="M75 0H99V54L103 57H118L122 54V0H146V65L135 76H86L75 65Z M151 56H194V48L161 41L151 33V11L162 0H221V19H176V27L211 34L221 42V65L210 76H151Z M227 0H251V28H275V0H299V76H275V48H251V76H227Z"/></g>
+ </svg></h1>
+ <div id="startModes" hidden><button data-mode="air" class="picked">Airborne</button><button data-mode="departure">Runway</button><button data-mode="approach">Landing</button></div>
+ <div class="actions">
+  <button id="play"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 3L21 12L5 21Z"/></svg>Play<kbd>ENTER</kbd></button>
+  <button id="browse"><svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13M7 21V11h10v10M7 15h10M7 18h10"/></svg>Garage<kbd>G</kbd></button>
+  <button id="prefs"><svg viewBox="0 0 24 24"><path d="M3 6h4m5 0h9M3 12h10m5 0h3M3 18h5m5 0h8"/><circle cx="9.5" cy="6" r="2"/><circle cx="15.5" cy="12" r="2"/><circle cx="10.5" cy="18" r="2"/></svg>Settings</button>
+ </div></div>
+ <footer><div class="buildInfo"><button id="exitHome" hidden>Quit game</button><span id="rrVersion"></span></div>
+ <div class="selector"><button id="prevCar" aria-label="Previous vehicle">‹</button><div><small id="rrType"></small><strong id="rrName"></strong></div><button id="nextCar" aria-label="Next vehicle">›</button></div>
+ </footer>
+ <dialog id="config"><h2>Settings</h2><button id="prefGraphics"></button><button id="prefPitch"></button><label>Effects volume<input type="range" id="prefSound" min="0" max="100"/></label><button id="prefBack">Done</button></dialog>
+</main>
+<div id="hud" hidden>
+<div class="brand"><div><b>RABAT <em>RUSH</em></b><small>Rabat · Agdal</small></div></div>
 <nav><button id="openGarage" title="Garage · G">G &nbsp; Garage</button><div id="rides">
 <button title="1 · Veloce GT" aria-label="Car">1<svg viewBox="0 0 40 24"><path d="M1 16l2-5 7-2 6-5h11l6 5 5 1 1 7h-4a5 5 0 00-10 0H14a5 5 0 00-10 0H1zm13-7h7V6h-4zm9 0h7l-4-3h-3z" fill-rule="evenodd"/><circle cx="9" cy="17" r="3.8"/><circle cx="30" cy="17" r="3.8"/></svg></button>
 <button title="2 · Koi RS" aria-label="Motorbike">2<svg viewBox="0 0 40 24"><g stroke="currentColor" stroke-width="3" fill="none"><circle cx="8" cy="16" r="6"/><circle cx="32" cy="16" r="6"/><path d="M32 16L26 3h-5M8 16l7-8"/></g><path d="M3 4l13 3q6-6 11-1l-5 12H15zM26 6l5-4 2 6z"/></svg></button>
@@ -130,7 +200,7 @@ p{color:#bfc0d9;line-height:1.5;margin:14px 0}
 <div id="airInfo" hidden></div><div id="hint"></div><div id="trip" hidden></div><div id="toast" hidden></div>
 </div>
 <div id="garage" hidden>
- <div id="garageTitle">DRIFT <span>RABAT &nbsp; / &nbsp; GARAGE</span></div>
+ <div id="garageTitle">RABAT RUSH <span>RABAT &nbsp; / &nbsp; GARAGE</span></div>
  <button id="leave">Esc &nbsp; Close</button><div id="rotate"></div>
  <div id="spec"><h2 id="category"></h2><h1 id="vehicleTitle"></h1><p id="description"></p><div id="values"></div><button id="choose"></button></div>
  <div id="garageHint">← → &nbsp; Browse &nbsp; · &nbsp; Drag to rotate &nbsp; · &nbsp; Enter to select</div>
@@ -147,22 +217,23 @@ p{color:#bfc0d9;line-height:1.5;margin:14px 0}
 <div id="places"></div><div id="routebar"><button id="startRoute" disabled>Start route</button><button id="jump" disabled>Fast travel</button></div></section>
 <section><div id="platform">Rabat &nbsp; / &nbsp; v<!--VERSION--></div><h1>Paused</h1><table>
 <tr><td>Gas / Brake</td><td>W / S · ↑ / ↓</td></tr>
+<tr><td>Bike wheelie</td><td>W + X</td></tr>
 <tr><td>Car, bike, jet</td><td>1 &nbsp; 2 &nbsp; 3</td></tr>
-<tr><td>Drift / Park / Boost</td><td>Space / B / Shift</td></tr>
+<tr><td>Drift / Park / Nitro</td><td>Space / B / Shift</td></tr>
 <tr><td>Jet pitch · I to swap</td><td><button id="pitchMode">↓ Pull up  /  ↑ Dive</button></td></tr>
 <tr><td>Jet power / bank</td><td>W S / ← →</td></tr>
-<tr><td>Sport jet · roll / level / gear</td><td>A D / X / V</td></tr>
+<tr><td>Jet roll / Level / Gear</td><td>A D / X / V</td></tr>
 <tr><td>Auto cruise / Reset</td><td>T / R</td></tr>
 <tr><td>Camera / Look around</td><td>C / Drag</td></tr>
 <tr><td>HUD / Fullscreen</td><td>H / F</td></tr>
 <tr><td>Map / Pause</td><td>M / Esc</td></tr>
 </table>
-<div class="options"><button id="fromPause">Garage · G</button><button id="daytime"></button><button id="quality"></button><button id="full">Fullscreen</button><button id="quit" hidden>Quit</button></div>
+<div class="options"><button id="goHome">Main menu</button><button id="fromPause">Garage · G</button><button id="daytime"></button><button id="quality"></button><button id="full">Fullscreen</button><button id="quit" hidden>Quit</button></div>
 <div id="audio"><button id="sound" title="N · Toggle sound effects"></button><input aria-label="Sound effects volume" id="volume" type="range" min="0" max="100" value="26"><kbd>N</kbd></div><p id="performance"></p>
 <button id="resume">Resume ride</button></section>
 </div></div>
-<section id="error" hidden><h2>DRIFT &nbsp; / &nbsp; Rabat</h2><h1 id="reason"></h1><p id="advice"></p><code id="detail"></code><button id="retry"></button></section>
-<div id="loading">DRIFT &nbsp; / &nbsp; LOADING AGDAL</div>
+<section id="error" hidden><h2>RABAT RUSH &nbsp; / &nbsp; Rabat</h2><h1 id="reason"></h1><p id="advice"></p><code id="detail"></code><button id="retry"></button></section>
+<div id="loading">RABAT RUSH &nbsp; / &nbsp; LOADING AGDAL</div>
 <!--LICENSE-->
 <!--GAME-->
 </body></html>

@@ -54,14 +54,14 @@
         "@semantic-release/github",
         {
           "assets": [
-            "output/release/*.zip",
-            "output/release/*.sha256"
+            "output/release/Rabat-Rush-v*.zip",
+            "output/release/Rabat-Rush-v*.sha256"
           ],
           "successComment": false,
           "failTitle": false,
           "releasedLabels": false,
-          "releaseNameTemplate": "Drift Agdal v${nextRelease.version}",
-          "releaseBodyTemplate": "Download **Drift-Agdal-v${nextRelease.version}-Windows-x64.zip**, extract it, and open **Drift Rabat.exe**. The game runs offline and uses Microsoft Edge WebView2.\n\n${nextRelease.notes}"
+          "releaseNameTemplate": "Rabat Rush v${nextRelease.version}",
+          "releaseBodyTemplate": "Download **Rabat-Rush-v${nextRelease.version}-Windows-x64.zip**, extract it, and open **Rabat Rush.exe**. The game runs offline and uses Microsoft Edge WebView2.\n\n${nextRelease.notes}"
         }
       ]
     ]

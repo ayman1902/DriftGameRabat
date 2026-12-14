@@ -20,6 +20,7 @@ try {
 & "$PSScriptRoot\package.ps1"
 
 # Publish only this version, even if other builds are cached under output.
-$zip = "output/Drift-Agdal-v$Version-Windows-x64.zip"
-New-Item -ItemType Directory -Path output/release | Out-Null
+$zip = "output/Rabat-Rush-v$Version-Windows-x64.zip"
+# Keep earlier local packages in output. Stage this title in its own folder.
+New-Item -ItemType Directory -Path output/release -Force | Out-Null
 Copy-Item -LiteralPath $zip, "$zip.sha256" -Destination output/release
