@@ -53,6 +53,16 @@ for(const roll of [false,true]){
  hold('KeyX');run(2);assert(Math.abs(p.bank)<.12)
 }
 
+// With power held, the downhill half of the loop needs more vertical room.
+reset(places[0]);hold('KeyW','ArrowDown')
+let arcPowered=0
+for(let i=0;i<1800&&arcPowered<2*Math.PI;i++){
+ step(1/120);arcPowered+=p.pitchRate/120
+ assert(!p.crashed&&!p.recovery&&!p.brakeAir,'Full-power loop interrupted')
+}
+assert(arcPowered>=2*Math.PI&&p.y>80,'Insufficient entry height for a loop')
+console.log('Full-power loop exit',Math.round(p.y),'m')
+
 // Turning and pulling must work together without a mode key, including
 // releasing one axis while the other is still held.
 for(const [code,sign] of [['ArrowLeft',1],['ArrowRight',-1]]){

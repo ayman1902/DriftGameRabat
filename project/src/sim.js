@@ -19,7 +19,7 @@ export function readController(pad){
 export const damp=(a,b,d,t)=>mix(a,b,1-Math.exp(-d*t))
 export const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 function takeoff(){
- p.y=Math.max(clearance(p.x,p.z)+94,p.plane?218:240)
+ p.y=Math.max(clearance(p.x,p.z)+94,p.plane?218:485)
  p.speed=p.plane?134:115;p.bank=p.pitch=0;p.cruise=false;p.off=false
  p.throttle=p.lever=p.plane?.52:.42
  p.alpha=p.plane?.109:.0365
