@@ -1,7 +1,8 @@
 import {airport,strip} from './runway.js'
 import {lineup,vehicleIndex,sportJet} from './vehicles.js'
 import {atlas,routeLine,miniTarget,guidance} from './navigation.js'
-import {roads,blocks,places,onLand,district,lands,bounds,data,lotX,lotZ,driveway} from './island.js'
+import {roads,blocks,places,onLand,district,lands,bounds,data,lotX,lotZ,driveway,clips} from './island.js'
+const clipCount=m=>{let n=0;for(;m;m&=m-1)n++;return n}
 export const $=id=>document.getElementById(id)
 const ctx=$('map').getContext('2d'),big=$('atlas').getContext('2d')
 const tile=document.createElement('canvas')
@@ -23,6 +24,7 @@ export function drawMap(){
  for(const b of blocks){path(b.poly);m.fill()}
  m.fillStyle='#907050';m.fillRect(lotX-116,lotZ-94,232,188)
  m.strokeStyle=m.fillStyle;m.lineWidth=14;path(driveway.slice(0,2).flat());m.stroke()
+ m.fillStyle='#ffcf3a';for(const [x,z] of clips)m.fillRect(x-5,z-5,10,10)
  m.lineJoin='round';m.lineCap='round'
  for(const road of roads){
   m.strokeStyle=road.w<8?'#697582':'#b8c0c7';m.lineWidth=road.w
@@ -98,7 +100,7 @@ export function hud(p){
  p.waterfront=/océan|corniche|marsa|oudaya|bouregreg|côtière/i.test(place)
  let trip=$('trip')
  trip.hidden=!fly&&!p.cruise&&!p.points
- if(!trip.hidden)trip.textContent=fly?'HDG '+String(Math.round(((-p.yaw*180/Math.PI)%360+360)%360)%360).padStart(3,'0')+'°    •    '+Math.round(p.speed*1.944)+' KT    •    '+Math.round(p.y*3.281)+' FT    •    '+(p.climb>0?'+':'')+Math.round(p.climb)+' M/S':p.points?'DRIFT    '+Math.floor(p.points)+'    ×'+p.combo+'    /    '+Math.round(Math.abs(p.slip)*57.3)+'°':'AUTO CRUISE   /   T  TO CANCEL'
+ if(!trip.hidden)trip.textContent=fly?'HDG '+String(Math.round(((-p.yaw*180/Math.PI)%360+360)%360)%360).padStart(3,'0')+'°    •    '+Math.round(p.speed*1.944)+' KT    •    '+Math.round(p.y*3.281)+' FT    •    '+(p.climb>0?'+':'')+Math.round(p.climb)+' M/S':p.points?'DRIFT    '+Math.floor(p.points)+'    ×'+p.combo+'    /    '+Math.round(Math.abs(p.slip)*57.3)+'°'+(p.clips?'    /    CLIPS '+clipCount(p.clips)+'/6':''):'AUTO CRUISE   /   T  TO CANCEL'
  guidance(p,toast);map(p)
 }
 let timer,timer2

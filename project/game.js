@@ -147,6 +147,12 @@ function run(){
  $('approach').onclick=()=>flyFrom('approach')
  $('pitchMode').onclick=switchPitch
  $('pause').onclick=()=>pause(true);$('resume').onclick=()=>pause(false)
+ // Recovery when something goes wrong: put the ride back on the road, or
+ // reload the whole game.
+ const resetRide=()=>{keys.clear();reset();select(p.type);toast('Ride reset')}
+ $('unstick').onclick=e=>{e.currentTarget.blur();resetRide()}
+ $('resetRide').onclick=()=>{resetRide();pause(false)}
+ $('restartGame').onclick=()=>location.reload()
  $('full').onclick=full;$('sound').onclick=mute;volume()
  $('quality').onclick=()=>{quality=(quality+1)%3;scale=1;size()}
  buttons.forEach((b,i)=>b.onclick=()=>select(i))
@@ -317,6 +323,11 @@ function run(){
   $('rrName').textContent=lineup[i][0]
   $('rrVersion').textContent='V'+GAME_VERSION
   $('startModes').hidden=p.type!==2
+  $('roadModes').hidden=p.type===2
+  $('rrInfo').textContent=lineup[i][2]
+  $('rrStats').replaceChildren(...lineup[i].slice(3).map(t=>Object.assign(document.createElement('span'),{textContent:t})))
+  $('rrKeys').innerHTML=p.type===2?'<kbd>←</kbd><kbd>→</kbd> roll &amp; hold bank &nbsp; <kbd>↓</kbd> pull &nbsp; <kbd>X</kbd> level &nbsp; <kbd>W</kbd><kbd>S</kbd> power'
+   :'<kbd>W</kbd> gas &nbsp; <kbd>A</kbd><kbd>D</kbd> steer &nbsp; <kbd>Space</kbd> drift &nbsp; <kbd>Shift</kbd> nitro &nbsp; <kbd>R</kbd> reset'
   document.activeElement?.blur()
   cityStep(p,0);render(0,0)
  }
@@ -334,7 +345,14 @@ function run(){
   document.activeElement?.blur()
   sfx.unlock();keys.clear()
   if(p.type===2&&startMode!=='air')flyFrom(startMode)
-  else {select(p.type);pause(false)}
+  else {
+   // Ground start: the Corniche, the Drift Park or a random destination.
+   if(p.type!==2&&roadMode!=='corniche'){
+    const place=roadMode==='park'?places.at(-1):places[1+Math.floor(Math.random()*(places.length-2))]
+    reset(place);toast(place[0])
+   }
+   select(p.type);pause(false)
+  }
   hints(p.type===2,p)
  }
  function settingsLabels(){
@@ -352,6 +370,12 @@ function run(){
  $('goHome').onclick=showHome
  $('prevCar').onclick=()=>cycle(-1);$('nextCar').onclick=()=>cycle(1)
  $('play').onclick=play;$('browse').onclick=openGarage
+ let roadMode='corniche'
+ for(const btn of $('roadModes').children)btn.onclick=()=>{
+  roadMode=btn.dataset.road
+  for(const b of $('roadModes').children)b.classList.toggle('picked',b===btn)
+  btn.blur()
+ }
  for(const btn of $('startModes').children)btn.onclick=()=>{
   startMode=btn.dataset.mode
   for(const b of $('startModes').children)b.classList.toggle('picked',b===btn)

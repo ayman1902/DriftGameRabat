@@ -1,4 +1,4 @@
-import {data,roads,nearest,rand,lotX,lotZ,driveway,inside,nearby,pad,onLand} from './island.js'
+import {data,roads,nearest,rand,pick,lotX,lotZ,driveway,inside,nearby,pad,onLand,clips,obstacle} from './island.js'
 import {paint} from './art.js'
 export function landmarks({get,box,tile,palm,pools,surface,stone,solid,detail,flat,road}){
  // Paved figure eight and its signed access road.
@@ -34,6 +34,69 @@ export function landmarks({get,box,tile,palm,pools,surface,stone,solid,detail,fl
   }
   for(let j=0;j<16;j++)for(let i=0;i<4;i++)
    box(lotX-62.5+i*.75,.092,lotZ+19+j*1.4,.75,.012,1.4,(i+j)%2?0xd9d9ce:0x252532)
+ // Competition dressing: clipping zones, tyre walls, grandstands with a
+ // crowd, floodlight towers and a sea barrier along the quay edge.
+ for(const [cx,cz] of clips){
+  const g=get(cx,cz,flat)
+  for(let i=0;i<32;i++){
+   const at=(j,r)=>[cx+Math.cos(j*Math.PI/16)*r,.095,cz+Math.sin(j*Math.PI/16)*r]
+   g.quad(at(i,5.1),at(i+1,5.1),at(i+1,5.5),at(i,5.5),i%4<2?0xffcf3a:0x1b1b1f)
+  }
+  box(cx,.09,cz,.7,2.6,.7,0xf2f2ee,detail)
+  box(cx,2.6,cz,1,.5,1,0xe8382c,detail)
+  get(cx,cz,pools).quad([cx-9,.11,cz-9],[cx+9,.11,cz-9],[cx+9,.11,cz+9],[cx-9,.11,cz+9],0xffc65a)
+ }
+ const [ex]=[lotX-30]
+ const tyres=(x0,z0,x1,z1)=>{
+  const len=Math.hypot(x1-x0,z1-z0),n=Math.floor(len/1.25)
+  for(let i=0;i<n;i++){
+   const x=x0+(x1-x0)*(i+.5)/n,z=z0+(z1-z0)*(i+.5)/n
+   if(Math.abs(x-ex)<9&&z<lotZ-80)continue
+   box(x,.09,z,1.15,.95,1.15,i%2?0x1d1d20:0x2a2a2e)
+   if(i%3===0)box(x,.95,z,1.1,.3,1.1,i%6?0xe8382c:0xf4f4ef)
+  }
+ }
+ tyres(lotX-114,lotZ-93,lotX+114,lotZ-93);tyres(lotX-114,lotZ+93,lotX+114,lotZ+93)
+ // The tyre walls are solid, with a gap for the access road.
+ const rect=(l,k,r,f,h)=>obstacle([l,k,r,k,r,f,l,f],h)
+ rect(lotX-115.6,lotZ-93.6,ex-9,lotZ-92.4,1.2);rect(ex+9,lotZ-93.6,lotX+115.6,lotZ-92.4,1.2)
+ rect(lotX-115.6,lotZ+92.4,lotX+115.6,lotZ+93.6,1.2)
+ rect(lotX-115.6,lotZ-92.4,lotX-114.4,lotZ+92.4,1.2);rect(lotX+114.4,lotZ-92.4,lotX+115.6,lotZ+92.4,1.2)
+ tyres(lotX-115,lotZ-92,lotX-115,lotZ+92);tyres(lotX+115,lotZ-92,lotX+115,lotZ+92)
+ // Banner panels above the long walls.
+ for(let x=lotX-100;x<lotX+100;x+=24)for(const z of [lotZ-93.6,lotZ+93.6]){
+  if(Math.abs(x-ex)<14&&z<lotZ)continue
+  const col=pick([0xc91523,0x00643c,0x123d6b,0xf2b446])
+  get(x,z,solid).quad([x-9,1.3,z],[x+9,1.3,z],[x+9,2.5,z],[x-9,2.5,z],col)
+  get(x,z,solid).quad([x+9,1.3,z],[x-9,1.3,z],[x-9,2.5,z],[x+9,2.5,z],col)
+ }
+ // Grandstands at both ends of the figure eight, facing the track.
+ for(const side of [-1,1]){
+  const gx=lotX+side*104
+  rect(Math.min(gx-side*.9,gx+side*10.6),lotZ-29.2,Math.max(gx-side*.9,gx+side*10.6),lotZ+29.2,7.6)
+  for(let row=0;row<6;row++){
+   const x=gx+side*row*1.6,y=row*.85
+   box(x,y,lotZ,1.6,.85,58,0x9aa3a8)
+   box(x-side*.4,y+.85,lotZ,.5,.08,58,0xd8dde0)
+   for(let z=lotZ-27.5;z<lotZ+28;z+=1.1){
+    if(rand()<.32)continue
+    const shirt=pick([0xc91523,0x00643c,0xf4f4ef,0x1d3f8a,0xf2b446,0x2a2a2e,0xe86a2c])
+    box(x-side*.1,y+.85,z,.45,.55,.42,shirt,detail)
+    box(x-side*.1,y+1.4,z,.26,.26,.26,pick([0x8a5a3c,0x6b4430,0xa8774f,0x3f2a1f]),detail)
+   }
+  }
+  box(gx+side*10.4,0,lotZ,.4,7.6,58,0x6f7a80)
+  for(const z of [lotZ-29,lotZ+29])box(gx+side*4.8,0,z,9.6,6,.35,0x6f7a80)
+  get(gx,lotZ,solid).quad([gx-side*.3,7.6,lotZ-30],[gx-side*.3,7.6,lotZ+30],[gx+side*10.6,7.6,lotZ+30],[gx+side*10.6,7.6,lotZ-30],0xe6e2d8)
+ }
+ // Floodlight towers at the corners.
+ for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
+  const x=lotX+sx*110,z=lotZ+sz*86
+  box(x,0,z,.7,24,.7,0x5b646b)
+  box(x,24,z,4.2,2.2,.8,0x3a4247)
+  for(let i=-1;i<=1;i++)box(x+i*1.3,24.4,z-sz*.45,.9,1.4,.12,0xfff2c8,detail)
+  get(x,z,pools).quad([x-28,.12,z-28],[x+28,.12,z-28],[x+28,.12,z+28],[x-28,.12,z+28],0xfff0c4)
+ }
  const flag=surface(paint(256,160,c=>{
    c.fillStyle='#c91523';c.fillRect(0,0,256,160);c.strokeStyle='#00643c';c.lineWidth=7
    c.beginPath()

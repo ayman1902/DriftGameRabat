@@ -4,7 +4,7 @@ import {alignJet} from './aerobatics.js'
 import {cityStep,traffic} from './city.js'
 export {traffic}
 import {syncRoadSpeed} from './roadPhysics.js'
-import {places,clamp,mix,at,nearest,nearby,inside,onLand,bounds,pad,clearance,data} from './island.js'
+import {places,clamp,mix,at,nearest,nearby,inside,onLand,bounds,pad,clearance,data,clips} from './island.js'
 import {neutral,wheels,wings,scoreSlide,contact} from './physics.js'
 import {toast,fadeHelp,hints} from './hud.js'
 export const p={type:0,aircraftPitch:true,car:0,plane:0,speed:0,cruise:false,fuel:1,hit:0,impact:0,off:false,waterfront:false}
@@ -118,6 +118,7 @@ function scrape({nx,nz,depth},x,z){
  }
  return {x:x+(depth+.003)*nx,z:z+(depth+.003)*nz}
 }
+const clipCount=m=>{let n=0;for(;m;m&=m-1)n++;return n}
 function drive(dt,go,turn,drift){
  const bike=p.type===1,road=nearest(p.x,p.z,false,true)
  p.off=!pad(p.x,p.z)&&road.dist>road.w/2+1.35
@@ -143,7 +144,20 @@ function drive(dt,go,turn,drift){
    toast('Returning to '+(data.district||'Rabat'));return
  }
  p.x=x;p.z=z
+ // Drift Park clipping zones: each one passed sideways in the same chain
+ // adds a bonus; all six in one chain is a full run.
+ if(p.slide&&Math.abs(p.slip)>.3&&p.speed>7&&pad(x,z)){
+  clips.forEach(([cx,cz],i)=>{
+   if(p.clips&1<<i||Math.hypot(x-cx,z-cz)>5.5)return
+   p.clips|=1<<i
+   const count=clipCount(p.clips),full=count===clips.length
+   const bonus=250*Math.max(1,p.combo)+(full?2000:0)
+   p.points+=bonus
+   toast(full?'FULL RUN   •   ALL 6 CLIPS   +'+bonus:'CLIP  '+count+' / '+clips.length+'   +'+bonus)
+  })
+ }
  const points=scoreSlide(p,dt,priorHit!==p.hit)
+ if(!p.points)p.clips=0
  if(points>15)toast('Drift   +'+points+'    /    Best  '+p.best)
  if(p.off&&!onLand(x,z)){reset();toast('Back on the road')}
 }

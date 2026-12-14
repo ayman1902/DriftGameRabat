@@ -7,6 +7,9 @@ export const data=globalThis.rabatMap, {bounds,lands,places}=data
 // The practice field and its driveway share the same geometry with the GPS.
 export const [lotX,lotZ]=data.lot
 export const practice=['Drift Park',lotX-88,lotZ+32,-Math.PI/2]
+// Clipping zones on the figure eight's drift line (radius 30 around each
+// loop), scored like competition drifting: pass through one sideways.
+export const clips=[[lotX-74,lotZ],[lotX-44,lotZ-30],[lotX-44,lotZ+30],[lotX+74,lotZ],[lotX+44,lotZ-30],[lotX+44,lotZ+30]]
 export const driveway=[data.entrance,[lotX-30,lotZ-90],[lotX-30,lotZ],practice.slice(1,3)]
 export function pad(x,z){
  if(Math.abs(x-lotX)<116&&Math.abs(z-lotZ)<94)return true
