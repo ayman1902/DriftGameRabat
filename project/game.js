@@ -431,6 +431,7 @@ function run(){
  $('district').querySelector('span').textContent=(quarterNames[here]||here)+'  ▾'
  if(here!=='yacoub')$('roadModes').children[0].textContent='City'
  $('mapTitle').textContent=$('pauseWhere').textContent=(quarterNames[here]||here).split(' · ')[0]
+ document.querySelector('#hud .brand small').textContent='Rabat · '+(here==='yacoub'?'Corniche':here==='medina'?'Médina':$('mapTitle').textContent)
  const quarterNotes={yacoub:'Atlantic Corniche and beaches',agdal_riad:'Wide avenues, cafés and offices',souissi:'Leafy villas and embassies',takadoum:'Busy neighbourhood streets',medina:'Old city lanes by the river mouth'}
  for(const id of quarters){
   const b=document.createElement('button'),note=document.createElement('span')

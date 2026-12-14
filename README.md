@@ -23,7 +23,8 @@
 - **Navigate.** Open the map (**M**), pick a destination or click any street, and follow the turn-by-turn arrows. Or let the car cruise on its own (**T**).
 - **Fly 10 fighter jets** in Moroccan desert camouflage: Raptor 22, F-35, F-16, F-15, F/A-18, F-14, Su-27, Su-57, MiG-29 and Mitsubishi F-2. Like real fly-by-wire fighters, they hold their bank when you let go.
 - **Fly airliners:** Boeing 737, 747 and 787, Concorde and the Maghreb 800.
-- **Fly helicopters:** AH-64 Apache, UH-60 Black Hawk and Mi-24 Hind. Hover, and land on streets or flat rooftops.
+- **Fly helicopters:** AH-64 Apache, UH-60 Black Hawk and Mi-24 Hind. Let the rotor spool up, hover, and land on streets or flat rooftops.
+- **See Rabat's landmarks:** Tour Hassan and the Mausoleum of Mohammed V, the Kasbah des Oudayas, Bab Rouah, Chellah, the Grand Théâtre and the Mohammed VI Tower, at their real map positions. Find them in the **Rabat ancienne** and **Takadoum** quarters.
 - **Play with a controller** (Xbox layout) in the game and the menus.
 - **Ride.** The Koi RS sport bike pulls wheelies.
 
@@ -41,7 +42,7 @@ Built it yourself from source? `npm run build:laptop` writes **Rabat Rush.exe** 
 
 ## How to play
 
-1. **Pick a quarter.** On the title screen, click the 📍 button to switch quarter. The game reloads in it.
+1. **Pick a quarter.** On the title screen, click the quarter name at the top and pick one from the list. The game reloads in it.
 2. **Pick where to start**: **Corniche** (or **City** in the other quarters), **Drift Park** or **Surprise me** for a random destination.
 3. **Pick a vehicle** with **‹ ›** or open the **Garage** (**G**). The card shows its stats and keys.
 4. Press **Play** (or **Enter**).
@@ -75,7 +76,7 @@ The [driving model](project/src/roadPhysics.js) is a two-axle tyre model: a Pace
 
 ## Rabat quarters
 
-Pick the quarter on the title screen (📍 button): **Yacoub El Mansour · Corniche**, **Agdal · Hay Riad**, **Souissi**, **Takadoum · Hay Nahda** or **Rabat ancienne · Médina**. Each one is its own compact map built from real OpenStreetMap streets and buildings, so only that quarter is loaded. The game restarts in the chosen quarter. Run `python project/tools/rabat.py <quarter>` to rebuild one (`yacoub`, `agdal_riad`, `souissi`, `takadoum`, `medina`) after `python project/tools/extract.py rabat_all`.
+Pick the quarter on the title screen (the quarter name at the top): **Yacoub El Mansour · Corniche**, **Agdal · Hay Riad**, **Souissi**, **Takadoum · Hay Nahda** or **Rabat ancienne · Médina**. Each one is its own compact map built from real OpenStreetMap streets and buildings, so only that quarter is loaded. The game restarts in the chosen quarter. Run `python project/tools/rabat.py <quarter>` to rebuild one (`yacoub`, `agdal_riad`, `souissi`, `takadoum`, `medina`) after `python project/tools/extract.py rabat_all`.
 
 ## Yacoub El Mansour edition
 
@@ -153,7 +154,8 @@ Airspeed drops during sustained climbs. Increase power with **W** or ease off th
 | B | Enter Drift Park in the car |
 | T | Join the 4.7 km city cruise loop. Steer or change speed to take over. |
 | N | Toggle sound effects. Adjust volume in the pause menu. |
-| M or Esc | Navigation, fast travel, graphics, sound and exit |
+| M | Map and fast travel |
+| Esc | Pause; on any other screen, go back one step |
 | C or mouse drag | Cycle views or look around. Press C twice for the car dashboard. |
 | R | Recover on a road, reset in Drift Park or recover in flight |
 | F or F11 | Fullscreen |

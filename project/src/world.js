@@ -3,7 +3,8 @@ import {planting} from './planting.js'
 import * as T from 'three'
 import {data,pad,bounds,lands,roads,rand,pick,obstacle,nearest,nearby,inside,onLand} from './island.js'
 import {Batch,paint,glow} from './art.js'
-import {facade,storefront,streetSurface,masonry} from './textures.js'
+import {facade,storefront,entrances,streetSurface,masonry} from './textures.js'
+import {monuments,reserved,covers} from './monuments.js'
 import {landmarks} from './landmarks.js'
 export function world(scene){
  const mats=[],groups=new Map(),chunks=[]
@@ -11,7 +12,8 @@ export function world(scene){
  const solid=surface(), detail=surface(),leaves=surface(),stone=surface(masonry()),shops=surface(storefront())
  const {crown,frond}=planting(surface)
  const close=m=>m===leaves||m===detail||m===crown||m===frond
- const windows=[0,1,2,3].map(i=>surface(facade(i),{emissiveMap:facade(i,true),emissive:0xffffff,emissiveIntensity:0}))
+ const windows=[0,1,2,3,4,5].map(i=>surface(facade(i),{emissiveMap:facade(i,true),emissive:0xffffff,emissiveIntensity:0}))
+ const doors=surface(entrances()),medina=globalThis.rabatDistrict==='medina'
  const pools=mats.push(new T.MeshBasicMaterial({map:glow,vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}))-1
  mats[shops].emissiveMap=mats[shops].map;mats[shops].emissive.set(0xffd49a)
  const lighting=night=>{
@@ -89,6 +91,7 @@ export function world(scene){
   }
  }
  for(let [floors,q,kind=0] of data.buildings){
+   if(covers(q))continue
    let winding=0
    edge(q,(a,b,c,d)=>winding+=a*d-b*c)
    if(winding>0)q=Array.from({length:q.length},(_,i)=>q[q.length-2-(i&~1)+(i&1)])
@@ -96,13 +99,17 @@ export function world(scene){
    obstacle(q,h)
    // OSM building types: 1 mosque, 2 school, 3 shops, 4 house, 0 flats.
    const mosque=kind===1,school=kind===2
-   const mat=windows[mosque?1:school?2:floors<3?pick([1,2,3]):pick([0,0,1,3])]
+   const old=medina&&!mosque&&!school&&rand()<.78
+   const mat=windows[old?5:mosque?1:school?2:floors<3?pick([1,2,3,5]):pick([0,0,1,3,4,4])]
    // Rabat palette: mostly white and cream, with ochre, sand and rose walls.
-   const tint=mosque?0xfbf7ee:school?pick([0xe9c9a1,0xf0d7b0,0xe8c39a]):rand()<(kind===4?.75:.62)?pick([0xffffff,0xfbeedc,0xf7eed9,0xf8efe5,0xfffbf3]):
+   const tint=old?pick([0xffffff,0xfdfaf3,0xf6efe0]):mosque?0xfbf7ee:school?pick([0xe9c9a1,0xf0d7b0,0xe8c39a]):rand()<(kind===4?.75:.62)?pick([0xffffff,0xfbeedc,0xf7eed9,0xf8efe5,0xfffbf3]):
      pick([0xf0d7b0,0xe9c9a1,0xf2dccb,0xe8d2c4,0xdfe3dc,0xf3e2bd])
    const roof=pick([0xd8d3c8,0xe4e0d6,0xcfc8ba,0xc9bfae,0xdcd5c9])
    const store=kind===3||!mosque&&!school&&floors>2&&rand()<(kind===4?.3:.73)
-   const start=store?3.65:0
+   const entry=!store&&!mosque&&floors>1
+   const start=store?3.65:entry?3.35:0
+   // Many medina walls are painted blue at street level.
+   const lower=old&&rand()<.45?0x8dbbe8:tint
    const band=mosque?0x1f6f4a:school?0x905239:pick([0x236457,0x2f526a,0x905239,0xb5862f,0x3c6e8f])
    edge(q,(a,b,c,d)=>{
      const width=Math.hypot(a-c,b-d)
@@ -127,7 +134,7 @@ export function world(scene){
      }
      // Stone plinth under plain ground floors and a painted band under the parapet.
      const base=get(a,b)
-     if(!store)base.quad(pt(0,.06,0),pt(width,.06,0),pt(width,.06,.95),pt(0,.06,.95),0xb9a68c)
+     if(!store&&!entry)base.quad(pt(0,.06,0),pt(width,.06,0),pt(width,.06,.95),pt(0,.06,.95),0xb9a68c)
      base.quad(pt(0,.05,h-.62),pt(width,.05,h-.62),pt(width,.05,h-.4),pt(0,.05,h-.4),band)
      // Roof terrace parapet: inner face and cap, so roofs read from the air.
      base.quad(pt(width,-.28,h),pt(0,-.28,h),pt(0,-.28,h+.57),pt(width,-.28,h+.57),0xd9cfbf)
@@ -164,12 +171,23 @@ export function world(scene){
       }
      }
      const offset=Math.floor(rand(0,8))/8
-     if(store){
-      const f=get(x,z,shops),r=offset+Math.max(1,Math.round(width/5.4))/8
-      f.tri([a,0,b],[c,0,d],[a,start,b],tint,[offset,0],[r,0],[offset,1])
-      f.tri([c,0,d],[c,start,d],[a,start,b],tint,[r,0],[r,1],[offset,1])
+     if(store||entry){
+      const f=get(x,z,store?shops:doors),r=offset+Math.max(1,Math.round(width/5.4))/8,paint=store?tint:lower
+      f.tri([a,0,b],[c,0,d],[a,start,b],paint,[offset,0],[r,0],[offset,1])
+      f.tri([c,0,d],[c,start,d],[a,start,b],paint,[r,0],[r,1],[offset,1])
      }
-     get(x,z,mat).quad([a,start,b],[c,start,d],[c,h,d],[a,h,b],tint,Math.max(.25,Math.round(width/4.1)/4),(floors-(store?1:0))/4)
+     get(x,z,mat).quad([a,start,b],[c,start,d],[c,h,d],[a,h,b],tint,Math.max(.25,Math.round(width/4.1)/4),(floors-(start?1:0))/4)
+     // Air conditioners bolted to street-facing walls.
+     if(!old&&!mosque&&width>5&&nearest(mid[0],mid[2],false,true).dist<13){
+      const unit=get(a,b,detail)
+      for(let y=start+.45;y<h-2;y+=3.35)for(let u=rand(.6,4);u<width-1.6;u+=rand(4,13)){
+       if(rand()<.6)continue
+       unit.quad(pt(u,.34,y),pt(u+.95,.34,y),pt(u+.95,.34,y+.62),pt(u,.34,y+.62),0xe9e9e3)
+       unit.quad(pt(u,.34,y+.62),pt(u+.95,.34,y+.62),pt(u+.95,0,y+.62),pt(u,0,y+.62),0xf8f8f4)
+       unit.quad(pt(u,0,y),pt(u+.95,0,y),pt(u+.95,.34,y),pt(u,.34,y),0x8d9094)
+       unit.quad(pt(u+.1,.35,y+.1),pt(u+.55,.35,y+.1),pt(u+.55,.35,y+.52),pt(u+.1,.35,y+.52),0x6c7378)
+      }
+     }
      get(x,z).quad([a,h,b],[c,h,d],[c,h+.57,d],[a,h+.57,b],0xf7eddd)
    })
    tile(q,h,roof,solid)
@@ -217,7 +235,23 @@ export function world(scene){
     if(rand()<.6){
      box(tx,h,tz,.12,.9,.12,0x6d6d6d);box(tx,h+.9,tz,1.3,1.05,1.3,pick([0xf1f1ec,0x2f6f9e,0xe7e2d2]))
     }else{
-     box(tx,h,tz,.1,.75,.1,0x777777);box(tx,h+.75,tz,.95,.95,.06,0xe9e9e4)
+     box(tx,h,tz,.1,.75,.1,0x777777)
+     // A satellite dish tipped towards the sky.
+     const dish=get(tx,tz,detail)
+     for(let n=0;n<8;n++){
+      const rim=a=>[tx+Math.cos(a)*.62,h+1.05+Math.sin(a)*.5,tz+Math.sin(a)*.34]
+      dish.tri([tx,h+1.05,tz-.12],rim(n*Math.PI/4),rim((n+1)*Math.PI/4),n%2?0xf2f2ee:0xe4e4df)
+     }
+    }
+   }
+   // Washing lines on the roof terraces.
+   if(!mosque&&!top&&floors<=5&&span>7&&rand()<.3&&inside(q,cx-3,cz)&&inside(q,cx+3,cz)){
+    const line=get(cx,cz,detail)
+    for(const s of [-3,3])line.box(cx+s,h,cz+1.6,.09,1.9,.09,0x6b6f73)
+    line.box(cx,h+1.85,cz+1.6,6,.03,.03,0x55585c)
+    for(let u=-2.7;u<2.3;u+=rand(.8,1.5)){
+     const drop=rand(.6,1.3),color=pick([0xf4f4f0,0x3f6fae,0xc0453a,0xe0b04a,0x4c8a6c,0x8a5fa0])
+     line.quad([cx+u,h+1.85-drop,cz+1.6],[cx+u+.65,h+1.85-drop,cz+1.6],[cx+u+.65,h+1.85,cz+1.6],[cx+u,h+1.85,cz+1.6],color)
     }
    }
  }
@@ -257,11 +291,12 @@ export function world(scene){
   }
  }
  for(const [x,z,k] of data.trees){
-  if(pad(x,z))continue
+  if(pad(x,z)||reserved(x,z))continue
   if(k)palm(x,z,rand(9,14))
   else tree(x,z,rand(6,10))
  }
  landmarks({get,box,tile,palm,pools,surface,stone,solid,detail,flat,road:asphalt[0]})
+ monuments({get,box,tile,surface,solid,detail,flat})
  for(const {m,b} of groups.values()){
   if(!b.count)continue
   let mesh=b.mesh(mats[m])

@@ -14,6 +14,58 @@ export function facade(style,lights=false){
  return paint(1024,1024,(c,w,h)=>{
   let stone=style===2?'#e9ba88':'#f8f1df',frame=style===1?'#295f75':style===3?'#3b5b50':'#625549'
   function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
+  // Plaster grain and the rain streaks every real wall collects.
+  const grain=base=>{
+   rect(0,0,w,h,base)
+   for(let i=0;i<90000;i++)rect(rand(0,w),rand(0,h),rand(1,2.3),rand(1,3.4),i%2?'#402b1412':'#ffffff29')
+   for(let i=0;i<70;i++){
+    const x=rand(0,w),y=Math.floor(rand(0,4))*256+rand(190,215),g=c.createLinearGradient(0,y,0,y+rand(30,80))
+    g.addColorStop(0,'#5a48362e');g.addColorStop(1,'#5a483600')
+    rect(x,y,rand(3,11),80,g)
+   }
+  }
+  // Modern apartments: wide sliding windows, roller shutters, AC units.
+  if(style===4){
+   const lit=(row,j)=>(row*5+j*7)%9<3
+   if(!lights){grain('#ece7dc');for(let f=0;f<4;f++){rect(0,f*256,w,20,'#cbc4b6');rect(0,f*256+20,w,5,'#3b2a1a30')}}
+   else rect(0,0,w,h,'black')
+   for(let row=0;row<4;row++)for(let j=0;j<4;j++){
+    const x=j*256+38,y=row*256+66
+    if(lights){if(lit(row,j)){rect(x,y,180,132,row%2?'#ffc57e':'#ffe4ad');rect(x+87,y,6,132,'black')}continue}
+    rect(x-8,y-10,196,152,'#8f969c')
+    const g=c.createLinearGradient(x,y,x+180,y+132)
+    g.addColorStop(0,'#142634');g.addColorStop(.5,'#5d7f93');g.addColorStop(1,'#1b2d3b')
+    rect(x,y,180,132,g);rect(x+87,y,6,132,'#c7ccd0');rect(x+12,y+8,22,110,'#ffffff1e')
+    const drop=rand(0,1)<.6?rand(18,96):0
+    rect(x,y,180,drop,'#d8d2c2');for(let k=0;k<drop;k+=7)rect(x,y+k,180,2,'#8f897a')
+    rect(x-12,y+142,204,10,'#ffffff');rect(x-12,y+152,204,8,'#3b2a1a3a')
+    if(rand(0,1)<.28){const u=x+rand(10,110);rect(u,y+164,70,40,'#e8e8e4');rect(u+8,y+170,30,28,'#9aa0a4');rect(u+44,y+172,20,3,'#9aa0a4');rect(u,y+204,70,6,'#0000002e')}
+   }
+   return
+  }
+  // Medina houses: whitewash, small barred windows and painted shutters.
+  if(style===5){
+   const n=4,lit=(row,j)=>(row*3+j*11)%7<2
+   if(!lights){
+    grain('#f8f5ee')
+    for(let i=0;i<60;i++)rect(rand(0,w),rand(0,h),rand(30,130),rand(14,70),i%2?'#d8cdb814':'#ffffff30')
+   }else rect(0,0,w,h,'black')
+   for(let row=0;row<4;row++)for(let j=0;j<n;j++){
+    const x=(j+.5)*w/n-34,y=row*256+88
+    if(lights){if(lit(row,j))rect(x+6,y+6,56,86,'#ffd491');continue}
+    if((row*5+j*3)%7===6)continue
+    rect(x-7,y-7,82,116,'#c9bda4');rect(x,y,68,102,'#1d2a33')
+    if((row+j)%2){
+     for(let k=8;k<68;k+=13)rect(x+k,y,3,102,'#15181a');for(let k=14;k<102;k+=26)rect(x,y+k,68,3,'#15181a')
+    }else{
+     const paint=['#2f6fae','#2c7a63','#8a5a34'][(row+j*2)%3]
+     rect(x,y,32,102,paint);rect(x+36,y,32,102,paint)
+     for(let k=8;k<102;k+=9){rect(x+3,y+k,26,3,'#00000038');rect(x+39,y+k,26,3,'#00000038')}
+    }
+    rect(x-12,y+110,92,9,'#ffffff');rect(x-12,y+119,92,8,'#3b2a1a38')
+   }
+   return
+  }
   if(lights){
    rect(0,0,w,h,'black')
    const n=style===3?6:5
@@ -76,6 +128,36 @@ export function facade(style,lights=false){
       }
     }
     rect(k,y+206,b,12,'#34271f42');rect(k,y+198,b,11,'#fffae8')
+   }
+  }
+ })
+}
+// Ground floors without shops: carved doors, garages and barred windows.
+export function entrances(){
+ return paint(2048,256,(c,w,h)=>{
+  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
+  const arch=(x,y,w,h,color)=>{c.fillStyle=color;c.beginPath();c.moveTo(x,y+h);c.lineTo(x,y+w/2);c.arc(x+w/2,y+w/2,w/2,Math.PI,Math.PI*2);c.lineTo(x+w,y+h);c.closePath();c.fill()}
+  rect(0,0,w,h,'#f6f1e6')
+  for(let i=0;i<26000;i++)rect(rand(0,w),rand(0,h),2,2,i%2?'#402b1414':'#ffffff30')
+  rect(0,226,w,30,'#b9a78c');rect(0,0,w,9,'#c4b59a')
+  for(let i=0;i<8;i++){
+   const x=i*256,kind=[0,2,1,0,2,1,0,2][i]
+   if(kind===0){
+    // Wooden door in a tiled arch.
+    arch(x+58,26,140,230,'#1f6a5c');arch(x+70,40,116,216,'#efe4c6');arch(x+84,58,88,198,i%3?'#6d4226':'#1f4f86')
+    rect(x+126,104,4,152,'#2a170d')
+    for(let y=120;y<240;y+=22)for(const u of [96,108,142,154])rect(x+u,y,5,5,'#d9b25a')
+    rect(x+114,178,8,8,'#e7c36a')
+   }else if(kind===1){
+    const paint=['#7c8288','#3f6b57','#8a4f3a'][i%3]
+    rect(x+26,44,204,212,'#8f877a');rect(x+34,52,188,204,paint)
+    for(let y=60;y<256;y+=13)rect(x+34,y,188,3,'#00000045')
+   }else{
+    for(const u of [34,146]){
+     rect(x+u-6,58,88,122,'#a2967f');rect(x+u,64,76,110,'#22303a')
+     for(let k=8;k<76;k+=14)rect(x+u+k,64,3,110,'#101315')
+     rect(x+u,116,76,4,'#101315');rect(x+u-10,180,96,9,'#ffffff')
+    }
    }
   }
  })
