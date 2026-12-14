@@ -125,7 +125,10 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  // Road-wheel angle. Full input asks for roughly the limit of front grip at
  // the current speed rather than a fixed angle, so a held key turns as hard
  // as the tyres allow without ploughing into understeer.
- const aMax=g*c.mu*p.grip
+ // Arcade cornering: tyres hold ~20% more sideways than a road car, which
+ // gives Forza Horizon-style turn-in without longer braking distances.
+ const corner=bike?1:1.2-.2*p.drift
+ const aMax=g*c.mu*p.grip*corner
  const limit=Math.atan(L*aMax/Math.max(1,u*u))+frontPeak*.7
  // Progressive response: partial input gives fine corrections at speed, and
  // the full angle is still there when the key is held.
@@ -148,7 +151,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  // Drive and engine braking at the rear wheel.
  let engine=transmission(p,c,dt,locked)
  // Light stability control: trims power when the car slides unintentionally.
- if(!bike)engine*=1-.65*curve(Math.abs(beta),.08,.24)*(1-p.drift)
+ if(!bike&&u>0)engine*=1-.65*curve(Math.abs(beta),.08,.24)*(1-p.drift)
  const engineBrake=(.35+.94*p.rpm/c.red)*Math.tanh(u/4)
  const reverse=-4.05*pedal*(1-curve(-u,7,10))
  const drive=gas<0?reverse:engine-engineBrake*(1-p.throttle)
@@ -182,8 +185,9 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  // Integrate the chassis in substeps so stiff tyre forces stay stable.
  const n=Math.ceil(dt*600),h=dt/n,inv=bike?14:18
  const slipLimit=.06+.77*p.drift
- const travel=curve(Math.abs(u),1.2,3.5)
- const stability=3*(1-p.drift)*curve(Math.abs(u),4,9)
+ // Reversing follows the wheels like a parking manoeuvre up to ~25 km/h.
+ const travel=u<0?curve(-u,7,12):curve(Math.abs(u),1.2,3.5)
+ const stability=(u<0?0:2.2)*(1-p.drift)*curve(Math.abs(u),4,9)
  let rim=p.rearSpeed,sumX=0,sumY=0,frontLat=0
  const cs=Math.cos(p.wheel),sn=Math.sin(p.wheel)
  for(let i=0;i<n;i++){
@@ -193,7 +197,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
   const alphaF=Math.atan2(wt,Math.max(Math.abs(wl),.5))
   let fx=braking?-Math.sign(wl)*(.98-.16*Math.abs(p.steer))*fMax*longitudinal*p.pressure:0
   const latCap=Math.sqrt(Math.max(0,fMax*fMax-(fx/longitudinal)**2))
-  let fy=-latCap*tyre(Math.abs(alphaF)/frontPeak)*Math.sign(alphaF)
+  let fy=-latCap*corner*tyre(Math.abs(alphaF)/frontPeak)*Math.sign(alphaF)
   // Never push harder than needed to stop the contact sliding this substep.
   fy=clamp(fy,-Math.abs(wt)/(2*h),Math.abs(wt)/(2*h))*frontContact
   // Brake force stays available: braking drops a wheelie within ~0.1 s.
@@ -208,7 +212,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
   const sy=Math.atan2(vr,Math.max(Math.abs(u),.5))/rearPeak
   const mag=Math.hypot(sx,sy)
   const force=mag>1e-7?rMax*tyre(mag)/mag:0
-  let rx=force*sx,ry=-force*sy
+  let rx=force*sx,ry=-force*sy*corner
   ry=clamp(ry,-Math.abs(vr)/(2*h),Math.abs(vr)/(2*h))
   if(!locked&&!braking){
    // Traction control trims positive torque to a slip ceiling, never adds.
@@ -229,7 +233,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
   const pathRate=fyTotal/Math.max(Math.abs(u),3)
   const damper=bike?0:stability*(pathRate-r)
   // Spin recovery: an unintended slide straightens itself unless drifting.
-  const recover=bike?0:5*beta*(1-p.drift)*curve(Math.abs(beta),.1,.3)*curve(Math.abs(u),4,9)
+  const recover=bike||u<0?0:5*beta*(1-p.drift)*curve(Math.abs(beta),.1,.3)*curve(Math.abs(u),4,9)
   const yaw=(fby*lf-ry*lr)/c.inertia+assist+damper+recover-.3*r
   const oldU=u
   u+=(fxTotal+r*v)*h

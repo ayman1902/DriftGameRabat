@@ -69,7 +69,7 @@ function run(){
  scene.add(...models,shadow)
  const population=cityView(scene),directions=guide(scene)
  stage='controls'
- let savedCar=p.car,savedPlane=p.plane,home=true,startMode="air",paused=true,hide=false,cam=0,quality=desktop?1:0,scale=1,yaw=p.yaw,orbit=-.36,lift=0,intro=true,drag,fps=0
+ let jolt=0,lastHit=0,savedCar=p.car,savedPlane=p.plane,home=true,startMode="air",paused=true,hide=false,cam=0,quality=desktop?1:0,scale=1,yaw=p.yaw,orbit=-.36,lift=0,intro=true,drag,fps=0
  const sfx=audioSystem()
  const buttons=Array.from($('rides').children)
  function select(i,variant){
@@ -262,7 +262,7 @@ function run(){
   yaw+=angle(p.yaw+lead-(fly?0:p.slip*.65)-yaw)*(1-Math.exp(-(fly?5:13)*dt))
   let a=(hood?p.yaw:yaw)+orbit,wide=cam===1
   let back=hood?0:liner?(p.plane===3?1.37:1)*(wide?115:79):fly?(wide?45:28):bike?(wide?8:5.58):wide?10.5:intro?6.78:7.35
-  let pitch=fly?p.flightPath*(hood?1:.89):p.pitch*.72+clamp(p.ax*.00195,-.028,.021)
+  let pitch=fly?p.flightPath*(hood?1:.89):p.pitch*.72+clamp(p.ax*.0042,-.05,.038)
   let height=hood?(fly?1.5:bike?1.45:1.18):liner?(wide?29:19.2):fly?(wide?11:6.7):wide?4.45:intro?2.05:2.47
   if(bike){height+=p.wheelie*(hood?.78:.47);pitch+=p.wheelie*(hood?.27:.057)}
   if(!fly&&!hood&&!intro)back+=clamp(p.ax*.067,-.55,.47)+Math.min(.74,sp*.017)
@@ -271,6 +271,15 @@ function run(){
   if(hood&&!fly&&!bike){camera.position.x-=Math.cos(a)*.31;camera.position.z+=Math.sin(a)*.31}
   camera.position.y=Math.max(camera.position.y,ground(camera.position.x,camera.position.z)+.59)
   camera.rotation.set(pitch-lift-(hood?.036:fly?.148:wide?.233:intro?.101:.143),a,fly?p.bank*(hood?.92:.36):p.lean*(bike?(hood?.72:.18):.34),'YXZ')
+  // Weight: road buzz that grows with speed, and a jolt on hard contact.
+  if(!fly&&!home){
+   const now=performance.now()/1000,v=Math.abs(p.speed)
+   if(p.hit!==lastHit){jolt=Math.min(.022,(p.impact||5)*.0016);lastHit=p.hit}
+   jolt=Math.max(0,jolt-dt*.05)
+   const buzz=Math.min(1,v/60)*(hood?.0035:.0024)+jolt
+   camera.rotation.x+=Math.sin(now*43)*buzz+Math.sin(now*17.3)*buzz*.6
+   camera.rotation.z+=Math.sin(now*31.7)*buzz*.7
+  }
   if(p.frame){
    if(flightFrame!==p.frame){chase.copy(p.frame);rollOffset=0}
    // Hold the horizon during a free roll so the whole rotation is visible.
