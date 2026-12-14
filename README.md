@@ -31,7 +31,7 @@ The [route tests](project/tests/city.mjs) exercise all 42 ordered trips between 
 
 Auto mode starts at up to 1920 × 1080 and adjusts rendering resolution as load changes. Native holds the initial resolution. Use Eco for a lower fixed resolution.
 
-The [handling tests](project/tests/handling.mjs) measure how long it takes chassis rotation to reverse after a half-second coasting turn. At 90 km/h the Veloce GT took 108 ms, down from 117 ms in v0.7.0 and 208 ms in v0.6.1. The test also checks both directions at 35, 60, 130 and 180 km/h. These timings measure simulated rotation and exclude display and keyboard latency.
+The [driving model](project/src/roadPhysics.js) is a two-axle tyre model: a Pacejka-shaped grip curve that peaks and then falls away, one friction budget per tyre shared between drive, braking and cornering, smoothed weight transfer, and caster that turns the wheels toward the direction of travel when the rear steps out. A sideslip damper keeps long corners steady, and a separate drift assist holds the slide angle you ask for with the steering. The [handling tests](project/tests/handling.mjs) measure how long chassis rotation takes to reverse after a half-second coasting turn: 158–208 ms for the Veloce GT between 35 and 180 km/h. Steering builds up more slowly at highway speed, so a short tap makes a lane correction rather than a swerve. These timings measure simulated rotation and exclude display and keyboard latency.
 
 ## Agdal edition
 
@@ -58,7 +58,7 @@ Press **M** and click a street or a numbered destination. Scroll to zoom, drag t
 
 ## Braking and nitro
 
-In the 120 Hz simulation, the Veloce GT stops from 100 km/h in 29.3 m on dry pavement. The test starts at the brake command and excludes reaction time. Pressing both brakes gives the service brake priority. Nitro cuts out during braking and recharges when you release Shift. The segmented gauge shows the remaining charge.
+In the 120 Hz simulation, the Veloce GT stops from 100 km/h in 28.8 m on dry pavement. The test starts at the brake command and excludes reaction time. Pressing both brakes gives the service brake priority. Nitro cuts out during braking and recharges when you release Shift. The segmented gauge shows the remaining charge.
 
 ## Your first drift
 

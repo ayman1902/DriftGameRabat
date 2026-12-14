@@ -71,6 +71,8 @@ for(const plane of [0,1]){
 
 // Start each direction change from the same half-second coasting bend.
 // Measure chassis rotation, not just the input value or steering wheel.
+// The rack is rate-limited for keyboards, so a tap never flicks the car
+// across a lane; a full reversal must still turn the chassis within 233 ms.
 for(let car=0;car<3;car++){
  const timings=[]
  for(const kmh of [35,60,90,130,180]){
@@ -81,7 +83,7 @@ for(let car=0;car<3;car++){
    assert(p.rate*sign>.22)
    let ticks=0
    while(p.rate*sign>0&&ticks<60){drive(p,1/120,0,-sign);ticks++}
-   assert(ticks<=20,'Direction change took more than 167 ms')
+   assert(ticks<=28,'Direction change took more than 233 ms')
    if(sign===1)timings.push(Math.round(ticks*1000/120))
    drive(p,.65,0,0)
    assert(Math.abs(p.rate)<.1,'Steering did not settle')

@@ -73,7 +73,7 @@ export function cruise(){
  p.speed=clamp(p.speed,11,21)
  Object.assign(p,follow(p.distance,1.42))
  clearSpawn();syncRoadSpeed(p)
- toast('Rabat cruise   â€¢   Steer to take over')
+ toast('Rabat cruise   •   Steer to take over')
 }
 function hit(){
  if(Math.abs(p.speed)>2.5){p.hit++;p.impact=Math.abs(p.speed)}

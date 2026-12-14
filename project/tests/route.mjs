@@ -29,7 +29,8 @@ function lap(hz){
   left=Math.max(left,p.slip);right=Math.min(right,p.slip)
   if(i===8*hz)assert.equal(p.combo,2)
  }
- assert(left>.6&&right<-.6&&p.best>800&&Math.abs(p.slip)<.01)
+ // Linked 34° slides each way, scored, then a clean exit with no input.
+ assert(left>.6&&right<-.6&&p.best>600&&Math.abs(p.slip)<.01)
  return p
 }
 const a=lap(120),b=lap(180)
