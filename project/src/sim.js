@@ -1,4 +1,4 @@
-import {setAcro} from './aerobatics.js'
+import {alignJet} from './aerobatics.js'
 import {cityStep,traffic} from './city.js'
 export {traffic}
 import {syncRoadSpeed} from './roadPhysics.js'
@@ -10,10 +10,11 @@ export const keys=new Set()
 export const damp=(a,b,d,t)=>mix(a,b,1-Math.exp(-d*t))
 export const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 function takeoff(){
- p.y=Math.max(clearance(p.x,p.z)+94,p.plane?218:162)
- p.speed=p.plane?134:95;p.bank=p.pitch=0;p.cruise=false;p.off=false
+ p.y=Math.max(clearance(p.x,p.z)+94,p.plane?218:240)
+ p.speed=p.plane?134:115;p.bank=p.pitch=0;p.cruise=false;p.off=false
  p.throttle=p.lever=p.plane?.52:.42
- p.alpha=p.plane?.109:.059
+ p.alpha=p.plane?.109:.0365
+ if(!p.plane)alignJet(p)
 }
 function clearSpawn(){
  for(let i=traffic.length-1;i>=0;i--){
@@ -57,7 +58,7 @@ export function cruise(){
  p.speed=clamp(p.speed,11,21)
  Object.assign(p,follow(p.distance,1.42))
  clearSpawn();syncRoadSpeed(p)
- toast('Rabat cruise   •   Steer to take over')
+ toast('Rabat cruise   â€¢   Steer to take over')
 }
 function hit(){
  if(Math.abs(p.speed)>2.5){p.hit++;p.impact=Math.abs(p.speed)}
@@ -131,15 +132,7 @@ function drive(dt,go,turn,drift){
  if(points>15)toast('Drift   +'+points+'    /    Best  '+p.best)
  if(p.off&&!onLand(x,z)){reset();toast('Back on the road')}
 }
-export function toggleAcro(){
- if(p.type!==2||p.plane){toast('Choose the sport jet for aerobatics');return}
- if(p.returning){toast('Wait until the turn is complete');return}
- setAcro(p,!p.acro)
- if(p.acro&&p.speed<165)p.lever=Math.max(.8,p.lever)
- toast(p.acro?'AEROBATICS   /   Hold pitch for a loop or bank for a roll':'Level assist on')
- hints(true,p)
-}
-function fly(dt,go,turn,up){
+function fly(dt,go,turn,up,roll,level){
  const x=p.x-(bounds[0]+bounds[2])/2,z=p.z-(bounds[1]+bounds[3])/2,r=Math.hypot(x,z)
  const diff=angle(Math.atan2(x,z)-p.yaw),inbound=Math.cos(diff)
  if(r>(p.plane?3930:4650)&&!p.returning&&inbound<.05){
@@ -153,23 +146,27 @@ function fly(dt,go,turn,up){
  const margin=p.plane?23:8
  let floor=clearance(p.x,p.z)+margin
  for(let n=1;n<=12;n++){
-   const d=n*p.speed*.1
+   const d=n*p.speed*Math.cos(p.flightPath)*.1
    floor=Math.max(floor,clearance(p.x-d*Math.sin(p.yaw),p.z-d*Math.cos(p.yaw))+margin-n*.75)
  }
- const wasAcro=p.acro
- wings(p,dt,go,turn,up,floor)
- if(wasAcro&&!p.acro){hints(true,p);toast('Recovery   /   Level assist on')}
+ wings(p,dt,go,turn,up,floor,roll,level)
+ // Last-resort terrain contact must correct the velocity frame too.
  const min=clearance(p.x,p.z)+margin-1
- if(p.y<min){p.y=min;p.flightPath=Math.max(p.flightPath,0);p.pitch=Math.max(p.pitch,0);p.climb=Math.max(p.climb,0)}
+ if(p.y<min||p.y>1540){
+   p.flightPath=p.y<min?Math.max(p.flightPath,0):Math.min(p.flightPath,0)
+   p.y=clamp(p.y,min,1540);p.pitch=p.flightPath;p.climb=p.speed*Math.sin(p.flightPath)
+   if(p.frame)alignJet(p)
+ }
 }
 export function step(dt){
  const held=(...codes)=>+codes.some(c=>keys.has(c))
  const gas=held('KeyW','ArrowUp'),brake=held('KeyS','ArrowDown')
  const go=p.type===2?held('KeyW')-held('KeyS'):brake?(gas?-2:-1):gas
  const turn=held('KeyA','ArrowLeft')-held('KeyD','ArrowRight')
+ const roll=p.type===2&&!p.plane?held('KeyQ')-held('KeyE'):0
  const space=held('Space'), boost=held('ShiftLeft','ShiftRight')
  cityStep(p,dt)
- if(go||turn||space||boost||keys.has("ArrowUp")||keys.has("ArrowDown")){p.cruise=false;fadeHelp()}
+ if(go||turn||roll||space||boost||keys.has("ArrowUp")||keys.has("ArrowDown")){p.cruise=false;fadeHelp()}
  p.boost=boost&&p.fuel>0&&(go>0||p.type===2)
  if(!boost||p.boost)p.fuel=clamp(p.fuel+dt*(p.boost?-.19:.108),0,1)
  if(p.cruise){
@@ -192,6 +189,10 @@ export function step(dt){
    p.rate=damp(p.rate,angle(p.yaw-before)/dt,6,dt)
    p.lean=damp(p.lean,clamp(p.rate*p.speed,-11,11)*(p.type===1?.051:-.003),7,dt)
    fadeHelp()
- }else if(p.type===2)fly(dt,go,turn,held('Space',p.aircraftPitch?'ArrowDown':'ArrowUp')-held('KeyQ','KeyE',p.aircraftPitch?'ArrowUp':'ArrowDown'))
+ }else if(p.type===2){
+   const pull=held('Space',p.aircraftPitch?'ArrowDown':'ArrowUp')
+   const dive=held(p.aircraftPitch?'ArrowUp':'ArrowDown')||(p.plane&&held('KeyE','KeyQ'))
+   fly(dt,go,turn,pull-dive,roll,keys.has('KeyX'))
+ }
  else drive(dt,go,turn,space)
 }

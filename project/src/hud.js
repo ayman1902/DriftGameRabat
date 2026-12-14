@@ -62,8 +62,8 @@ export function hud(p){
  $('tachbar').style.background=p.rpm>p.redline*.9?'#ff4878':'#fff'
  $('flight').hidden=!fly
  if(fly){
-  $('horizon').style.transform='translateY('+climbOffset(p)+'px) rotate('+p.bank*(p.acro?1:.65)+'rad)'
-  $('flightState').textContent=p.returning?'RETURNING':p.stall?'STALL  •  POWER UP':p.recovery?'PULL UP':((p.acro?'ACRO  ':'')+p.loadG.toFixed(1)+' G   '+(p.brakeAir>.4?'AIR BRAKE':Math.round(p.bank*57.3)+'° BANK'))
+  $('horizon').style.transform='translateY('+climbOffset(p)+'px) rotate('+p.bank+'rad)'
+  $('flightState').textContent=p.returning?'RETURNING':p.stall?'STALL  •  POWER UP':p.recovery?'RECOVERING':(p.loadG.toFixed(1)+' G   '+(p.brakeAir>.4?'AIR BRAKE':Math.round(p.bank*57.3)+'° BANK'))
   $('flightState').style.color=p.stall||p.recovery?'#ffbd71':''
  }
  $('fill').style.width=p.fuel*100+'%'
@@ -83,7 +83,7 @@ export function toast(s){
 }
 export function hints(fly,p){
  const pitch=p?.aircraftPitch===false?'↑ Climb   ↓ Dive':'↓ Pull up   ↑ Dive'
- const plane='<kbd>'+pitch+'</kbd> <kbd>← →</kbd> '+(p?.acro?'Roll':'Bank')+' <kbd>W S</kbd> Power'+(p?.plane?'':' <kbd>X</kbd> '+(p?.acro?'Level assist':'Aerobatics'))
+ const plane='<kbd>'+pitch+'</kbd> <kbd>← →</kbd> Bank <kbd>W S</kbd> Power'+(p?.plane?'':' <kbd>Q E</kbd> Roll <kbd>X</kbd> Level')
  $('hint').innerHTML=(fly?plane:'<kbd>W</kbd> Gas <kbd>S</kbd> Brake <kbd>A D</kbd> Steer <kbd>Space</kbd> Drift <kbd>B</kbd> Park')+' <kbd>M</kbd> Map'
  $('hint').hidden=false;clearTimeout(timer2);timer2=null
 }

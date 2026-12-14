@@ -29,7 +29,9 @@ In a source checkout, the **project** folder holds the source, screenshots, buil
 
 The [route tests](project/tests/city.mjs) exercise all 42 ordered trips between seven destinations. A [separate test](project/tests/route.mjs) samples the 4.71 km cruise loop every metre to check lane position and building intersections.
 
-On an Intel Iris Xe laptop at 1920 × 1080 in Auto mode, the Windows smoke test sampled **50 FPS** during a drift at 1536 × 864 and **52 FPS** in flight at 1728 × 972. These are two readings from one run. The game adjusts its internal resolution as rendering load changes.
+The Windows smoke test sampled 56 FPS in flight and 59 FPS during a drift at 1920 × 1080 on an Intel Iris Xe laptop in Auto mode. These are two readings from one run. The game adjusts its rendering resolution as load changes.
+
+The [handling tests](project/tests/handling.mjs) measure how long it takes chassis rotation to reverse after a half-second coasting turn. At 90 km/h the Veloce GT took 117 ms, down from 208 ms in v0.6.1. The test also checks both directions at 35, 60, 130 and 180 km/h. These timings measure simulated rotation and exclude display and keyboard latency.
 
 ## Agdal edition
 
@@ -60,11 +62,15 @@ Press **S** or **↓** to brake, even with the accelerator or boost held down. K
 
 Link slides within 1.7 seconds to raise your multiplier, up to ×5. Straighten and drive cleanly to bank the points. A collision breaks the chain. Best scores last for the current session. Press **B** to return to the start.
 
-## Fly a loop or roll
+## Fly a climbing turn, loop or roll
 
-Select **Raptor 22** in the garage. In level flight press **X** to enter aerobatics. This disengages auto-leveling and raises the power lever to at least 80% at ordinary entry speeds. From the default spawn, hold **↓** for a loop, or hold **←** or **→** for a roll. Release a little before you reach level flight to allow for momentum. Try a loop at about 95–130 m/s with the throttle near 80%. At higher speeds and power a loop takes more space.
+Choose **Raptor 22** in the garage. From the default spawn, hold **← + ↓** for a climbing left turn. Release **←** to straighten the wings while you keep pulling. Use **→ + ↑** for a descending right turn.
 
-Press **X** again to level out or **R** to reset. Low airspeed, ground proximity, altitude and the outer boundary can trigger assisted recovery. Concorde stays in assisted flight. **I** swaps pitch direction for both planes until you close the game.
+- Hold **↓** from level flight to loop. As the horizon comes back into view, ease off the key a little before level flight.
+- Hold **Q** or **E** to roll. These inputs work alongside pitch and power. On a French AZERTY keyboard the same physical keys are **A** and **E**.
+- Hold **X** to level the sport jet or press **R** to reset. **I** swaps pitch direction for both aircraft.
+
+Airspeed drops during sustained climbs. Increase power with **W** or ease off the pitch input if the stall warning appears. The game assists near rooftops, the altitude ceiling and the map boundary. Concorde uses gentler bank and pitch limits.
 
 ## Controls
 
@@ -74,9 +80,10 @@ Press **X** again to level out or **R** to reset. Low airspeed, ground proximity
 | 1, 2, 3 | Selected car, bike, selected aircraft |
 | WASD, ZQSD or arrows | Drive, brake, reverse and steer on the ground. |
 | Space | Handbrake on the ground |
-| Jet ↓ / ↑ | Pull up / dive. Space pulls up and E dives. |
-| I / X | Swap arrow pitch direction / toggle aerobatics in the sport jet |
-| Jet ← / → | Bank left / right, or roll in aerobatics |
+| Jet ↓ / ↑ | Pull up / dive. Space also pulls up. |
+| Jet ← / → | Bank and turn. Combine with ↓ or ↑ to climb or descend. |
+| Q / E | Roll left / right in the sport jet |
+| I / X | Swap pitch direction / hold to level the sport jet |
 | Jet W / S | Raise / lower engine power. Release to keep the setting. Hold S at low power for the air brake. |
 | Shift | Boost. Release to recharge. |
 | B | Enter Drift Park in the car |
@@ -92,9 +99,13 @@ Auto quality starts at native resolution on this laptop and reduces the 3D rende
 
 ## Handling and flight
 
+The steering rack responds quickly to a direction change and becomes less sensitive to short taps as speed rises. Brake pressure builds progressively and eases at the front tires when steering. The suspension reacts to weight transfer and rough shoulders.
+
 Gear changes interrupt torque briefly. The engine note, tachometer and driven wheels share a gearbox model. Rear tire speed changes independently of road speed, so locking or spinning the tires leaves less grip for cornering. The model uses the [force and slip relationship described by MathWorks](https://www.mathworks.com/help/sdl/ref/tireroadinteractionmagicformula.html) and ideas from [Stanford’s drift control research](https://ddl.stanford.edu/publications/journal/towards-automated-vehicle-control-beyond-stability-limits-drifting-along). Its tire curve, tuning and steering assistance are original game approximations.
 
 Watch the climb rate when reversing pitch. Changing the nose attitude takes effect before the climb reverses. Banking diverts some lift into the turn. A steep climb costs speed, and you can stall if you run out of lift. Release the climb key and increase power to recover. The game assists near terrain and the map edge.
+
+The sport jet tracks its direction of travel with a quaternion. The simulation resolves gravity along the moving axes and tilts the lift vector as the plane banks. The same calculations drive turns, loops and inverted flight. Free roll directly controls the roll rate. A coordinated descending turn reduces lift while keeping the turn in the requested direction.
 
 The flight model uses [NASA’s lift equation](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/lift-equation/) and [induced drag relationship](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/induced-drag-coefficient/). The Concorde model draws on [British Airways’ published dimensions](https://www.britishairways.com/en-us/information/about-ba/history-and-heritage/celebrating-concorde) and [the Museum of Flight’s description of the delta wing](https://www.museumofflight.org/Exhibits-and-Events/Aircraft/concorde). Both aircraft are tuned for local subsonic flight. The game uses a simplified flight model with automatic leveling and a protective altitude floor. It does not simulate supersonic travel, runway operations or certified aircraft performance.
 
@@ -105,6 +116,10 @@ The game uses real road alignments and building footprints in and around Agdal i
 Up to 40 nearby vehicles follow lanes, brake and turn at junctions. Up to 43 pedestrians walk along the sidewalks. They are scenery and have no collision response. The game populates nearby streets as you travel, so individual cars and pedestrians can change when you return. Traffic uses simplified junction rules. Occasional overlaps are possible at intersections. The vehicles use keyboard assists. The neighborhood, controls, intersections and vehicle dynamics have been tested locally. Performance can vary with graphics settings and other applications.
 
 Façades, some building heights, landmarks, planting, traffic, road widths and Drift Park are artistic approximations. The terrain is simplified. Streets allow travel in either direction and the game is unsuitable for navigation. Small props and cones are decorative. Flight assists keep the jet above obstacles and steer it back near the boundary.
+
+### Handling references
+
+The tuning draws on [Playground Games’ discussion of braking and suspension](https://www.gamespot.com/articles/forza-horizon-5-was-developed-in-three-years-instead-of-two-and-it-shows/1100-6496942/), the [Microsoft Flight Simulator physics primer](https://docs.flightsimulator.com/msfs2024/flighting/samples-tutorials/primers/flight-model-physics-primer/) and [NASA’s explanation of banked turns](https://www.grc.nasa.gov/www/k-12/VirtualAero/BottleRocket/airplane/turns.html). Visual references include [Drift Mechaniks’ track footage](https://commons.wikimedia.org/wiki/File:Drifting.webm) and [a barrel roll over Pirkkala](https://commons.wikimedia.org/wiki/File:Barrel_roll_1.webm). The game uses original code and tuning.
 
 ## Releases
 

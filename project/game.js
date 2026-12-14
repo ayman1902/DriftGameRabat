@@ -13,7 +13,7 @@ import {skyWater} from './src/art.js'
 import {world} from './src/world.js'
 import {rides,blob} from './src/rides.js'
 import {$,drawMap,hud,map,hints,toast} from './src/hud.js'
-import {p,keys,change,toggleAcro,step,traffic,cruise,reset,angle,damp} from './src/sim.js'
+import {p,keys,change,step,traffic,cruise,reset,angle,damp} from './src/sim.js'
 
 import {effects,avoidWalls,tireMarks} from './src/effects.js'
 const desktop=document.documentElement.dataset.runtime==='windows' && window.chrome?.webview
@@ -129,7 +129,6 @@ function run(){
   if(['Escape','KeyM','KeyP'].includes(k)){pause(!paused);return}
   if(k==='KeyI'){switchPitch();return}
   if(paused)return
-  if(k==='KeyX'){toggleAcro();return}
   keys.add(k)
   if(['KeyW','KeyS','KeyA','KeyD','KeyT','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(k))intro=false
   if(/^Digit[123]$/.test(k))select(+k[5]-1)
@@ -149,7 +148,7 @@ function run(){
  $('view').onlostpointercapture=()=>drag=null
  
  const chase=new T.Quaternion(),trim=new T.Quaternion(),angles=new T.Euler(0,0,0,'YXZ')
- let followingRoll=false
+ let flightFrame=null
  function render(dt,t){
   const fly=p.type===2,bike=p.type===1,sp=Math.abs(p.speed),hood=cam===2
   const index=vehicleIndex(p),liner=fly&&p.plane===1
@@ -158,9 +157,9 @@ function run(){
   model.position.set(p.x,p.y+p.roadLift,p.z)
   let tilt=fly?0:p.lean
   model.rotation.set(p.pitch+(fly?0:p.heave),p.yaw,p.bank+tilt,'YXZ')
-  if(p.acro){
+  if(p.frame){
    model.quaternion.copy(p.frame)
-   model.rotateX(p.alpha-.042)
+   model.rotateX(p.alpha-.0365)
   }
   for(const wheel of model.userData.wheels){
    const front=wheel.position.z<0
@@ -201,14 +200,17 @@ function run(){
   if(hood&&!fly&&!bike){camera.position.x-=Math.cos(a)*.31;camera.position.z+=Math.sin(a)*.31}
   camera.position.y=Math.max(camera.position.y,ground(camera.position.x,camera.position.z)+.59)
   camera.rotation.set(pitch-lift-(hood?.036:fly?.148:wide?.233:intro?.101:.143),a,fly?p.bank*(hood?.92:.36):p.lean*(bike?(hood?.72:.18):.34),'YXZ')
-  if(p.acro){
-   if(!followingRoll)chase.copy(p.frame)
-   chase.slerp(p.frame,1-Math.exp(-dt*(hood?50:11)))
+  if(p.frame){
+   if(flightFrame!==p.frame)chase.copy(p.frame)
+   chase.slerp(p.frame,1-Math.exp(-dt*(hood?58:14)))
    camera.quaternion.copy(chase).multiply(trim.setFromEuler(angles.set(-lift,orbit,0)))
+   // Let the jet bank against the horizon without a camera flip at vertical.
+   if(!hood)camera.rotateZ(-.54*Math.sin(p.bank)*Math.cos(p.flightPath))
    camera.position.set(0,height,back).applyQuaternion(camera.quaternion).add(model.position)
+   camera.position.y=Math.max(camera.position.y,ground(camera.position.x,camera.position.z)+.59)
    camera.rotateX(hood?-.03:-.148)
   }
-  followingRoll=p.acro
+  flightFrame=p.frame
   camera.near=fly?1.25:.12
   camera.fov=damp(camera.fov,(hood&&!fly?69:intro?52:56)+Math.min(hood?7:16,sp*(fly?.105:.355))+(p.boost?7:0),4,dt);camera.updateProjectionMatrix()
   scene.fog.density=fly?.00055:quality===2?.0026:.00172
@@ -237,7 +239,7 @@ function run(){
    t+=dt;render(dt,t)
    if(t-lastUI>.05){
     hud(p);lastUI=t
-    if(desktop){canvas.dataset.traffic=traffic.length;canvas.dataset.people=people.length;canvas.dataset.time=t;canvas.dataset.altitude=Math.round(p.y);canvas.dataset.climb=Math.round(p.climb);canvas.dataset.roll=p.acro?p.bank:0}
+    if(desktop){canvas.dataset.traffic=traffic.length;canvas.dataset.people=people.length;canvas.dataset.time=t;canvas.dataset.altitude=Math.round(p.y);canvas.dataset.climb=Math.round(p.climb);canvas.dataset.roll=p.bank}
    }
    if(raw<.5)elapsed+=raw,ticks++
    if(elapsed>=2){

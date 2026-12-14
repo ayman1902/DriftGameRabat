@@ -199,10 +199,14 @@ internal sealed class GameWindow : Form {
             await Task.Delay(480);
             var bike = await core.ExecuteScriptAsync("document.getElementById('stat').textContent");
             await core.ExecuteScriptAsync("document.querySelector('[aria-label=Jet]').click()");
-            await core.ExecuteScriptAsync("key('ArrowDown')");
+            await HoldFor(130);
+            var startAltitude = await core.ExecuteScriptAsync("Number(document.getElementById('view').dataset.altitude)");
+            await core.ExecuteScriptAsync("key('ArrowLeft');key('ArrowDown')");
             await HoldFor(1550);
             string high=await core.ExecuteScriptAsync("Number(document.getElementById('view').dataset.altitude)");
-            await core.ExecuteScriptAsync("key('ArrowDown','keyup');key('ArrowUp')");
+            int bank=Int32.Parse(await core.ExecuteScriptAsync("Math.round(Number(document.getElementById('view').dataset.roll)*57.3)"));
+            if(bank<35 || Int32.Parse(high)<Int32.Parse(startAltitude)+15) throw new Exception("Simultaneous bank and climb failed");
+            await core.ExecuteScriptAsync("key('ArrowLeft','keyup');key('ArrowDown','keyup');key('ArrowUp')");
             string low=high;
             int descent=0;
             for(int k=0;k<60;k++){
@@ -213,12 +217,12 @@ internal sealed class GameWindow : Form {
             }
             await core.ExecuteScriptAsync("key('ArrowUp','keyup')");
             var jet = await core.ExecuteScriptAsync("document.getElementById('stat').textContent");
-            await core.ExecuteScriptAsync("key('KeyR');key('KeyX');key('ArrowLeft')");
+            await core.ExecuteScriptAsync("key('KeyR');key('KeyQ')");
             await HoldFor(1080);
             var roll = await core.ExecuteScriptAsync("Math.round(Math.abs(Number(document.getElementById('view').dataset.roll))*57.3)");
             using(var shot=File.Create(Path.Combine(Program.Output,"acro.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
-            await core.ExecuteScriptAsync("key('ArrowLeft','keyup');key('KeyX')");
+            await core.ExecuteScriptAsync("key('KeyQ','keyup')");
             await core.ExecuteScriptAsync("document.getElementById('pause').click()");
             var fps = await core.ExecuteScriptAsync("document.getElementById('performance').textContent");
             await core.ExecuteScriptAsync("document.getElementById('places').lastElementChild.click();document.getElementById('jump').click();key('KeyW')");
@@ -267,7 +271,7 @@ internal sealed class GameWindow : Form {
             }
             File.WriteAllLines(Path.Combine(Program.Output,"test.txt"),new string[]{speed,bike,jet,fps,drift,combo,driftFps,sound,route,high,low,descent.ToString(),"Brake speed "+stopped,"Roll angle "+roll});
             if(Int32.Parse(stopped)>1 || Int32.Parse(roll)<84) throw new Exception("Service brake or aerobatic roll failed");
-            if(route.IndexOf("Road route")==route.LastIndexOf("Road route")||!route.Contains("true")||state.Contains("\"cars\":0")||state.Contains("\"walkers\":0")||Int32.Parse(high)<=162||Int32.Parse(low)>=Int32.Parse(high)||descent>=0) throw new Exception("Route or flight input failed");
+            if(route.IndexOf("Road route")==route.LastIndexOf("Road route")||!route.Contains("true")||state.Contains("\"cars\":0")||state.Contains("\"walkers\":0")||Int32.Parse(low)>=Int32.Parse(high)||descent>=0) throw new Exception("Route or flight input failed");
             if (!drift.Contains("DRIFT")||!combo.Contains("×2")||!sound.Contains("Muted")) throw new Exception("Drifting or effects test failed");
             if (Int32.Parse(speed)<1 || !bike.Contains("KOI") || !jet.Contains("RAPTOR")) throw new Exception("Vehicle test failed");
         } catch(Exception ex) { Program.Error(ex); }
