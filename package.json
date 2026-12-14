@@ -1,15 +1,16 @@
 {
   "name": "drift",
   "version": "0.6.0",
-  "description": "Drift - Rabat",
+  "description": "An offline 3D driving and flight game set in Agdal, Rabat",
   "main": "game.js",
   "scripts": {
     "build": "node build.cjs",
+    "verify": "npm test && npm run build && node tests/bundle.mjs",
     "test": "node tests/route.mjs && node tests/city.mjs && node tests/handling.mjs && node tests/controls.mjs && node tests/scenery.mjs",
     "build:laptop": "node build.cjs && powershell.exe -NoProfile -File desktop/build.ps1"
   },
   "keywords": [],
-  "author": "",
+  "author": "Ayman Belhaj",
   "license": "ISC",
   "dependencies": {
     "three": "^0.180.0"

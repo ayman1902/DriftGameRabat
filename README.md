@@ -106,6 +106,13 @@ Façades, some building heights, landmarks, planting, traffic, road widths and D
 
 ## Build and test
 
+Run the following on Node.js 22 to install the locked dependencies, run the simulation tests, build the standalone HTML and verify the embedded map.
+
+~~~sh
+npm ci
+npm run verify
+~~~
+
 The following commands require the source checkout. Run `npm ci` with Node.js 22 and then `npm run build:laptop` on Windows x64. Windows PowerShell and the .NET Framework compiler are required. The build downloads a pinned WebView2 SDK once. Run `npm run build` for just the standalone browser version. Run `npm test` for routing, traffic, pedestrian movement, contact, braking, stall recovery, steering from rest, reverse and linked drift checks. Running `Drift Rabat.exe` with the `--smoke-test` argument from a writable directory checks the desktop game, captures screenshots and writes diagnostics to `output/laptop`. The test mutes playback at the window while measuring the internal audio signal. After testing, run `powershell.exe -NoProfile -File desktop/package.ps1` to assemble and verify the Windows ZIP.
 
 For a map rebuild only, install Python packages osmium, shapely and networkx, save a Geofabrik Morocco PBF as `output/morocco.osm.pbf`, then run `python tools/extract.py` and `python tools/rabat.py` before rebuilding. No map download is needed for ordinary builds.
