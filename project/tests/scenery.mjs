@@ -9,9 +9,12 @@ globalThis.document={createElement(){return {getContext(){return ctx}}}}
 const {world}=await import('../src/world.js')
 const {rides}=await import('../src/rides.js')
 const scene=new T.Scene()
-world(scene)
+const landscape=world(scene)
+landscape.lighting(1)
 console.log('Loaded',scene.children.length,'chunks')
 const {models}=rides()
+const {airfield}=await import('../src/airfield.js')
+airfield(scene,models[4])
 console.log('Cars',models.length)
 for(const key of ['guide','cockpit','cityView']){
  const mod=await import('../src/'+key+'.js')

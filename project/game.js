@@ -29,7 +29,8 @@ function run(){
  stage='scenery'
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.09,5500)
  scene.fog=new T.FogExp2(0xf6d3b0,.00176)
- scene.add(new T.HemisphereLight(0xd7e7ff,0xe5c4ad,1.73))
+ const ambient=new T.HemisphereLight(0xd7e7ff,0xe5c4ad,1.73)
+ scene.add(ambient)
  let sun=new T.DirectionalLight(0xffd499,2.42)
  sun.position.set(-740,450,-380);scene.add(sun,sun.target)
  sun.castShadow=true
@@ -43,6 +44,24 @@ function run(){
  for(const model of models)model.traverse(o=>{if(o.isMesh)o.receiveShadow=true})
  const field=airfield(scene,models[4])
  scene.add(camera)
+ const periods=[
+  ['Sunset',[-.85,.25,-.45],0xf7ba80,2.3,0xffeadf,1.44,0xffc7a6,.18,.6],
+  ['Night',[-.21,.47,-.9],0xa3bfff,.86,0x889de2,.63,0x243152,1,0],
+  ['Morning',[.84,.36,-.3],0xffdfb8,2.12,0xf0f6ff,1.66,0xf8ddca,.05,.25],
+  ['Noon',[.4,.95,.21],0xfff5df,2.35,0xdcefff,1.85,0xb8d4ea,0,0]
+ ]
+ let period=0,light
+ function setTime(i){
+  period=i%periods.length
+  const [name,xyz,color,power,fill,strength,haze,night,dusk]=periods[period]
+  ambient.color.set(fill);ambient.intensity=strength;ambient.groundColor.set(period===1?0x9689bc:0xe5c4ad)
+  sun.color.set(color);sun.intensity=power;scene.fog.color.set(haze)
+  light={dir:new T.Vector3(...xyz).normalize(),haze:scene.fog.color.clone().convertLinearToSRGB().toArray(),night,dusk}
+  landscape.lighting(night);sx=Infinity
+  $('daytime').textContent=name+' · Y'
+ }
+ setTime(0)
+ $('daytime').onclick=()=>setTime(period+1)
  const interior=cockpit(camera)
  const particles=effects(scene),tracks=tireMarks(scene)
  const shadow=blob(3.85,6.85)
@@ -135,6 +154,7 @@ function run(){
   if(k==='KeyG'){openGarage();return}
   if(!paused)sfx.unlock()
   if(['Escape','KeyM','KeyP'].includes(k)){pause(!paused);return}
+  if(k==='KeyY'){setTime(period+1);if(!paused)toast(periods[period][0]);return}
   if(k==='KeyJ'||k==='KeyL'){flyFrom(k==='KeyJ'?'departure':'approach');return}
   if(k==='KeyI'){switchPitch();return}
   if(paused)return
@@ -237,12 +257,12 @@ function run(){
   const detailed=quality!==2&&!fly
   if(shading!==detailed||Math.hypot(sx-p.x,sz-p.z)>34){
    shading=detailed;sx=p.x;sz=p.z
-   sun.position.set(sx-185,112.5,sz-95);sun.target.position.set(sx,0,sz)
+   sun.position.set(sx,0,sz).addScaledVector(light.dir,245);sun.target.position.set(sx,0,sz)
    sun.castShadow=detailed
    renderer.shadowMap.needsUpdate=detailed
   }
   landscape(camera,quality===2?(fly?1300:580):fly?1930:970)
-  sky(camera,t);renderer.render(scene,camera)
+  sky(camera,t,light);renderer.render(scene,camera)
  }
  stage='first frame'
  drawMap();size();buttons[0].classList.add('on');hints(false,p)

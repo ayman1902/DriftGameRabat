@@ -187,6 +187,11 @@ internal sealed class GameWindow : Form {
             await Task.Delay(300);
             using (var shot = File.Create(Path.Combine(Program.Output,"route.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            await core.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyY'}))");
+            await HoldFor(380);
+            using(var shot=File.Create(Path.Combine(Program.Output,"night.png")))
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            await core.ExecuteScriptAsync("for(let i=0;i<3;i++)window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyY'}))");
             await core.ExecuteScriptAsync("window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}))");
             await HoldFor(1400);
             var speed = await core.ExecuteScriptAsync("Number(document.getElementById('num').textContent)");

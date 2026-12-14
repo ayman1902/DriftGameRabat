@@ -27,12 +27,13 @@ export function skyWater(scene){
   c.putImageData(im,0,0)
  })
  noise.colorSpace=T.NoColorSpace
- const u={tex:{value:noise},time:{value:0}}
+ const u={tex:{value:noise},time:{value:0},sun:{value:new T.Vector3()},haze:{value:new T.Vector3()},night:{value:0},dusk:{value:0}}
  const header=`
  uniform sampler2D tex;
  uniform float time;
  varying vec3 pos;
- const vec3 sun=normalize(vec3(-.85,.205,-.45));
+ uniform vec3 sun,haze;
+ uniform float night,dusk;
  float noise(vec2 p){return texture2D(tex,p*.00390625).r;}
  float fb(vec2 p){return noise(p)*.55+noise(p*2.12)*.28+noise(p*4.1)*.12+noise(p*8.)*.05;}
  vec3 sky(vec3 d){
@@ -47,7 +48,11 @@ export function skyWater(scene){
   color=mix(color,cloudCol,smoothstep(.535,.705,cloud)*.84*smoothstep(.03,.24,y));
   color+=vec3(.4,.222,.056)*pow(s,8.)+vec3(.405,.26,.104)*pow(s,105.)+vec3(.44,.305,.18)*pow(s,1080.);
   color=mix(min(color,vec3(1.,.986,.91)),vec3(1.,1.,.991),smoothstep(.99972,.9998,s));
-  return color;
+  color=mix(color,mix(haze,vec3(.25,.19,.47),smoothstep(.01,.55,y)),dusk*.58*(1.-pow(s,65.)));
+  float stars=step(.984,noise(floor(d.xz*680./(y+.24))))*smoothstep(.1,.38,y);
+  vec3 dark=mix(haze,vec3(.018,.033,.107),smoothstep(.0,.47,y));
+  dark+=vec3(.075,.094,.16)*cloud+stars*.46+vec3(.52,.65,.82)*pow(s,420.)+vec3(.9)*smoothstep(.99965,.99976,s);
+  return mix(mix(haze,color,smoothstep(0.,.135,y)),dark,night);
  }
  `
  function add(geo,frag){
@@ -68,19 +73,38 @@ export function skyWater(scene){
   vec3 c=mix(vec3(.04,.47,.55),vec3(.17,.22,.43),1.-abs(d.y));
   c=mix(c,sky(r),.21+.58*pow(1.-abs(d.y),5.));
   c+=vec3(1.,.7,.3)*pow(max(0.,dot(r,sun)),240.);
-  gl_FragColor=vec4(mix(c,vec3(.98,.81,.66),smoothstep(650.,3500.,distance(pos,cameraPosition))),1.);
+  gl_FragColor=vec4(mix(c*(1.-night*.5),haze,smoothstep(650.,3500.,distance(pos,cameraPosition))),1.);
  }`)
  water.position.y=-3.4;water.renderOrder=92
- return (camera,t)=>{sky.position.copy(camera.position);u.time.value=t}
+ return (camera,t,light)=>{
+  sky.position.copy(camera.position);u.time.value=t
+  u.sun.value.copy(light.dir);u.haze.value.fromArray(light.haze)
+  u.night.value=light.night;u.dusk.value=light.dusk
+ }
 }
 // Batch triangles by surface and island sector so distant details can be culled together.
 const color=new T.Color()
 export class Batch{
- constructor(){this.pos=[];this.rgb=[];this.uv=[]}
+ constructor(){
+  this.count=0;this.reserve(96)
+ }
+ reserve(n){
+  for(const [name,Type,len] of [['pos',Float32Array,3],['rgb',Uint16Array,3],['uv',Float32Array,2]]){
+   const array=new Type(n*len)
+   if(this[name])array.set(this[name])
+   this[name]=array
+  }
+ }
  tri(a,b,c,col,ua=[0,0],ub=[0,1],uc=[1,1]){
-   this.pos.push(...a,...b,...c);color.set(col)
-   for(let i=0;i<3;i++)this.rgb.push(color.r,color.g,color.b)
-   this.uv.push(...ua,...ub,...uc)
+   const i=this.count
+   if((i+3)*3>this.pos.length)this.reserve(i*2)
+   this.pos.set(a,i*3);this.pos.set(b,i*3+3);this.pos.set(c,i*3+6)
+   color.set(col)
+   for(let k=i*3;k<i*3+9;k+=3){
+    this.rgb[k]=Math.round(color.r*65535);this.rgb[k+1]=Math.round(color.g*65535);this.rgb[k+2]=Math.round(color.b*65535)
+   }
+   this.uv.set(ua,i*2);this.uv.set(ub,i*2+2);this.uv.set(uc,i*2+4)
+   this.count+=3
  }
  quad(a,b,c,d,col,s=1,t=1,v=0){
    this.tri(a,b,d,col,[0,v],[s,v],[0,t+v]);this.tri(b,c,d,col,[s,v],[s,t+v],[0,t+v])
@@ -95,7 +119,7 @@ export class Batch{
  }
  mesh(mat){
    let geo=new T.BufferGeometry()
-   for(const [k,a,n] of [['position',this.pos,3],['color',this.rgb,3],['uv',this.uv,2]])geo.setAttribute(k,new T.Float32BufferAttribute(a,n))
+   for(const [k,a,n] of [['position',this.pos,3],['color',this.rgb,3],['uv',this.uv,2]])geo.setAttribute(k,new T.BufferAttribute(a.slice(0,this.count*n),n,k==='color'))
    geo.computeVertexNormals();geo.computeBoundingSphere()
    return new T.Mesh(geo,mat)
  }

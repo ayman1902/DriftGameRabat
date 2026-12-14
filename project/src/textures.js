@@ -1,21 +1,46 @@
 import {paint} from './art.js'
 import {rand,pick} from './island.js'
 // A four-storey repeating facade, with baked recesses, grilles and balcony shadows.
-export function facade(style){
+function mosaic(c,y,size,width){
+ for(let x=0,i=0;x<width;x+=size,i++){
+  c.fillStyle=i%2?'#17695f':'#214468';c.fillRect(x,y,size,size)
+  c.save();c.translate(x+size/2,y+size/2);c.fillStyle='#f9edcb'
+  const r=size*.29
+  c.fillRect(-r,-r,r*2,r*2);c.rotate(Math.PI/4);c.fillRect(-r,-r,r*2,r*2)
+  c.fillStyle='#c38738';c.fillRect(-r*.6,-r*.6,r*1.2,r*1.2);c.restore()
+ }
+}
+export function facade(style,lights=false){
  return paint(1024,1024,(c,w,h)=>{
   let stone=style===2?'#e9ba88':'#f8f1df',frame=style===1?'#295f75':style===3?'#3b5b50':'#625549'
   function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
+  if(lights){
+   rect(0,0,w,h,'black')
+   const n=style===3?6:5
+   for(let row=0;row<4;row++)for(let j=0;j<n;j++){
+    if((row*7+j*13+style*2)%11>4)continue
+    const x=(j+.5)*w/n,y=row*256+82
+    for(let side of [-1,1])rect(x+side*18-14,y,28,91,row%2?'#ffbe72':'#ffe2a5')
+    rect(x-33,y+9,66,4,'black')
+    for(let k=-28;k<=28;k+=9)rect(x+k,y+68,2,23,'#341e19')
+   }
+   return
+  }
   rect(0,0,w,h,stone)
   for(let i=0;i<145000;i++)rect(rand(0,w),rand(0,h),rand(1,2.3),rand(1,3.4),i%2?'#402b1412':'#ffffff29')
   const n=style===3?6:5,d=w/n
   for(let floor=0;floor<4;floor++){
    let y=floor*256
    rect(0,y,w,14,'#593d2720');rect(0,y,w,4,'#52321540')
+   if(style===1||style===3)mosaic(c,y+222,16,1024)
    for(let j=0;j<n;j++){
     let x=j*d+d*.5,wide=style===0?115:89,lit=rand()<.09
     let l=x-wide*.5,high=style===3?156:135,top=y+56
     c.save()
     if(style===2||style===1){
+      c.beginPath();c.arc(x,top+35,wide*.6,Math.PI,Math.PI*2)
+      c.lineTo(x+wide*.6,top+high);c.lineTo(x-wide*.6,top+high);c.closePath()
+      c.lineWidth=9;c.strokeStyle=frame;c.stroke()
       c.beginPath();c.arc(x,top+32,wide/2+9,Math.PI,Math.PI*2);c.lineTo(x+wide/2+9,top+high+6);c.lineTo(l-9,top+high+6)
       c.closePath();c.fillStyle='#fff9ed';c.fill();c.clip()
     }
@@ -69,7 +94,23 @@ export function storefront(){
     c.fillStyle=g;c.fillRect(14,83,228,173)
     for(let k=0;k<14;k++){c.fillStyle=k%2?hue:'#efdeb9';c.fillRect(9+17*k,82,17,23)}
     c.fillStyle='#16141896';c.fillRect(14,105,228,24)
-    for(let j=0;j<4;j++){c.fillStyle='#e7bd83';c.fillRect(30+j*58,126,16,4)}
+    mosaic(c,4,16,256)
+    for(let row=0;row<3;row++){
+     c.fillStyle='#907456';c.fillRect(18,164+row*28,216,4)
+     for(let j=0;j<17;j++){
+      c.fillStyle=['#b47c48','#ceaa72','#36595b','#c87849','#ded6a7'][(row*4+j+3*i)%5]
+      const h=5+(j*31+i*13)%16;c.fillRect(22+j*12,164+row*28-h,9,h)
+     }
+    }
+    for(let j=0;j<4;j++){
+     const x=40+j*58
+     let warm=c.createRadialGradient(x,132,0,x,132,46)
+     warm.addColorStop(0,'#ffcd7aaa');warm.addColorStop(1,'#ffaa3300')
+     c.fillStyle=warm;c.fillRect(x-46,107,92,90)
+     c.fillStyle='#fff2ba';c.fillRect(x-8,126,16,4)
+    }
+    c.fillStyle='#182d39a9';c.fillRect(72,117,53,139)
+    c.fillStyle='#fde0a5';c.fillRect(113,173,3,27)
     for(let j=0;j<5;j++){c.fillStyle='#222526';c.fillRect(14+j*56,105,5,151)}
     c.restore()
    }

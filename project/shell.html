@@ -97,8 +97,8 @@ p{color:#bfc0d9;line-height:1.5;margin:14px 0}
 #vector:before,#vector:after{content:'';position:absolute;top:4px;width:13px;border-top:2px solid}
 #vector:before{right:12px}#vector:after{left:12px}
 #flightState{position:absolute;bottom:calc(50% + 23px);left:50%;transform:translateX(-50%);background:#0b223696;padding:3px 7px;border-radius:5px;white-space:nowrap;font:700 12px monospace;letter-spacing:1px}
-#hud:has(#flight:not([hidden])) #toast{top:63%;font-size:13px;padding:8px 13px}
-@media(max-height:550px){#hud:has(#flight:not([hidden])) #toast{top:66%}}
+#hud:has(#flight:not([hidden])) #toast{top:70%;font-size:13px;padding:8px 13px}
+@media(max-height:550px){#hud:has(#flight:not([hidden])) #toast{top:72%}}
 @media(max-width:1380px){#trip{top:14vh}#hint{font-size:11px}#openGarage{padding:7px}.brand,nav{zoom:.76}}
 @media(max-width:800px){#openGarage{font-size:11px}#hint{display:none}#description{font-size:12px}#values{gap:1vw}}
 #pitchMode{padding:3px 6px;font-size:13px;color:var(--mint)}
@@ -107,6 +107,7 @@ p{color:#bfc0d9;line-height:1.5;margin:14px 0}
 .airbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:10px;color:var(--mint);font-size:12px;letter-spacing:1px}.airbar b{margin-right:auto}.airbar button{padding:7px 10px;color:#c0fff8;background:#124244}
 #airInfo{position:absolute;left:50%;transform:translateX(-50%);top:61%;white-space:nowrap;padding:6px 10px;background:#09182abf;border-radius:5px;color:#b4ffeb;font:bold 13px monospace}
 #flightState.critical{color:white!important;background:#b8203a;padding:7px 12px;font-size:16px}
+@media(min-width:666px) and (max-height:720px){.panel{zoom:.84;max-height:112vh}.panel #board{height:39vh}.options{margin-top:8px}.panel button{padding:7px 9px}.panel section{padding:13px}.panel td{padding:4px 0}.panel h1{font-size:27px;margin:3px 0}}
 </style></head><body>
 <canvas id="view"></canvas>
 <div id="hud">
@@ -148,7 +149,7 @@ p{color:#bfc0d9;line-height:1.5;margin:14px 0}
 <tr><td>HUD / Fullscreen</td><td>H / F</td></tr>
 <tr><td>Map / Pause</td><td>M / Esc</td></tr>
 </table>
-<div class="options"><button id="fromPause">Garage · G</button><button id="quality"></button><button id="full">Fullscreen</button><button id="quit" hidden>Quit</button></div>
+<div class="options"><button id="fromPause">Garage · G</button><button id="daytime"></button><button id="quality"></button><button id="full">Fullscreen</button><button id="quit" hidden>Quit</button></div>
 <div id="audio"><button id="sound" title="N · Toggle sound effects"></button><input aria-label="Sound effects volume" id="volume" type="range" min="0" max="100" value="26"><kbd>N</kbd></div><p id="performance"></p>
 <button id="resume">Resume ride</button></section>
 </div></div>

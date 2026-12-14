@@ -1,6 +1,6 @@
 import {data,roads,nearest,rand,lotX,lotZ,driveway,inside,nearby,pad} from './island.js'
 import {paint} from './art.js'
-export function landmarks({get,box,tile,palm,surface,stone,solid,detail,flat,road}){
+export function landmarks({get,box,tile,palm,pools,surface,stone,solid,detail,flat,road}){
  // Paved figure eight and its signed access road.
  const lot=get(lotX,lotZ,road)
  const corner=(x,z)=>[lotX+x,.081,lotZ+z]
@@ -103,6 +103,9 @@ export function landmarks({get,box,tile,palm,surface,stone,solid,detail,flat,roa
      box(u,0,v,.25,.83,.25,0x3a464b,detail)
      panel(d,pos,7.21,.94,.17,0x303339)
      panel(d,pos,7.14,.82,.085,0xffdc8e)
+     const glowPos=pos-side*2.5
+     get(u,v,pools).quad(point(d-9,glowPos-7,.119),point(d+9,glowPos-7,.119),point(d+9,glowPos+7,.119),point(d-9,glowPos+7,.119),0xffbf72)
+     get(u,v,pools).quad(point(d-1.4,pos,6),point(d+1.4,pos,6),point(d+1.4,pos,8.4),point(d-1.4,pos,8.4),0xffecaa)
      if(m&&side>0){
       get(u,v,flag).quad(point(d,pos,5),point(d,pos+1.51,4.94),point(d+.28,pos+1.51,5.99),point(d,pos,6.09),0xffffff)
       if(d===10)get(u,v,m).quad(point(d-.14,pos-2.65,3),point(d-.14,pos+.85,3),point(d-.14,pos+.85,4.28),point(d-.14,pos-2.65,4.28),0xffffff)

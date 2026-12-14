@@ -29,9 +29,9 @@ In a source checkout, the **project** folder holds the source, screenshots, buil
 
 The [route tests](project/tests/city.mjs) exercise all 42 ordered trips between seven destinations. A [separate test](project/tests/route.mjs) samples the 4.71 km cruise loop every metre to check lane position and building intersections.
 
-The Windows smoke test sampled 56 FPS in flight and 59 FPS during a drift at 1920 × 1080 on an Intel Iris Xe laptop in Auto mode. These are two readings from one run. The game adjusts its rendering resolution as load changes.
+Auto mode starts at up to 1920 × 1080 and adjusts rendering resolution as load changes. Native holds the initial resolution. Use Eco for a lower fixed resolution.
 
-The [handling tests](project/tests/handling.mjs) measure how long it takes chassis rotation to reverse after a half-second coasting turn. At 90 km/h the Veloce GT took 117 ms, down from 208 ms in v0.6.1. The test also checks both directions at 35, 60, 130 and 180 km/h. These timings measure simulated rotation and exclude display and keyboard latency.
+The [handling tests](project/tests/handling.mjs) measure how long it takes chassis rotation to reverse after a half-second coasting turn. At 90 km/h the Veloce GT took 108 ms, down from 117 ms in v0.7.0 and 208 ms in v0.6.1. The test also checks both directions at 35, 60, 130 and 180 km/h. These timings measure simulated rotation and exclude display and keyboard latency.
 
 ## Agdal edition
 
@@ -62,15 +62,24 @@ Press **S** or **↓** to brake, even with the accelerator or boost held down. K
 
 Link slides within 1.7 seconds to raise your multiplier, up to ×5. Straighten and drive cleanly to bank the points. A collision breaks the chain. Best scores last for the current session. Press **B** to return to the start.
 
+## Rabat–Salé airport
+
+Press **J** to start the sport jet on the runway or **L** to start on final approach. Both choices are available from the pause menu. The runway and surrounding buildings use condensed, fictional geography. The airport is a flight destination outside the street network.
+
+- Hold **W** for power. At the rotation cue, pull up with **↓** and raise the gear with **V** once airborne.
+- In landing practice the jet starts lined up, gear down and trimmed for descent. Keep the wings level, use short pitch taps and hold **S** after touchdown. The green runway and RBA marker on the minimap help with a return flight.
+- Use **V** for approach trim and landing gear during free flight. Line up from either end. Hard, steep or gear-up landings end the run. Press **R** to retry.
+- The sport jet gives visible and audible warnings and leaves low flight under your control. Use **X** when you want help leveling. Impact checks cover the runway, surface and mapped city building footprints. Decorative props and distant scenery lack collision geometry.
+
 ## Fly a climbing turn, loop or roll
 
 Choose **Raptor 22** in the garage. From the default spawn, hold **← + ↓** for a climbing left turn. Release **←** to straighten the wings while you keep pulling. Use **→ + ↑** for a descending right turn.
 
 - Hold **↓** from level flight to loop. As the horizon comes back into view, ease off the key a little before level flight.
-- Hold **Q** or **E** to roll. These inputs work alongside pitch and power. On a French AZERTY keyboard the same physical keys are **A** and **E**.
+- Hold **A** or **D** for a full roll. **Q** and **E** also work. These inputs work alongside pitch and power. On a French AZERTY keyboard the same physical keys are **A** and **E**.
 - Hold **X** to level the sport jet or press **R** to reset. **I** swaps pitch direction for both aircraft.
 
-Airspeed drops during sustained climbs. Increase power with **W** or ease off the pitch input if the stall warning appears. The game assists near rooftops, the altitude ceiling and the map boundary. Concorde uses gentler bank and pitch limits.
+Airspeed drops during sustained climbs. Increase power with **W** or ease off the pitch input if the stall warning appears. Concorde retains altitude and boundary assistance and uses gentler bank and pitch limits.
 
 ## Controls
 
@@ -82,7 +91,10 @@ Airspeed drops during sustained climbs. Increase power with **W** or ease off th
 | Space | Handbrake on the ground |
 | Jet ↓ / ↑ | Pull up / dive. Space also pulls up. |
 | Jet ← / → | Bank and turn. Combine with ↓ or ↑ to climb or descend. |
-| Q / E | Roll left / right in the sport jet |
+| A / D or Q / E | Continuous sport jet roll |
+| J / L / V | Runway start / landing practice / toggle landing gear |
+| Y | Cycle sunset, night, morning and noon |
+| Standard gamepad | Left stick to steer, RT for gas, LT to brake or reverse, bottom face button for handbrake |
 | I / X | Swap pitch direction / hold to level the sport jet |
 | Jet W / S | Raise / lower engine power. Release to keep the setting. Hold S at low power for the air brake. |
 | Shift | Boost. Release to recharge. |
@@ -107,7 +119,7 @@ Watch the climb rate when reversing pitch. Changing the nose attitude takes effe
 
 The sport jet tracks its direction of travel with a quaternion. The simulation resolves gravity along the moving axes and tilts the lift vector as the plane banks. The same calculations drive turns, loops and inverted flight. Free roll directly controls the roll rate. A coordinated descending turn reduces lift while keeping the turn in the requested direction.
 
-The flight model uses [NASA’s lift equation](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/lift-equation/) and [induced drag relationship](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/induced-drag-coefficient/). The Concorde model draws on [British Airways’ published dimensions](https://www.britishairways.com/en-us/information/about-ba/history-and-heritage/celebrating-concorde) and [the Museum of Flight’s description of the delta wing](https://www.museumofflight.org/Exhibits-and-Events/Aircraft/concorde). Both aircraft are tuned for local subsonic flight. The game uses a simplified flight model with automatic leveling and a protective altitude floor. It does not simulate supersonic travel, runway operations or certified aircraft performance.
+The flight model uses [NASA’s lift equation](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/lift-equation/) and [induced drag relationship](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/induced-drag-coefficient/). The Concorde model draws on [British Airways’ published dimensions](https://www.britishairways.com/en-us/information/about-ba/history-and-heritage/celebrating-concorde) and [the Museum of Flight’s description of the delta wing](https://www.museumofflight.org/Exhibits-and-Events/Aircraft/concorde). Both aircraft are tuned for local subsonic flight. Only the sport jet supports runway operations. Both flight models are designed for gameplay and omit supersonic travel.
 
 ## The city
 

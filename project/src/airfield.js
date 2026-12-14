@@ -28,6 +28,33 @@ export function airfield(scene,jet){
   }
  }
  const box=(...a)=>building.box(...a)
+ // Olive groves, dry field boundaries, service roads and apron paint.
+ for(let i=0;i<14;i++)for(const side of [-1,1]){
+  const z=-2015+i*295
+  for(let j=0;j<4;j++){
+   const x=side*(399+j*310)
+   rect(x,z,307,291,[0xb9a273,0x828652,0xa28e59,0x787c48,0xb7986c][(i+3*j+(side+1))%5],.09)
+   if(j>1)continue
+   for(let n=0;n<13;n++){
+    const height=3+Math.cos(n*47+i*6)*2
+    box(x-side*140,0,z-120+n*19,5,height,5,0x41573b)
+   }
+  }
+  rect(side*210,z,9,291,0x696564,.1)
+  for(let j=0;j<3;j++){
+   const a=side*(325+(i*89+j*67)%362),b=z+j*55
+   box(a,0,b,20,8+i%3*3,21,0xf6e5c9)
+   box(a,8+i%3*3,b,9,2,8,0xab9684)
+  }
+ }
+ for(let z=-980;z<1000;z+=82){
+  rect(115,z,.44,82,0xffc953)
+  for(const side of [-1,1]){
+   const x=side*(w+5)
+   box(x,0,z,1.1,.7,3.2,0xb88525)
+   lights.box(side*(w-1),0,z,.58,.44,.55,0xfff3cd)
+  }
+ }
  box(208,.2,0,36,12,271,0xe7dbc1)
  box(188,2,0,5,9.7,270,0x275167)
  for(let z=-132;z<134;z+=12){
@@ -40,6 +67,11 @@ export function airfield(scene,jet){
   const z=340+i*86
   box(171,.1,z,54,14,65,0xcdc8b7);box(143,0,z,3,12,54,0x5f7079)
   box(171,14,z,60,1,68,0xf9e9cc)
+  for(let j=-3;j<=3;j++)box(141,0,z+j*8,.66,12,.5,0x293a43)
+  for(const end of [-1,1]){
+   box(171,9,z+end*32.6,52,2,.25,0x304557)
+   box(171,6,z+end*32.6,53,.6,.25,0x206863)
+  }
  }
  box(157,0,-195,7,32,7,0xe7dbc6)
  box(157,31,-195,15,1,15,0xb3a598);box(157,32,-195,13,5,13,0x223f54)

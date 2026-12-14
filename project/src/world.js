@@ -2,7 +2,7 @@ import {strip} from './runway.js'
 import {planting} from './planting.js'
 import * as T from 'three'
 import {data,pad,bounds,lands,roads,rand,pick,obstacle,nearest,nearby,inside,onLand} from './island.js'
-import {Batch,paint} from './art.js'
+import {Batch,paint,glow} from './art.js'
 import {facade,storefront,streetSurface,masonry} from './textures.js'
 import {landmarks} from './landmarks.js'
 export function world(scene){
@@ -11,7 +11,15 @@ export function world(scene){
  const solid=surface(), detail=surface(),leaves=surface(),stone=surface(masonry()),shops=surface(storefront())
  const {crown,frond}=planting(surface)
  const close=m=>m===leaves||m===detail||m===crown||m===frond
- const windows=[0,1,2,3].map(i=>surface(facade(i)))
+ const windows=[0,1,2,3].map(i=>surface(facade(i),{emissiveMap:facade(i,true),emissive:0xffffff,emissiveIntensity:0}))
+ const pools=mats.push(new T.MeshBasicMaterial({map:glow,vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}))-1
+ mats[shops].emissiveMap=mats[shops].map;mats[shops].emissive.set(0xffd49a)
+ const lighting=night=>{
+  for(const i of windows)mats[i].emissiveIntensity=night*.92
+  mats[shops].emissiveIntensity=night*.64
+  mats[pools].visible=night>0;mats[pools].opacity=night*.71
+ }
+ lighting(0)
  const asphalt=[0,1,2].map(i=>surface(streetSurface(i)))
  const flat=surface()
  function get(x,z,m=solid){
@@ -110,6 +118,37 @@ export function world(scene){
        rail.quad(pt(.02,.54,y),pt(width-.02,.54,y),pt(width-.02,.54,y+.18),pt(.02,.54,y+.18),0xf7e7d8)
       }
      }
+     // Projecting balconies, tile ledges and shaded porticoes along street edges.
+     if(width>6&&width<55&&(Math.abs(a+c)%5<2||Math.hypot(a+1230,b-2560)<190)&&nearest(mid[0],mid[2],false,true).dist<12){
+      const bld=get(a,b,detail),bays=Math.min(5,Math.max(1,Math.floor(width/5.3))),span=width/bays
+      const trim=floors%3===0?0x236457:floors%3===1?0x2f526a:0x905239
+      function stripFace(l,r,out,y,t,col){
+       bld.quad(pt(l,out,y),pt(r,out,y),pt(r,out,y+t),pt(l,out,y+t),col)
+      }
+      stripFace(0,width,.08,h-.21,.22,trim)
+      for(let j=0;j<bays;j++){
+       const u=span*(j+.5),left=u-span*.36,right=u+span*.36
+       if(store&&floors%2===0){
+        const rad=span*.48
+        for(let n=0;n<8;n++){
+         const top=t=>pt(u+rad*Math.cos(t),1.04,1.82+1.17*Math.sin(t))
+         const from=n*Math.PI/8,to=(n+1)*Math.PI/8
+         bld.quad(top(from),top(to),pt(u+rad*Math.cos(to),1.04,3.19),pt(u+rad*Math.cos(from),1.04,3.19),0xf7e8ce)
+        }
+        stripFace(u-rad-.12,u-rad+.12,1.04,0,1.85,0xf9eccc)
+        stripFace(u-rad-.13,u-rad+.13,1.05,0,.78,trim)
+       }
+       for(let y=start+.47+(j%2)*3.35;y<h-2;y+=6.7){
+        if(y<3)continue
+        bld.quad(pt(left,0,y),pt(right,0,y),pt(right,.9,y),pt(left,.9,y),0xc6b7a1)
+        stripFace(left,right,.9,y,.22,0xffefd5)
+        stripFace(left,right,.91,y+.06,.081,trim)
+        for(const dy of [.24,.83,1])stripFace(left,right,.9,y+dy,.047,0x273d40)
+        for(let n=0;n<=4;n++)stripFace(left+n*(right-left)/4,left+.044+n*(right-left)/4,.9,y+.2,.8,0x2e3941)
+        for(const x of [left,right])bld.quad(pt(x,0,y),pt(x,.9,y),pt(x,.9,y+1.05),pt(x,0,y+1.05),0xe8ddcd)
+       }
+      }
+     }
      const offset=Math.floor(rand(0,8))/8
      if(store){
       const f=get(x,z,shops),r=offset+Math.max(1,Math.round(width/5.4))/8
@@ -165,22 +204,24 @@ export function world(scene){
   if(k)palm(x,z,rand(9,14))
   else tree(x,z,rand(6,10))
  }
- landmarks({get,box,tile,palm,surface,stone,solid,detail,flat,road:asphalt[0]})
+ landmarks({get,box,tile,palm,pools,surface,stone,solid,detail,flat,road:asphalt[0]})
  for(const {m,b} of groups.values()){
-  if(!b.pos.length)continue
+  if(!b.count)continue
   let mesh=b.mesh(mats[m])
   b.pos=b.rgb=b.uv=null
-  mesh.castShadow=m!==flat&&!asphalt.includes(m)
+  mesh.castShadow=m!==pools&&m!==flat&&!asphalt.includes(m)
   mesh.receiveShadow=m!==leaves&&m!==crown&&m!==frond
   mesh.userData.range=close(m)?355:0
   scene.add(mesh);chunks.push(mesh)
  }
  groups.clear()
- return (camera,far)=>{
+ const update=(camera,far)=>{
   for(const mesh of chunks){
    let sphere=mesh.geometry.boundingSphere
    const distance=mesh.userData.range?Math.min(mesh.userData.range,far*.44):far
    mesh.visible=sphere.center.distanceToSquared(camera.position)<(sphere.radius+distance)**2
   }
  }
+ update.lighting=lighting
+ return update
 }
