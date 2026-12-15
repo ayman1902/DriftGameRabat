@@ -195,11 +195,16 @@ dialog::backdrop{background:#050914c4;backdrop-filter:blur(4px)}
 #famousList footer{display:flex;gap:8px;align-items:center}#famousList small{margin-right:auto;color:#9aa5bd}
 #famousList button{padding:7px 12px;border-radius:8px;background:#ffffff14}#famousList .go{background:linear-gradient(90deg,#ff7a3d,#ff432e)}
 #famousList button:hover,#famousList button:focus-visible{outline:2px solid var(--mint)}
-#visit{position:fixed;left:var(--edge);bottom:var(--edge);z-index:4;width:min(430px,88vw);padding:18px 20px;border-radius:16px;background:#10182be8;border:1px solid var(--line);box-shadow:0 14px 50px #0008}
+#visit{position:fixed;left:var(--edge);top:100px;z-index:4;width:min(430px,88vw);padding:18px 20px;border-radius:16px;background:#10182be8;border:1px solid var(--line);box-shadow:0 14px 50px #0008}
 #visit[hidden]{display:none}#visitName{font:italic 900 24px 'Arial Black',Arial;color:var(--cream)}
 #visit p{margin:10px 0 14px;font-weight:400;line-height:1.5;color:#dbe1ee}.visitActions{display:flex;gap:10px}
 .visitActions button{padding:9px 14px;border-radius:9px;background:#ffffff14}.visitActions .primary{background:linear-gradient(90deg,#ff7a3d,#ff432e)}
 @media(max-width:700px){#famousList{grid-template-columns:1fr}}
+#guideCard{width:min(480px,92vw)}.guideBody{padding:6px 24px 20px}
+#guideList{list-style:none;margin:0;padding:0}#guideList li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-weight:400;color:#dbe1ee}
+#guideList b{flex:0 0 118px;display:flex;gap:4px}
+.guideFoot{display:flex;justify-content:space-between;align-items:center;margin-top:16px;color:#9aa5bd}
+#guideNext{padding:10px 18px;border-radius:9px;background:linear-gradient(90deg,#ff7a3d,#ff432e)}#guideNext:focus-visible{outline:2px solid var(--mint)}
 .groups{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:6px 26px;padding:14px 24px 22px}
 .groups h3{font:800 11px Arial;letter-spacing:.22em;text-transform:uppercase;color:#ff9a67;margin:10px 0 7px}
 .row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;min-height:42px;padding:8px 14px;margin:5px 0;border-radius:9px;background:#1b2540;text-align:left;font-size:13px}
@@ -252,7 +257,7 @@ button.row:hover{background:#263255}
  </svg>
  </h1>
  <div class="eyebrow">Start at</div>
- <div id="roadModes" class="segmented"><button data-road="corniche" class="picked">Corniche</button><button data-road="park">Drift Park</button><button data-road="random">Surprise me</button></div>
+ <div id="roadModes" class="segmented"><button data-road="last" hidden>Last spot</button><button data-road="corniche" class="picked">Corniche</button><button data-road="park">Drift Park</button><button data-road="random">Surprise</button></div>
  <div id="startModes" class="segmented" hidden><button data-mode="air" class="picked">In the air</button><button data-mode="departure">Runway</button><button data-mode="approach">Landing</button></div>
  <div class="actions">
   <button id="play" class="primary"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 3L21 12L5 21Z"/></svg><span>PLAY<em id="playInfo"></em></span><kbd>Enter</kbd></button>
@@ -273,6 +278,11 @@ button.row:hover{background:#263255}
 </dialog>
 <div id="visit" hidden><div><strong id="visitName"></strong><bdi id="visitArabic" lang="ar" dir="rtl"></bdi></div><p id="visitInfo"></p>
  <div class="visitActions"><button id="visitNext" class="primary"></button><button id="visitClose">Close <kbd>Esc</kbd></button></div></div>
+<dialog id="guideCard">
+ <div class="dialogHead"><h2 id="guideTitle"></h2><button data-close>Skip <kbd>Esc</kbd></button></div>
+ <div class="guideBody"><ul id="guideList"></ul>
+  <div class="guideFoot"><span id="guideStep"></span><button id="guideNext" autofocus></button></div></div>
+</dialog>
 <dialog id="config">
  <div class="dialogHead"><h2>Settings</h2><span class="hint"><kbd>↑</kbd><kbd>↓</kbd> move &nbsp; <kbd>←</kbd><kbd>→</kbd> change</span><button data-close>Done <kbd>Esc</kbd></button></div>
  <div class="groups">

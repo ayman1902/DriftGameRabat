@@ -30,6 +30,7 @@ import {rides,blob} from './src/rides.js'
 import {$,drawMap,hud,map,hints,toast} from './src/hud.js'
 import {p,keys,readController,change,airportStart,step,traffic,cruise,autopilot,reset,angle,damp} from './src/sim.js'
 import {famous} from './src/famous.js'
+import {firstRun} from './src/firstrun.js'
 
 import {effects,avoidWalls,tireMarks} from './src/effects.js'
 const desktop=document.documentElement.dataset.runtime==='windows' && window.chrome?.webview
@@ -537,7 +538,8 @@ function run(){
   if(!home){savedCar=p.car;savedPlane=p.plane}
   home=paused=true;cam=0;hide=false;keys.clear();drag=null;clearRoute();sfx.pause(true)
   $('home').hidden=false;$('menu').hidden=$('pauseMenu').hidden=$('hud').hidden=$('toast').hidden=true
-  reset(spawnQuarter().slice(1));select(p.type)
+  reset(roadMode==='last'?['Last spot',...settings.last]:spawnQuarter().slice(1));select(p.type)
+  $('roadModes').querySelector('[data-road=last]').hidden=!settings.last
   intro=true;orbit=0
   const i=vehicleIndex(p)
   $('rrType').textContent=lineup[i][1]+'  ·  '+(i+1)+' / '+lineup.length
@@ -574,14 +576,19 @@ function run(){
   if(!settings.volume)setTimeout(()=>toast('Sound is off  ·  press N to turn it on'),900)
   if(p.type===2&&startMode!=='air')flyFrom(startMode)
   else {
-   // Ground start: the Corniche, the Drift Park or a random destination.
-   if(p.type!==2&&roadMode!=='corniche'){
-    const place=roadMode==='park'?places.at(-1):places[1+Math.floor(Math.random()*(places.length-2))]
-    reset(place);toast(place[0])
+   // Ground start: where you stopped, the quarter, the Drift Park or anywhere.
+   if(p.type!==2){
+    if(roadMode==='last')reset(['Last spot',...settings.last])
+    else if(roadMode==='corniche')reset(spawnQuarter().slice(1))
+    else{
+     const place=roadMode==='park'?places.at(-1):places[1+Math.floor(Math.random()*(places.length-2))]
+     reset(place);toast(place[0])
+    }
    }
    select(p.type);pause(false)
   }
   hints(p.type===2,p)
+  firstRun()
  }
  const toggles=[['prefMinimap','minimap'],['prefHud','bigHud'],['prefShake','shake']]
  function settingsLabels(){
@@ -615,7 +622,7 @@ function run(){
  function labelQuarter(){
   const [id,title]=spawnQuarter()
   $('district').querySelector('span').textContent=title+'  ▾'
-  $('roadModes').children[0].textContent=id==='yacoub'?'Corniche':'City'
+  $('roadModes').querySelector('[data-road=corniche]').textContent=id==='yacoub'?'Corniche':'City'
   for(const b of $('quarterList').children){
    const here=b.dataset.id===id
    b.classList.toggle('chosen',here)
@@ -626,14 +633,19 @@ function run(){
   const b=document.createElement('button')
   b.textContent=title;b.dataset.id=id;b.append(document.createElement('span'));$('quarterList').append(b)
   b.onclick=()=>{
-   settings.quarter=id;save();labelQuarter();$('quarters').close();showHome()
+   settings.quarter=id;save();labelQuarter();$('quarters').close()
+   // Choosing a quarter means starting there, not where you last stopped.
+   roadMode='corniche'
+   for(const m of $('roadModes').children)m.classList.toggle('picked',m.dataset.road==='corniche')
+   showHome()
   }
  }
  $('mapTitle').textContent=$('pauseWhere').textContent='Rabat'
  document.querySelector('#hud .brand small').textContent='Rabat'
  labelQuarter()
  $('district').onclick=()=>$('quarters').showModal()
- let roadMode='corniche'
+ let roadMode=settings.last?'last':'corniche'
+ for(const b of $('roadModes').children)b.classList.toggle('picked',b.dataset.road===roadMode)
  for(const btn of $('roadModes').children)btn.onclick=()=>{
   roadMode=btn.dataset.road
   for(const b of $('roadModes').children)b.classList.toggle('picked',b===btn)
@@ -646,6 +658,12 @@ function run(){
  }
  stage='first frame'
  drawMap();size();buttons[0].classList.add('on');hints(false,p)
+ // Remember where the car is, to carry on from there next time.
+ const remember=()=>{
+  if(home||p.type===2||p.air)return
+  settings.last=[Math.round(p.x*10)/10,Math.round(p.z*10)/10,Math.round(p.yaw*1000)/1000];save()
+ }
+ setInterval(remember,3000);window.addEventListener('beforeunload',remember)
  // Populate the street before displaying the first frame, even with zero elapsed time.
  let last=performance.now(),carry=1/120,ticks=0,elapsed=0,t=0,lastUI=-1
  const between=smoother(p,traffic)

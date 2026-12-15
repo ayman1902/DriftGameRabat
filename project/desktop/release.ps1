@@ -23,4 +23,5 @@ try {
 $zip = "output/Rabat-Rush-v$Version-Windows-x64.zip"
 # Keep earlier local packages in output. Stage this title in its own folder.
 New-Item -ItemType Directory -Path output/release -Force | Out-Null
-Copy-Item -LiteralPath $zip, "$zip.sha256" -Destination output/release
+$setup = "output/Rabat-Rush-v$Version-Setup.exe"
+Copy-Item -LiteralPath $zip, "$zip.sha256", $setup, "$setup.sha256" -Destination output/release

@@ -195,6 +195,9 @@ internal sealed class GameWindow : Form {
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
             await core.ExecuteScriptAsync("document.getElementById('browse').click();document.getElementById('lineup').children[0].click();document.getElementById('choose').click();document.getElementById('play').click()");
             await Task.Delay(620);
+            // A first run shows the short guide over the game: it must be there, then close.
+            var guided=await core.ExecuteScriptAsync("(()=>{const g=document.getElementById('guideCard');const open=g.open;if(open)g.close();return open})()");
+            if(guided!="true") throw new Exception("First-time guide missing");
             string state = await core.ExecuteScriptAsync(@"(() => {
               const canvas=document.querySelector('#view');
               if(!canvas)return {error:document.body.innerText.slice(0,256),url:location.href.slice(0,48)};

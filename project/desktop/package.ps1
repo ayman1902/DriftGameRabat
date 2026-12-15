@@ -48,6 +48,13 @@ try {
 } finally {
     if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp }
 }
+# The installer is released beside the ZIP.
+$setup = Join-Path $output "Rabat-Rush-v$version-Setup.exe"
+Copy-Item -LiteralPath (Join-Path $output 'Setup.exe') -Destination $setup -Force
+if ((Get-Item -LiteralPath $setup).VersionInfo.ProductVersion -ne $version) { throw 'Rebuild the installer before packaging.' }
+$setupDigest = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+"$setupDigest  Rabat-Rush-v$version-Setup.exe" | Set-Content -LiteralPath "$setup.sha256" -Encoding ascii
+
 $digest = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
 "$digest  $name.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii
 Write-Output "$digest  $name.zip"

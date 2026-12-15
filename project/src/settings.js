@@ -1,5 +1,5 @@
 // Player preferences, kept between sessions.
-const defaults={units:'kmh',minimap:true,bigHud:false,fov:0,shake:true,quality:null,volume:26,pullDown:true,type:0,car:0,plane:0,tune:{},engineVol:100,worldVol:100,clicks:true,weather:'clear',driving:'real',quarter:'yacoub'}
+const defaults={units:'kmh',minimap:true,bigHud:false,fov:0,shake:true,quality:null,volume:26,pullDown:true,type:0,car:0,plane:0,tune:{},engineVol:100,worldVol:100,clicks:true,weather:'clear',driving:'real',quarter:'yacoub',last:null,guided:false}
 let saved={}
 try{saved=JSON.parse(globalThis.localStorage?.getItem('rabatSettings'))||{}}catch(e){}
 export const settings={...defaults,...saved}

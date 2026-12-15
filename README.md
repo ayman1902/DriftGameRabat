@@ -47,22 +47,25 @@
 
 ## Install and play on Windows
 
-1. Open the **[latest release](https://github.com/ayman1902/DriftGameRabat/releases/latest)** and, under **Assets**, download the file ending in **Windows-x64.zip**.
-2. Right-click the ZIP and choose **Extract All…**, then pick a folder (for example `Documents\Rabat Rush`).
-3. Double-click **Rabat Rush.exe**. If Windows SmartScreen says it protected your PC, click **More info → Run anyway**. The game is not code-signed.
+1. Open the **[latest release](https://github.com/ayman1902/DriftGameRabat/releases/latest)** and, under **Assets**, download the file ending in **Setup.exe**.
+2. Double-click it. If Windows SmartScreen says it protected your PC, click **More info → Run anyway**. The game is not code-signed.
+3. Say **Yes** to install. It goes in your own programs folder, with a shortcut on the desktop and in the Start menu. No administrator password is needed.
 4. The game opens fullscreen on the title screen. Press **F11** for a window and **Esc** to pause.
-5. Optional: right-click **Rabat Rush.exe** and choose **Send to → Desktop (create shortcut)**.
 
-The game runs fully offline. It needs Windows 10 or 11 (64-bit) with the [Microsoft WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/), which is already installed on current Windows. Settings and the chosen quarter are saved in `%LOCALAPPDATA%\DriftRabat`. To uninstall, delete the game folder and that folder.
+Prefer not to install? Download the file ending in **Windows-x64.zip** instead, extract it and open **Rabat Rush.exe**.
+
+The game runs fully offline. It needs Windows 10 or 11 (64-bit) with the [Microsoft WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/), which is already installed on current Windows. Your settings and where you stopped are saved in `%LOCALAPPDATA%\DriftRabat`. To uninstall, open Windows **Settings → Apps → Installed apps** and remove **Rabat Rush**.
 
 Built it yourself from source? `npm run build:laptop` writes **Rabat Rush.exe** to the repository root. Double-click it the same way. A browser version also exists at **project/Rabat Rush.html** (any browser with WebGL 2).
 
 ## How to play
 
 1. **Pick a quarter.** On the title screen, click the quarter name at the top and pick one from the list. You appear there straight away; the rest of the city is a drive or a flight away.
-2. **Pick where to start**: **Corniche** (or **City** in the other quarters), **Drift Park** or **Surprise me** for a random destination.
+2. **Pick where to start**: **Last spot** (where you stopped last time), **Corniche** (or **City** in the other quarters), **Drift Park** or **Surprise** for a random destination. The first time you play, three short cards show you the controls.
 3. **Pick a vehicle** with **‹ ›** or open the **Garage** (**G**). The card shows its stats and keys.
 4. Press **Play** (or **Enter**).
+
+**Famous Rabat:** open it from the title screen or the pause menu, then **Drive there** to be taken along the real streets, or **Go now**. Touch the controls at any time to take the wheel; the route stays on your map.
 
 **Driving:** **W** gas, **S** brake and reverse, **A/D** steer, **Space** handbrake/drift, **Shift** nitro, **C** camera, **E** police siren, **R** reset. Stuck after a crash or a glitch? Press **R** or the **↻** button in the top bar. **Esc → Restart game** reloads everything.
 
