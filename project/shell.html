@@ -200,11 +200,33 @@ button.row:hover{background:#263255}
 #quarterList button span{display:block;color:var(--soft);font-weight:500;font-size:12px;margin-top:2px}
 #quarterList button.chosen{border-color:#ff744d;background:#3a2030}
 #leave kbd{margin-left:8px}
+#loading{overflow:hidden;background:#15101f;color:#fff9ed;font-style:normal;letter-spacing:0;z-index:40;transition:opacity .45s}
+#loading.done{opacity:0;pointer-events:none}
+#loading svg{position:absolute;inset:0;width:100%;height:100%}
+.ldTitle{position:absolute;top:9vh;left:0;right:0;text-align:center}
+.ldTitle b{display:block;font:italic 900 clamp(34px,7.4vw,128px)/1 'Arial Black',Arial;letter-spacing:-.05em;text-shadow:0 .6vh 3vh #0009}
+.ldTitle em{color:#ff6a42}
+.ldTitle span{display:block;margin-top:1.2vh;font:700 clamp(18px,2.4vw,40px) 'Segoe UI';color:#ffd29a}
+.ldFoot{position:absolute;left:0;right:0;bottom:3.4vh;text-align:center}
+.ldRoad{position:relative;width:min(520px,62vw);height:8px;margin:0 auto 14px;border-radius:8px;overflow:hidden;background:#ffffff1c}
+.ldRoad i{position:absolute;inset:0;border-radius:8px;background:linear-gradient(90deg,transparent,#ff5436 55%,#ffd29a);animation:ldDrive 1.15s cubic-bezier(.45,.05,.55,.95) infinite}
+@keyframes ldDrive{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+#loadingText{margin:0;font:800 clamp(11px,1vw,17px) 'Segoe UI';letter-spacing:.28em;text-transform:uppercase}
+#loadingTip{margin:7px 16px 0;font:600 clamp(11px,.95vw,15px) 'Segoe UI';color:#b9c3d6}
+#loading #error{position:relative;z-index:1;background:#0e1429f2;border-radius:16px;padding:26px 30px;max-width:520px}
+#photo{position:fixed;inset:0;z-index:20;color:#fff9ed}
+#photoDrag{position:absolute;inset:0;cursor:grab;touch-action:none}
+#photoBar{position:absolute;left:50%;bottom:3vh;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:14px;background:#0d1429d9;border:1px solid #ffffff24;max-width:96vw;flex-wrap:wrap;justify-content:center}
+#photoBar button{padding:.6em 1em;border-radius:9px;background:#1b2540;font-weight:750;font-size:13px;white-space:nowrap}
+#photoBar span{font-size:12px;color:#b9c3d6}
+#photoFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#photoFlash.go{animation:photoFlash .45s ease-out}
+@keyframes photoFlash{from{opacity:.85}to{opacity:0}}
 </style></head><body>
 <canvas id="view"></canvas>
 <main id="home" hidden aria-label="Rabat Rush main menu">
  <header><div class="rrLocation"><i class="rrMark"></i>RABAT · MOROCCO</div>
- <div class="quick"><button id="district" title="Choose the Rabat quarter"><svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span></span></button><button id="lightKey" title="Time of day · Y"><svg viewBox="0 0 24 24"><path d="M2 18h20M5 21h14M4 15a8 8 0 0 1 16 0M12 2v2M3 6l2 2M21 6l-2 2"/></svg><span></span></button><button id="screenKey" aria-label="Toggle fullscreen" title="Fullscreen · F"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div></header>
+ <div class="quick"><button id="district" title="Choose the Rabat quarter"><svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span></span></button><button id="lightKey" title="Time of day · Y"><svg viewBox="0 0 24 24"><path d="M2 18h20M5 21h14M4 15a8 8 0 0 1 16 0M12 2v2M3 6l2 2M21 6l-2 2"/></svg><span></span></button><button id="weatherKey" title="Weather · K"><svg viewBox="0 0 24 24"><path d="M7 15a4 4 0 010-8 5 5 0 019.6 1.5A3.3 3.3 0 0116 15zM8 18l-1 2M12 18l-1 2M16 18l-1 2"/></svg><span></span></button><button id="screenKey" aria-label="Toggle fullscreen" title="Fullscreen · F"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div></header>
  <div class="intro">
  <h1 aria-label="Rabat Rush"><svg viewBox="0 0 405 166" aria-hidden="true">
   <defs>
@@ -229,7 +251,7 @@ button.row:hover{background:#263255}
   <div class="cardHead"><button id="prevCar" class="step" aria-label="Previous vehicle">‹</button><div><small id="rrType"></small><strong id="rrName"></strong></div><button id="nextCar" class="step" aria-label="Next vehicle">›</button></div>
   <p id="rrInfo"></p><div id="rrStats"></div><div class="rrKeys" id="rrKeys"></div>
  </div>
- <footer class="hintbar"><div><kbd>←</kbd><kbd>→</kbd> Change vehicle &nbsp;&nbsp; <kbd>Y</kbd> Time of day &nbsp;&nbsp; <kbd>F</kbd> Fullscreen</div><div><button id="exitHome" hidden>Quit game</button><span id="rrVersion"></span></div></footer>
+ <footer class="hintbar"><div><kbd>←</kbd><kbd>→</kbd> Change vehicle &nbsp;&nbsp; <kbd>Y</kbd> Time of day &nbsp;&nbsp; <kbd>K</kbd> Weather &nbsp;&nbsp; <kbd>F</kbd> Fullscreen</div><div><button id="exitHome" hidden>Quit game</button><span id="rrVersion"></span></div></footer>
 </main>
 <dialog id="config">
  <div class="dialogHead"><h2>Settings</h2><button data-close>Done <kbd>Esc</kbd></button></div>
@@ -237,6 +259,7 @@ button.row:hover{background:#263255}
   <section><h3>Display</h3>
    <button class="row" id="quality"><span>Graphics</span><strong></strong></button>
    <button class="row" id="daytime"><span>Time of day</span><strong></strong></button>
+   <button class="row" id="weather"><span>Weather</span><strong></strong></button>
    <button class="row" id="full"><span>Fullscreen</span><strong>F</strong></button>
    <label class="row"><span>Field of view <span id="fovValue"></span></span><input type="range" id="prefFov" min="-8" max="14" step="2"></label>
    <button class="row" id="prefShake"><span>Camera motion</span><strong></strong></button>
@@ -250,6 +273,9 @@ button.row:hover{background:#263255}
    <h3>Sound</h3>
    <button class="row" id="sound"><span>Sound effects</span><strong></strong></button>
    <label class="row"><span>Volume</span><input aria-label="Sound effects volume" id="volume" type="range" min="0" max="100" value="26"></label>
+   <label class="row"><span>Engines</span><input aria-label="Engine volume" id="engineVol" type="range" min="0" max="100" step="10"></label>
+   <label class="row"><span>City, weather and sea</span><input aria-label="World volume" id="worldVol" type="range" min="0" max="100" step="10"></label>
+   <button class="row" id="clicks"><span>Menu sounds</span><strong></strong></button>
   </section>
  </div>
 </dialog>
@@ -285,12 +311,22 @@ button.row:hover{background:#263255}
  <div id="tabs"></div>
  <div id="lineup"></div>
 </div>
+<div id="photo" hidden>
+ <div id="photoDrag"></div><div id="photoFlash"></div>
+ <div id="photoBar">
+  <button id="photoShot" class="primary">Take photo <kbd>Enter</kbd></button>
+  <button id="photoLook"></button>
+  <span><kbd>drag</kbd> turn &nbsp; <kbd>wheel</kbd> distance &nbsp; <kbd>WASD</kbd> <kbd>Q</kbd><kbd>E</kbd> move &nbsp; <kbd>Z</kbd><kbd>X</kbd> zoom &nbsp; <kbd>L</kbd> look &nbsp; <kbd>Y</kbd> hour &nbsp; <kbd>K</kbd> weather</span>
+  <button id="photoClose">Done <kbd>Esc</kbd></button>
+ </div>
+</div>
 <div id="pauseMenu" hidden>
  <div class="pauseList">
   <div class="eyebrow" id="pauseWhere"></div><h2>Paused</h2>
   <button id="resume" class="primary">Resume<kbd>Esc</kbd></button>
   <button id="openMap">Map and fast travel<kbd>M</kbd></button>
   <button id="fromPause">Garage<kbd>G</kbd></button>
+  <button id="openPhoto">Photo mode<kbd>O</kbd></button>
   <button id="resetRide">Reset ride<kbd>R</kbd></button>
   <button id="menuSettings">Settings</button>
   <button id="restartGame">Restart game</button>
@@ -318,7 +354,25 @@ button.row:hover{background:#263255}
  </div>
 </div></div>
 <section id="error" hidden><h2>RABAT RUSH &nbsp; / &nbsp; Rabat</h2><h1 id="reason"></h1><p id="advice"></p><code id="detail"></code><button id="retry"></button></section>
-<div id="loading">RABAT RUSH &nbsp; / &nbsp; LOADING RABAT</div>
+<div id="loading"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><linearGradient id="ldSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141a3c"/><stop offset=".45" stop-color="#5a3d68"/><stop offset=".72" stop-color="#e0705a"/><stop offset=".86" stop-color="#ffc277"/></linearGradient>
+<linearGradient id="ldSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8c5470"/><stop offset="1" stop-color="#161636"/></linearGradient></defs>
+<rect width="1600" height="900" fill="url(#ldSky)"/>
+<circle cx="760" cy="590" r="128" fill="#ffd9a0"/>
+<g fill="#3a2247"><rect x="590" y="598" width="40" height="32"/><rect x="636" y="595" width="40" height="35"/><rect x="682" y="573" width="40" height="57"/><rect x="728" y="574" width="40" height="56"/><rect x="774" y="596" width="40" height="34"/><rect x="820" y="585" width="40" height="45"/><rect x="866" y="595" width="40" height="35"/><path d="M-20 640V520H60V500H96V520H128V500H164V520H196V474H214V452H232V474H250V452H268V474H286V452H304V474H322V452H340V640H372V560H404V544H430V560H456V544H482V560H508V544H534V560H600V640Z"/><rect x="892" y="587" width="14" height="43"/><rect x="889" y="583" width="20" height="7"/><rect x="926" y="604" width="14" height="26"/><rect x="923" y="600" width="20" height="7"/><rect x="960" y="587" width="14" height="43"/><rect x="957" y="583" width="20" height="7"/><rect x="994" y="570" width="14" height="60"/><rect x="991" y="566" width="20" height="7"/><rect x="1028" y="604" width="14" height="26"/><rect x="1025" y="600" width="20" height="7"/><rect x="1062" y="604" width="14" height="26"/><rect x="1059" y="600" width="20" height="7"/><rect x="1266" y="570" width="14" height="60"/><rect x="1263" y="566" width="20" height="7"/><rect x="1300" y="606" width="14" height="24"/><rect x="1297" y="602" width="20" height="7"/><rect x="1334" y="588" width="14" height="42"/><rect x="1331" y="584" width="20" height="7"/><rect x="1368" y="570" width="14" height="60"/><rect x="1365" y="566" width="20" height="7"/><rect x="1402" y="606" width="14" height="24"/><rect x="1399" y="602" width="20" height="7"/><rect x="1436" y="570" width="14" height="60"/><rect x="1433" y="566" width="20" height="7"/><rect x="1470" y="606" width="14" height="24"/><rect x="1467" y="602" width="20" height="7"/><rect x="1105" y="262" width="128" height="368"/><rect x="1098" y="250" width="142" height="16"/></g>
+<path d="M1119 348V304A12 12 0 0 1 1143 304V348ZM1157 348V304A12 12 0 0 1 1181 304V348ZM1195 348V304A12 12 0 0 1 1219 304V348ZM1121 450V392A20 20 0 0 1 1161 392V450ZM1177 450V392A20 20 0 0 1 1217 392V450ZM1119 540V490A12 12 0 0 1 1143 490V540ZM1157 540V490A12 12 0 0 1 1181 490V540ZM1195 540V490A12 12 0 0 1 1219 490V540ZM1121 606V582A20 20 0 0 1 1161 582V606ZM1177 606V582A20 20 0 0 1 1217 582V606Z" fill="#8a4a62"/>
+<rect y="630" width="1600" height="130" fill="url(#ldSea)"/>
+<g stroke="#ffc98f" stroke-width="3" stroke-linecap="round" opacity=".45"><path d="M1128 656h168"/><path d="M121 656h204"/><path d="M253 656h117"/><path d="M1291 667h209"/><path d="M126 667h207"/><path d="M1199 667h161"/><path d="M101 678h116"/><path d="M95 678h202"/><path d="M272 678h134"/><path d="M858 689h96"/><path d="M1107 689h90"/><path d="M1169 689h138"/><path d="M1147 700h106"/><path d="M211 700h208"/><path d="M1169 700h108"/><path d="M762 711h84"/><path d="M1121 711h76"/><path d="M1155 711h75"/><path d="M1267 722h112"/><path d="M1016 722h196"/><path d="M875 722h140"/><path d="M953 733h209"/><path d="M928 733h152"/><path d="M613 733h123"/></g>
+<g fill="#1a1029"><path d="M63 790Q79.0 603.0 103 450L110 450Q91.6 620.0 79 790Z"/><path d="M106 450Q46.78333333333333 457.93333333333334 -39.349999999999994 495.9Q41.400000000000006 465.8666666666666 106 461.3333333333333Z"/><path d="M106 450Q62.36666666666667 393.1066666666667 -1.0999999999999943 416.34Q58.400000000000006 430.50666666666666 106 461.3333333333333Z"/><path d="M106 450Q94.78 360.6933333333333 78.46000000000001 376.56Q93.76 412.82666666666665 106 461.3333333333333Z"/><path d="M106 450Q134.05 373.16 174.85000000000002 391.86Q136.6 419.62666666666667 106 461.3333333333333Z"/><path d="M106 450Q163.34666666666666 423.0266666666667 246.76000000000002 453.06Q168.56 446.82666666666665 106 461.3333333333333Z"/><path d="M106 450Q149.63333333333333 472.8933333333334 213.1 514.26Q153.6 474.02666666666664 106 461.3333333333333Z"/><path d="M106 450Q73.58666666666667 485.36000000000007 26.439999999999998 529.56Q70.64 480.82666666666665 106 461.3333333333333Z"/><path d="M179 800Q180.0 662.5 159 550L166 550Q186.6 675.0 195 800Z"/><path d="M162 550Q118.45833333333333 555.8333333333334 55.124999999999986 583.75Q114.5 561.6666666666666 162 558.3333333333334Z"/><path d="M162 550Q129.91666666666666 508.1666666666667 83.24999999999999 525.25Q127.0 535.6666666666666 162 558.3333333333334Z"/><path d="M162 550Q153.75 484.3333333333333 141.75 496.0Q153.0 522.6666666666666 162 558.3333333333334Z"/><path d="M162 550Q182.625 493.49999999999994 212.625 507.25Q184.5 527.6666666666666 162 558.3333333333334Z"/><path d="M162 550Q204.16666666666669 530.1666666666667 265.5 552.25Q208.0 547.6666666666666 162 558.3333333333334Z"/><path d="M162 550Q194.08333333333334 566.8333333333334 240.75 597.25Q197.0 567.6666666666666 162 558.3333333333334Z"/><path d="M162 550Q138.16666666666666 576.0 103.5 608.5Q136.0 572.6666666666666 162 558.3333333333334Z"/><path d="M1455 800Q1451.5 602.0 1417 440L1424 440Q1456.3 620.0 1471 800Z"/><path d="M1420 440Q1357.3 448.40000000000003 1266.1 488.6Q1351.6 456.8 1420 452.0Z"/><path d="M1420 440Q1373.8 379.76 1306.6 404.36Q1369.6 419.36 1420 452.0Z"/><path d="M1420 440Q1408.12 345.44 1390.84 362.24Q1407.04 400.64 1420 452.0Z"/><path d="M1420 440Q1449.7 358.64 1492.9 378.44Q1452.4 407.84 1420 452.0Z"/><path d="M1420 440Q1480.72 411.44 1569.04 443.24Q1486.24 436.64 1420 452.0Z"/><path d="M1420 440Q1466.2 464.24 1533.4 508.04Q1470.4 465.44 1420 452.0Z"/><path d="M1420 440Q1385.68 477.44 1335.76 524.24Q1382.56 472.64 1420 452.0Z"/><path d="M1553 790Q1565.0 652.5 1577 540L1584 540Q1576.0 665.0 1569 790Z"/><path d="M1580 540Q1536.4583333333333 545.8333333333334 1473.125 573.75Q1532.5 551.6666666666666 1580 548.3333333333334Z"/><path d="M1580 540Q1547.9166666666667 498.1666666666667 1501.25 515.25Q1545.0 525.6666666666666 1580 548.3333333333334Z"/><path d="M1580 540Q1571.75 474.3333333333333 1559.75 486.0Q1571.0 512.6666666666666 1580 548.3333333333334Z"/><path d="M1580 540Q1600.625 483.5 1630.625 497.25Q1602.5 517.6666666666666 1580 548.3333333333334Z"/><path d="M1580 540Q1622.1666666666667 520.1666666666667 1683.5 542.25Q1626.0 537.6666666666666 1580 548.3333333333334Z"/><path d="M1580 540Q1612.0833333333333 556.8333333333334 1658.75 587.25Q1615.0 557.6666666666666 1580 548.3333333333334Z"/><path d="M1580 540Q1556.1666666666667 566.0 1521.5 598.5Q1554.0 562.6666666666666 1580 548.3333333333334Z"/></g>
+<path d="M0 742H1600V900H0Z" fill="#15101f"/><path d="M0 742H1600" stroke="#f2e4cc" stroke-width="5"/>
+</svg>
+ <div class="ldTitle"><b>RABAT <em>RUSH</em></b><span lang="ar">الرباط</span></div>
+ <div class="ldFoot">
+  <div class="ldRoad"><i></i></div>
+  <p id="loadingText">Loading Rabat…</p>
+  <p id="loadingTip">Tap Space as you turn in to start a drift.</p>
+ </div>
+</div>
 <!--LICENSE-->
 <!--GAME-->
 </body></html>

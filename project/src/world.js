@@ -23,6 +23,19 @@ export function world(scene){
  }
  lighting(0)
  const asphalt=[0,1,2].map(i=>surface(streetSurface(i)))
+ // Rain turns the streets dark and glossy, with puddles that catch the sky.
+ const wet={value:0},wetSky={value:new T.Vector3(.6,.64,.69)}
+ for(const i of asphalt)mats[i].onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,{wet,wetSky})
+  shader.vertexShader='varying vec3 wetAt;\n'+shader.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\nwetAt=(modelMatrix*vec4(transformed,1.)).xyz;')
+  shader.fragmentShader='uniform float wet;uniform vec3 wetSky;varying vec3 wetAt;\n'+shader.fragmentShader.replace('#include <fog_fragment>',`
+   if(wet>0.){
+    float glance=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);
+    float pool=smoothstep(.34,.62,sin(wetAt.x*.23+sin(wetAt.z*.19)*2.)*sin(wetAt.z*.29+sin(wetAt.x*.13)*2.));
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*(.58-.14*pool)+wetSky*(.04+.55*glance+pool*(.12+.3*glance)),wet);
+   }
+   #include <fog_fragment>`)
+ }
  const flat=surface()
  function get(x,z,m=solid){
   const size=close(m)?255:450
@@ -315,5 +328,6 @@ export function world(scene){
   }
  }
  update.lighting=lighting
+ update.wet=(amount,sky)=>{wet.value=amount;wetSky.value.fromArray(sky)}
  return update
 }

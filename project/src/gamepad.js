@@ -8,7 +8,7 @@ const $=id=>document.getElementById(id)
 function screen(){
  const dialog=document.querySelector('dialog[open]')
  if(dialog)return dialog
- for(const id of ['garage','pauseMenu','menu','home'])if(!$(id).hidden)return $(id)
+ for(const id of ['garage','photo','pauseMenu','menu','home'])if(!$(id).hidden)return $(id)
  return null
 }
 // Move focus to the closest control in the direction pushed.
@@ -35,7 +35,7 @@ export function pads(){
   if(!pad){held=[];return}
   const down=pad.buttons.map(b=>b.pressed),hit=i=>down[i]&&!held[i]
   const root=screen()
-  const pressed=[0,1,4,5,8,9,12,13,14].filter(hit)
+  const pressed=[0,1,4,5,8,9,12,13,14,15].filter(hit)
   held=down
   if(down.some(Boolean))document.body.classList.add('pad')
   if(pressed.includes(9)){
@@ -44,7 +44,14 @@ export function pads(){
    return
   }
   if(!root){
-   for(const [button,code] of [[8,'KeyC'],[12,'KeyR'],[13,'KeyV'],[14,'KeyM']])if(pressed.includes(button))press(code)
+   for(const [button,code] of [[8,'KeyC'],[12,'KeyR'],[13,'KeyV'],[14,'KeyM'],[15,'KeyE']])if(pressed.includes(button))press(code)
+   return
+  }
+  // In photo mode the sticks fly the camera; A takes the picture.
+  if(root.id==='photo'){
+   if(pressed.includes(0))press('Enter')
+   if(pressed.includes(1))press('Escape')
+   if(pressed.includes(8))press('KeyL')
    return
   }
   const [x,y]=pad.axes

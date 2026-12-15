@@ -68,12 +68,22 @@ export function cockpit(camera){
  for(const [x,side] of [[-.89,-1],[1.12,1]]){
   box(cabin,coat,x,-.13,-1.02,.2,.13,.05);box(cabin,glass,x-side*.008,-.13,-.992,.165,.095,.004)
  }
+ // Wiper arms, parked along the bottom of the screen until it rains.
+ const wipers=[-.42,.34].map(x=>{
+  const arm=new T.Group();arm.position.set(x,-.3,-1.06);cabin.add(arm)
+  box(arm,graphite,0,.3,0,.012,.6,.01);box(arm,graphite,-.012,.36,0,.02,.44,.006)
+  return arm
+ })
  const c=canvas.image.getContext('2d')
  let last=-1
  return (enabled,p,t,color)=>{
   cabin.visible=enabled
   if(!enabled)return
   if(color)coat.color.copy(color)
+  for(const arm of wipers){
+   arm.visible=!!p.wet
+   arm.rotation.z=1.42-1.75*(.5-.5*Math.cos(t*4.6))
+  }
   wheel.rotation.z=p.wheel*5.9
   stripe.color.copy(coat.color)
   if(t-last<.045)return

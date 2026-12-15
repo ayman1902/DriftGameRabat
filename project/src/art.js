@@ -27,13 +27,13 @@ export function skyWater(scene){
   c.putImageData(im,0,0)
  })
  noise.colorSpace=T.NoColorSpace
- const u={tex:{value:noise},time:{value:0},sun:{value:new T.Vector3()},haze:{value:new T.Vector3()},night:{value:0},dusk:{value:0}}
+ const u={tex:{value:noise},time:{value:0},sun:{value:new T.Vector3()},haze:{value:new T.Vector3()},night:{value:0},dusk:{value:0},cover:{value:0}}
  const header=`
  uniform sampler2D tex;
  uniform float time;
  varying vec3 pos;
  uniform vec3 sun,haze;
- uniform float night,dusk;
+ uniform float night,dusk,cover;
  float noise(vec2 p){return texture2D(tex,p*.00390625).r;}
  float fb(vec2 p){return noise(p)*.55+noise(p*2.12)*.28+noise(p*4.1)*.12+noise(p*8.)*.05;}
  vec3 sky(vec3 d){
@@ -52,7 +52,10 @@ export function skyWater(scene){
   float stars=step(.984,noise(floor(d.xz*680./(y+.24))))*smoothstep(.1,.38,y);
   vec3 dark=mix(haze,vec3(.018,.033,.107),smoothstep(.0,.47,y));
   dark+=vec3(.075,.094,.16)*cloud+stars*.46+vec3(.52,.65,.82)*pow(s,420.)+vec3(.9)*smoothstep(.99965,.99976,s);
-  return mix(mix(haze,color,smoothstep(0.,.135,y)),dark,night);
+  vec3 open=mix(mix(haze,color,smoothstep(0.,.135,y)),dark,night);
+  // Low rain cloud and fog hide the sun and the stars.
+  vec3 grey=mix(vec3(.6,.64,.69),vec3(.05,.062,.095),night)*(.8+.4*fb(d.xz/(y+.2)*vec2(1.3,1.9)+time*.02));
+  return mix(open,mix(haze,grey,smoothstep(0.,.22,y)),cover);
  }
  `
  function add(geo,frag){
@@ -72,14 +75,15 @@ export function skyWater(scene){
   vec3 r=reflect(d,normalize(vec3(a*.30,1.,b*.37)));
   vec3 c=mix(vec3(.04,.47,.55),vec3(.17,.22,.43),1.-abs(d.y));
   c=mix(c,sky(r),.21+.58*pow(1.-abs(d.y),5.));
-  c+=vec3(1.,.7,.3)*pow(max(0.,dot(r,sun)),240.);
+  c+=vec3(1.,.7,.3)*pow(max(0.,dot(r,sun)),240.)*(1.-cover);
+  c=mix(c,vec3(dot(c,vec3(.3,.5,.2))),cover*.6);
   gl_FragColor=vec4(mix(c*(1.-night*.5),haze,smoothstep(650.,3500.,distance(pos,cameraPosition))),1.);
  }`)
  water.position.y=-3.4;water.renderOrder=92
  return (camera,t,light)=>{
   sky.position.copy(camera.position);u.time.value=t
   u.sun.value.copy(light.dir);u.haze.value.fromArray(light.haze)
-  u.night.value=light.night;u.dusk.value=light.dusk
+  u.night.value=light.night;u.dusk.value=light.dusk;u.cover.value=light.cover||0
  }
 }
 // Batch triangles by surface and island sector so distant details can be culled together.

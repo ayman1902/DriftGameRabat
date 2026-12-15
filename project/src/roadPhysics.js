@@ -106,7 +106,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  const pedal=handbrake&&bike?1:Math.min(1,Math.abs(gas)||1)
  p.pressure=braking?approach(p.pressure,pedal,90,dt):approach(p.pressure,0,26,dt)
  p.throttle=approach(p.throttle,gas>0&&!braking?gas:0,gas>0?13:26,dt)
- p.grip=approach(p.grip,off?c.offGrip||.72:1,8,dt)
+ p.grip=approach(p.grip,(off?c.offGrip||.72:1)*(p.wet?.8:1),8,dt)
 
  // Steering input: a rate-limited rack. Keyboard taps give small corrections,
  // holding the key reaches full lock in about 0.2 s, and the rack returns to

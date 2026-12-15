@@ -114,8 +114,8 @@ export function cityView(scene){
    for(const arm of signal.arms){
     if(posts.count>510||bulbs.count>470)return
     const {dx,dz}=arm,yaw=Math.atan2(dx,dz),rx=dz,rz=-dx
-    const x=signal.x+dx*signal.radius,z=signal.z+dz*signal.radius
-    const side=arm.w/2+.45,px=x+rx*side,pz=z+rz*side
+    if(!arm.pole)continue
+    const {x:px,z:pz,along}=arm.pole,x=signal.x+dx*along,z=signal.z+dz*along
     draw(posts,px,1.7,pz,yaw,0,.13,3.4,.13,0x2b3038)
     draw(posts,px,3.46,pz,yaw,0,.38,1.08,.28,0x14171d)
     draw(posts,x+rx*arm.w/4,.112,z+rz*arm.w/4,yaw,0,arm.w/2-.3,.012,.42,0xe9e7dd)

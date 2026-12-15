@@ -9,12 +9,16 @@ import {vehicleIndex,choice,lineup,aircraft,craft,isHeli,sportJet} from './src/v
 import {settings,save} from './src/settings.js'
 import {pads} from './src/gamepad.js'
 import {cityView} from './src/cityView.js'
+import {weathers,rainfall} from './src/weather.js'
+import {corniche} from './src/corniche.js'
+import {photoMode} from './src/photo.js'
 import {people,cityStep} from './src/city.js'
 import {controls} from './src/navigation.js'
 import {clearRoute} from './src/streets.js'
 import {audioSystem} from './src/audio.js'
 import * as T from 'three'
-import {clamp,ground,places} from './src/island.js'
+import {clamp,ground,places,nearby} from './src/island.js'
+import {tramCars} from './src/tram.js'
 import {skyWater} from './src/art.js'
 import {world} from './src/world.js'
 import {rides,blob} from './src/rides.js'
@@ -46,6 +50,7 @@ function run(){
  renderer.shadowMap.autoUpdate=false
  let sx=Infinity,sz=Infinity,shading=false
  const sky=skyWater(scene), landscape=world(scene), {models,lamps,jets}=rides()
+ const weather={kind:weathers[settings.weather]?settings.weather:'clear',rain:0}
  for(const model of models)model.traverse(o=>{if(o.isMesh)o.receiveShadow=true})
  models.forEach(dress)
  const field=airfield(scene,models)
@@ -60,14 +65,25 @@ function run(){
  function setTime(i){
   period=i%periods.length
   const [name,xyz,color,power,fill,strength,haze,night,dusk]=periods[period]
-  ambient.color.set(fill);ambient.intensity=strength;ambient.groundColor.set(period===1?0x9689bc:0xe5c4ad)
-  sun.color.set(color);sun.intensity=power;scene.fog.color.set(haze)
-  light={dir:new T.Vector3(...xyz).normalize(),haze:scene.fog.color.clone().convertLinearToSRGB().toArray(),night,dusk}
-  landscape.lighting(night);sx=Infinity
+  const sky=weathers[weather.kind]
+  ambient.color.set(fill);ambient.intensity=strength*sky.ambient;ambient.groundColor.set(period===1?0x9689bc:0xe5c4ad)
+  sun.color.set(color);sun.intensity=power*sky.sun
+  scene.fog.color.set(haze).lerp(new T.Color(night>.5?0x1b2233:weather.kind==='fog'?0xc3c9d1:0x8f9aa8),sky.cover)
+  if(sky.cover)ambient.color.lerp(new T.Color(0xc4d0e0),.6)
+  light={dir:new T.Vector3(...xyz).normalize(),haze:scene.fog.color.clone().convertLinearToSRGB().toArray(),night,dusk:dusk*(1-sky.cover),cover:sky.cover}
+  landscape.lighting(night);landscape.wet(sky.rain,light.haze);sx=Infinity
+  weather.rain=sky.rain;p.wet=sky.rain
   value('daytime',name);$('lightKey').querySelector('span').textContent=name
+  value('weather',sky.name);$('weatherKey').querySelector('span').textContent=sky.name
  }
+ function setWeather(kind){
+  weather.kind=settings.weather=kind;save();setTime(period)
+ }
+ const nextWeather=()=>{const all=Object.keys(weathers);setWeather(all[(all.indexOf(weather.kind)+1)%all.length])}
  setTime(0)
  $('daytime').onclick=()=>setTime(period+1)
+ $('weather').onclick=nextWeather
+ const rain=rainfall(scene),coast=corniche(scene)
  const interior=cockpit(camera)
  const particles=effects(scene),tracks=tireMarks(scene)
  const shadow=blob(3.85,6.85)
@@ -145,12 +161,27 @@ function run(){
    value('sound',level?'On · '+level+'%':'Muted')
  }
  function mute(){sfx.toggle();volume();settings.volume=Math.round(sfx.volume*100);save();sfx.pause(paused)}
+ sfx.mix({engine:settings.engineVol/100,world:settings.worldVol/100,clicks:settings.clicks})
  sfx.set(settings.volume/100)
- window.addEventListener('pointerdown',()=>{if(!paused)sfx.unlock()})
+ // Sound can only start after a click or a key. Menus keep their own clicks.
+ window.addEventListener('pointerdown',()=>sfx.unlock())
+ window.addEventListener('keydown',()=>sfx.unlock(),{once:true})
+ document.addEventListener('visibilitychange',()=>sfx.sleep(document.hidden))
+ let hovered
+ const backwards=b=>b.hasAttribute('data-close')||b.id==='leave'||b.id==='mapBack'
+ document.addEventListener('click',e=>{const b=e.target.closest('button');if(b)sfx.ui(backwards(b)?'back':'select')})
+ for(const type of ['pointerover','focusin'])document.addEventListener(type,e=>{
+  const b=e.target.closest?.('button')
+  if(b&&b!==hovered){hovered=b;sfx.ui('move')}
+ })
+ for(const id of ['engineVol','worldVol']){
+  $(id).value=settings[id]
+  $(id).oninput=e=>{settings[id]=+e.target.value;save();sfx.mix({[id.slice(0,-3)]:settings[id]/100})}
+ }
  $('volume').oninput=e=>{sfx.set(e.target.value/100);settings.volume=+e.target.value;save();volume();sfx.pause(paused)}
  window.addEventListener('resize',()=>{size();if(home&&$('garage').hidden)showHome()})
  window.addEventListener('blur',()=>{if(!paused&&!intro)pause(true);keys.clear()})
- $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();pause(true);$('loading').textContent='Restoring graphics…';$('loading').hidden=false})
+ $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();pause(true);$('loadingText').textContent='Restoring graphics…';$('loading').hidden=false})
  $('view').addEventListener('webglcontextrestored',()=>{$('loading').hidden=true;size()})
  if(desktop){
   $('exitHome').hidden=$('quit').hidden=false
@@ -190,20 +221,30 @@ function run(){
  window.addEventListener('keydown',e=>{
   if(e.altKey||e.metaKey||e.ctrlKey)return
   const dialog=document.querySelector('dialog[open]')
-  if(dialog){if(e.code==='Escape'){e.preventDefault();dialog.close()}return}
+  if(dialog){if(e.code==='Escape'){e.preventDefault();sfx.ui('back');dialog.close()}return}
+  if(e.code==='Escape'&&(paused||!$('garage').hidden))sfx.ui('back')
   if(['Space','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(e.code))e.preventDefault()
   if(e.repeat)return
   let k=e.code
   if(k==='KeyN'){mute();return}
   if(k==='KeyF'||k==='F11'&&desktop){full();return}
-  if(!$('garage').hidden){e.preventDefault();garage.key(k);return}
+  if(!$('garage').hidden){e.preventDefault();if(k.startsWith('Arrow'))sfx.ui('move');garage.key(k);return}
   if(home){
    if(k==='ArrowLeft'||k==='ArrowRight')cycle(k==='ArrowLeft'?-1:1)
    if((k==='Space'||k==='Enter')&&e.target.tagName!=='BUTTON'){e.preventDefault();play()}
    if(k==='KeyY')$('lightKey').click()
+   if(k==='KeyK')$('weatherKey').click()
    if(k==='KeyG'){e.preventDefault();openGarage()}
    return
   }
+  if(photo.active){
+   e.preventDefault()
+   if(k==='KeyY')setTime(period+1)
+   else if(k==='KeyK')nextWeather()
+   else photo.key(k)
+   return
+  }
+  if(k==='KeyO'){openPhoto();return}
   if(k==='KeyG'){openGarage();return}
   if(!paused)sfx.unlock()
   if(!$('menu').hidden){if(['Escape','KeyM','KeyP'].includes(k)){mapBack();return}}
@@ -216,6 +257,7 @@ function run(){
    if(k==='KeyM'){openMap('game');return}
   }
   if(k==='KeyY'){setTime(period+1);if(!paused)toast(periods[period][0]);return}
+  if(k==='KeyK'){nextWeather();if(!paused)toast(weathers[weather.kind].name);return}
   if(k==='KeyJ'||k==='KeyL'){flyFrom(k==='KeyJ'?'departure':'approach');return}
   if(k==='KeyI'){switchPitch();return}
   if(paused)return
@@ -230,7 +272,10 @@ function run(){
   if(k==='KeyT'){cruise();yaw=p.yaw}
   if(k==='KeyC'){cam=(cam+1)%3;intro=false;orbit=lift=0;toast(['Chase camera','Wide camera','First person'][cam])}
   if(k==='KeyH'){$('hud').hidden=hide=!hide}
-  if(k==='KeyE'&&p.type===0&&p.car===4){p.siren=!p.siren;toast(p.siren?'Siren on':'Siren off')}
+  if(k==='KeyE'&&p.type!==2){
+   if(p.type===0&&p.car===4){p.siren=!p.siren;toast(p.siren?'Siren on':'Siren off')}
+   else sfx.horn(p)
+  }
  })
  window.addEventListener('keyup',e=>keys.delete(e.code))
  $('view').onpointerdown=e=>{drag=[e.clientX,e.clientY];$('view').setPointerCapture(e.pointerId);intro=false}
@@ -243,8 +288,55 @@ function run(){
  
  // Driver's eye height and the extra chase height for the tall vehicles.
  const eyes=[1.18,1.18,1.2,1.3,1.27,1.72,1.14]
+ // Photo mode freezes the world and renders it from a free camera.
+ const focus=new T.Vector3()
+ let photoTime=0
+ function drawPhoto(dt){
+  const m=models[vehicleIndex(p)]
+  photo.apply(camera);interior(false,p,photoTime)
+  for(const x of models)x.visible=x===m
+  focus.copy(m.position)
+  if(sx!==focus.x||sz!==focus.z){
+   sx=focus.x;sz=focus.z
+   sun.position.set(sx,0,sz).addScaledVector(light.dir,245);sun.target.position.set(sx,0,sz)
+   sun.castShadow=p.type!==2;renderer.shadowMap.needsUpdate=true
+  }
+  landscape(camera,p.type===2?1930:970)
+  coast(photoTime,light.night,weather.rain>0)
+  rain(camera,dt,weather.rain>0,light.night)
+  sky(camera,photoTime,light);renderer.render(scene,camera)
+ }
+ const photo=photoMode({canvas,ground,draw:()=>drawPhoto(0),
+  onClose:()=>{sx=Infinity;pause(false)},
+  onSaved(png,name){
+   sfx.ui('select')
+   if(desktop){desktop.postMessage('photo:'+png.slice(png.indexOf(',')+1));toast('Saved to Pictures\\Rabat Rush')}
+   else{Object.assign(document.createElement('a'),{href:png,download:name}).click();toast('Photo saved')}
+  }})
+ function openPhoto(){
+  pause(true);$('pauseMenu').hidden=true;$('hud').hidden=true
+  photoTime=t;sx=Infinity
+  const ride=craft(p)
+  photo.open(models[vehicleIndex(p)].position,p.yaw,p.type===2?ride.view*1.3:p.type===1?5:7.5)
+ }
+ $('openPhoto').onclick=openPhoto
  const chase=new T.Quaternion(),trim=new T.Quaternion(),angles=new T.Euler(0,0,0,'YXZ')
  let flightFrame=null,rollOffset=0
+ // What can be heard around the vehicle: walls that echo and passing trams.
+ let echo=0,echoAt=0
+ function surroundings(t){
+  if(t>echoAt){
+   echoAt=t+.4
+   echo=Math.min(1,nearby(p.x,p.z).filter(b=>p.x>b.l-22&&p.x<b.r+22&&p.z>b.k-22&&p.z<b.f+22).length/6)
+  }
+  let tram=null
+  for(const c of tramCars){
+   if(!c.end)continue
+   const dx=c.x-p.x,dz=c.z-p.z,d=Math.hypot(dx,dz)
+   if(d<55&&(!tram||d<tram.d))tram={d,v:c.v,side:(dx*Math.cos(p.yaw)-dz*Math.sin(p.yaw))/(d+1)}
+  }
+  return {rain:weather.rain,night:period===1,day:period>1,echo,tram}
+ }
  function render(dt,t){
   const fly=p.type===2,bike=p.type===1,sp=Math.abs(p.speed),hood=cam===2
   const index=vehicleIndex(p),ride=craft(p),liner=fly&&ride.kind==='airliner',heli=fly&&ride.kind==='heli'
@@ -356,8 +448,9 @@ function run(){
   camera.near=fly?1.25:.12
   camera.fov=damp(camera.fov,(hood&&!fly?69:intro?52:56)+Math.min(hood?7:16,sp*(fly?.105:.355))+(p.boost?7:0)+settings.fov,4,dt);camera.updateProjectionMatrix()
   if(home){camera.fov=fly?43:44;camera.updateProjectionMatrix()}
-  scene.fog.density=fly?.00055:quality===2?.0026:.00172
-  if(!home)sfx.run(p,traffic,t,dt,cam)
+  const air=weathers[weather.kind]
+  scene.fog.density=fly?.00055*air.aloft:(quality===2?.0026:.00172)*air.thicken
+  if(!home)sfx.run(p,traffic,t,dt,cam,surroundings(t))
   if(desktop&&sfx.peak>0)canvas.dataset.audio='active'
   if(!home){avoidWalls(camera,p);particles(dt,p);tracks(p)}
   const detailed=quality!==2&&!fly
@@ -368,6 +461,8 @@ function run(){
    renderer.shadowMap.needsUpdate=detailed
   }
   landscape(camera,quality===2?(fly?1300:580):fly?1930:970)
+  rain(camera,dt,weather.rain>0,light.night)
+  coast(t,light.night,weather.rain>0)
   sky(camera,t,light);renderer.render(scene,camera)
  }
  function showHome(){
@@ -424,6 +519,7 @@ function run(){
   value('prefUnits',settings.units==='mph'?'MPH':'KM/H')
   for(const [id,key] of toggles)value(id,settings[key]?'On':'Off')
   pitchLabel()
+  value('clicks',settings.clicks?'On':'Off')
   $('prefFov').value=settings.fov
   $('fovValue').textContent=(settings.fov>0?'+':'')+settings.fov+'°'
  }
@@ -431,9 +527,11 @@ function run(){
  for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close()
  $('howto').onclick=()=>{howToPlay($('helpBody'),p.aircraftPitch);$('help').showModal()}
  $('lightKey').onclick=()=>{setTime(period+1);showHome()}
+ $('weatherKey').onclick=()=>{nextWeather();showHome()}
  $('menuSettings').onclick=()=>{settingsLabels();$('config').showModal()}
  $('prefUnits').onclick=()=>{settings.units=settings.units==='mph'?'kmh':'mph';save();settingsLabels()}
  for(const [id,key] of toggles)$(id).onclick=()=>{settings[key]=!settings[key];save();settingsLabels()}
+ $('clicks').onclick=()=>{settings.clicks=!settings.clicks;save();sfx.mix({clicks:settings.clicks});settingsLabels()}
  $('prefFov').oninput=e=>{settings.fov=+e.target.value;save();settingsLabels()}
  $('config').onclose=()=>{if(!home)hud(p);size()}
  $('screenKey').onclick=full
@@ -455,7 +553,7 @@ function run(){
   b.onclick=()=>{
    if(id===here){$('quarters').close();return}
    try{localStorage.setItem('rabatDistrict',id)}catch(e){}
-   $('quarters').close();$('loading').hidden=false;location.reload()
+   $('quarters').close();$('loadingText').textContent='Loading '+(quarterNames[id]||id)+'…';$('loading').hidden=false;location.reload()
   }
  }
  $('district').onclick=()=>$('quarters').showModal()
@@ -497,12 +595,16 @@ function run(){
    }
   }
   if(paused&&!$('garage').hidden)garage.draw(dt)
+  if(photo.active){photo.step(dt,controller.current);photoTime+=dt*.25;drawPhoto(dt)}
   controller.poll(dt)
   requestAnimationFrame(frame)
  }
  const controller=pads()
  pitchLabel();settingsLabels()
- showHome();buttons.forEach((b,j)=>b.classList.toggle('on',p.type===j));frame(performance.now());$('loading').hidden=true
+ showHome();buttons.forEach((b,j)=>b.classList.toggle('on',p.type===j));frame(performance.now())
+ // Fade the loading screen into the title screen.
+ $('loading').classList.add('done')
+ setTimeout(()=>{$('loading').hidden=true;$('loading').classList.remove('done')},480)
 }
 try{run()}catch(e){
  console.error('Rabat Rush startup failed at '+stage,e)

@@ -31,7 +31,26 @@ function build(){
   signals.push(s);byNode.set(s.node,s)
  }
 }
+// A pole belongs on the pavement: slide it away from the junction, or further
+// from the kerb, until it stands clear of every carriageway.
+function clear(x,z){
+ return links.every(({a,b,w})=>{
+  if(Math.abs(a.x-x)>400||Math.abs(a.z-z)>400)return true
+  const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz)))
+  return Math.hypot(x-a.x-dx*t,z-a.z-dz*t)>w/2+.25
+ })
+}
+function stand(signal,arm){
+ const {dx,dz,w}=arm
+ // The driver's own kerb first, then the other side of the road.
+ for(const kerb of [1,-1])for(let along=signal.radius;along<=signal.radius+12;along+=1)for(const verge of [.45,1,1.7]){
+  const side=kerb*(w/2+verge),x=signal.x+dx*along+dz*side,z=signal.z+dz*along-dx*side
+  if(clear(x,z))return {x,z,along}
+ }
+ return null
+}
 build()
+for(const s of signals)for(const arm of s.arms)arm.pole=stand(s,arm)
 export const signalAt=node=>byNode.get(node)
 // The colour shown to traffic travelling in direction (dx,dz).
 export function lightOf(signal,dx,dz,time){

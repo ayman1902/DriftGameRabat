@@ -59,6 +59,14 @@ console.log({routes:count,walkersMoving:walkers.filter(moved).length,trafficMovi
 // Traffic lights: both directions take turns and never show green together.
 const {signals,lightOf}=await import('../src/signals.js')
 assert(signals.length>3,'No traffic lights')
+// Poles never stand on a carriageway.
+const {links}=await import('../src/streets.js')
+const arms=signals.flatMap(s=>s.arms),poles=arms.map(a=>a.pole).filter(Boolean)
+assert(poles.length>arms.length*.8,'Too many missing light poles')
+for(const {x,z} of poles)for(const {a,b,w} of links){
+ const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz)))
+ assert(Math.hypot(x-a.x-dx*t,z-a.z-dz*t)>w/2)
+}
 for(const s of signals){
  assert(s.arms.length>=3)
  for(let t=0;t<64;t+=.5){
@@ -76,4 +84,4 @@ assert(trams.some((t,i)=>Math.hypot(t.cars[0].x-before[i][0],t.cars[0].z-before[
 assert(tramCars.every(c=>Number.isFinite(c.x+c.z+c.yaw+c.v)))
 const carriage=tramCars[0]
 assert(tramContact(carriage.x+Math.cos(carriage.yaw),carriage.z-Math.sin(carriage.yaw),1)?.depth>0)
-console.log({lights:signals.length,trams:trams.length,trackKm:Math.round(tracks.reduce((n,t)=>n+t.length*2,0)/100)/10})
+console.log({lights:signals.length,poles:poles.length+'/'+arms.length,trams:trams.length,trackKm:Math.round(tracks.reduce((n,t)=>n+t.length*2,0)/100)/10})

@@ -104,6 +104,17 @@ internal sealed class GameWindow : Form {
         full = !full;
         if (Visible) view.Focus();
     }
+    // Photo mode sends a PNG; it goes to a fixed folder under Pictures.
+    private void SavePhoto(string base64) {
+        try {
+            var bytes = Convert.FromBase64String(base64);
+            if (bytes.Length < 8 || bytes[0] != 0x89 || bytes[1] != 'P' || bytes[2] != 'N' || bytes[3] != 'G') return;
+            var folder = Program.Testing ? Program.Output : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Rabat Rush");
+            Directory.CreateDirectory(folder);
+            var name = Program.Testing ? "photo.png" : "Rabat Rush " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss-fff") + ".png";
+            File.WriteAllBytes(Path.Combine(folder, name), bytes);
+        } catch (Exception e) { if (Program.Testing) Program.Error(e); }
+    }
     private async void LoadGame(object sender, EventArgs e) {
         try {
             if (Program.Testing) {
@@ -135,6 +146,7 @@ internal sealed class GameWindow : Form {
                 string message = a.TryGetWebMessageAsString();
                 if (message == "fullscreen") BeginInvoke((Action)ToggleFullscreen);
                 if (message == "exit") BeginInvoke((Action)Close);
+                if (message != null && message.StartsWith("photo:")) SavePhoto(message.Substring(6));
             };
             if (Program.Testing) core.NavigationCompleted += (s,a) => {
                 if(!testingStarted) { testingStarted = true; BeginInvoke((Action)CheckGame); }
@@ -171,6 +183,7 @@ internal sealed class GameWindow : Form {
             await Task.Delay(3000);
             var title=await core.ExecuteScriptAsync("!document.querySelector('#home').hidden && document.querySelector('#hud').hidden && !document.querySelector('#view').dataset.time");
             if(title!="true") throw new Exception("Expected a stationary title screen");
+            await Task.Delay(900); // the loading screen fades out
             using(var shot=File.Create(Path.Combine(Program.Output,"title.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
             await core.ExecuteScriptAsync("document.getElementById('browse').click();document.getElementById('lineup').children[10].click();document.getElementById('choose').click()");
@@ -329,6 +342,29 @@ internal sealed class GameWindow : Form {
                 }
                 await core.ExecuteScriptAsync("document.getElementById('pause').click()");
             }
+            // Loading screen, rain, and a photo saved from photo mode.
+            await core.ExecuteScriptAsync("document.getElementById('loading').hidden=false");
+            await Task.Delay(700);
+            using(var shot=File.Create(Path.Combine(Program.Output,"loading.png")))
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            await core.ExecuteScriptAsync("document.getElementById('loading').hidden=true;document.getElementById('fromPause').click();document.getElementById('lineup').children[0].click();document.getElementById('choose').click()");
+            await Task.Delay(460);
+            await core.ExecuteScriptAsync("document.getElementById('pause').click();document.getElementById('openMap').click();document.getElementById('places').children[0].click();document.getElementById('jump').click()");
+            await core.ExecuteScriptAsync("key('KeyK');key('KeyW')");
+            await HoldFor(2200);
+            await core.ExecuteScriptAsync("key('KeyW','keyup')");
+            using(var shot=File.Create(Path.Combine(Program.Output,"rain.png")))
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            var photo=Path.Combine(Program.Output,"photo.png");
+            if(File.Exists(photo))File.Delete(photo);
+            await core.ExecuteScriptAsync("key('KeyK');key('KeyK');key('KeyO');key('KeyO','keyup')");
+            await Task.Delay(500);
+            using(var shot=File.Create(Path.Combine(Program.Output,"photo-mode.png")))
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            await core.ExecuteScriptAsync("key('Enter');key('Enter','keyup')");
+            for(int n=0;n<40&&!File.Exists(photo);n++)await Task.Delay(100);
+            if(!File.Exists(photo)) throw new Exception("Photo was not saved");
+            await core.ExecuteScriptAsync("key('Escape');key('Escape','keyup')");
             File.WriteAllLines(Path.Combine(Program.Output,"test.txt"),new string[]{speed,bike,jet,fps,drift,combo,driftFps,sound,route,high,low,descent.ToString(),"Brake speed "+stopped,"Roll angle "+roll});
             if(Int32.Parse(stopped)>1 || Int32.Parse(roll)<84) throw new Exception("Service brake or aerobatic roll failed");
             if(route.IndexOf("Road route")==route.LastIndexOf("Road route")||!route.Contains("true")||state.Contains("\"cars\":0")||state.Contains("\"walkers\":0")||Int32.Parse(low)>=Int32.Parse(high)||descent>=0) throw new Exception("Route or flight input failed");

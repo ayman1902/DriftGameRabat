@@ -23,15 +23,17 @@ export function effects(scene){
  let n=0,elapsed=0
  return (dt,p)=>{
   const fly=p.type===2,sliding=p.scrub>.44&&Math.abs(p.speed)>7
+  // Wet roads throw spray off the back wheels at speed.
+  const spray=!fly&&p.wet&&!sliding&&Math.abs(p.speed)>13
   elapsed+=dt
-  if(elapsed>.019&&(fly&&(p.loadG>1.6||p.boost)||sliding)){
+  if(elapsed>.019&&(fly&&(p.loadG>1.6||p.boost)||sliding||spray)){
    elapsed=0
    for(const sign of [-1,1]){
     const s=pool[n++%pool.length]
     s.visible=true;s.age=0;s.vapor=fly
     s.material.color.set(fly?0xb7eeff:p.off?0xd9bd92:0xf1eeea)
     s.material.rotation=Math.random()*6.28
-    s.heat=fly?1:Math.min(1,(p.scrub-.4)*1.8)
+    s.heat=fly?1:spray?Math.min(.5,Math.abs(p.speed)*.009):Math.min(1,(p.scrub-.4)*1.8)*(p.wet?.45:1)
     s.drift=[(Math.random()-.5)*1.6,(Math.random()-.5)*1.6]
     const tip=fly?craft(p).tip:null
     s.position.set(sign*(fly?tip[0]:p.type===1?.12:.94),fly?tip[1]:.2,fly?tip[2]:p.type===1?.91:1.6)
@@ -77,7 +79,7 @@ export function tireMarks(scene){
  strip.frustumCulled=false;scene.add(strip)
  let index=0,prev=null
  return p=>{
-  if(p.type!==0||p.off||p.scrub<.45||p.speed<6){prev=null;return}
+  if(p.type!==0||p.off||p.wet||p.scrub<.45||p.speed<6){prev=null;return}
   const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
   const q=[-1.06,-.84,.84,1.06].map(r=>[p.x+r*c+1.46*s,.113,p.z-r*s+1.46*c])
   if(prev){

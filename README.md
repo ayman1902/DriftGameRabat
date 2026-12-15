@@ -8,13 +8,15 @@
 
 | Cruising the Corniche | Drift Park clipping zones |
 | --- | --- |
-| ![Veloce GT on Avenue Mustapha Assayeh between palms and the ocean](project/docs/screenshots/corniche.jpg) | ![46 degree slide scoring a clipping zone](project/docs/screenshots/drift-park.jpg) |
+| ![Photo mode: the Veloce GT on the Corniche with the beach behind](project/docs/screenshots/corniche.jpg) | ![46 degree slide scoring a clipping zone](project/docs/screenshots/drift-park.jpg) |
 | **Fighter jet over the coast** | **GPS navigation** |
 | ![Raptor 22 rolling inverted above the Atlantic](project/docs/screenshots/jet-roll.jpg) | ![Route guidance with minimap and turn card](project/docs/screenshots/navigation.jpg) |
 | **Cockpit view** | **Night in Rabat** |
 | ![First-person dashboard on the Corniche](project/docs/screenshots/cockpit.jpg) | ![Lit windows and shopfronts at night](project/docs/screenshots/night.jpg) |
 | **Garage** | **Bike wheelie** |
 | ![Garage with the vehicle lineup](project/docs/screenshots/garage.jpg) | ![Koi RS sport bike on its back wheel](project/docs/screenshots/bike-wheelie.jpg) |
+| **Rain** | **Loading screen** |
+| ![Rain on the Corniche with wet, shining streets](project/docs/screenshots/rain.jpg) | ![The loading screen: Hassan Tower at sunset](project/docs/screenshots/loading.jpg) |
 
 ## What you can do
 
@@ -27,8 +29,12 @@
 - **See Rabat's landmarks:** Tour Hassan and the Mausoleum of Mohammed V, the Kasbah des Oudayas, Bab Rouah, Chellah, the Grand Théâtre and the Mohammed VI Tower, at their real map positions. Find them in the **Rabat ancienne** and **Takadoum** quarters.
 - **Play with a controller** (Xbox layout) in the game and the menus.
 - **Ride.** The Koi RS sport bike pulls wheelies.
-- **Seven cars:** three sports cars, a blue Rabat petit taxi, a police patrol car (**E** for the siren), the Toubkal 4x4 and the Chergui D1 competition drift car, each with its own engine sound.
+- **Seven cars:** three sports cars, a blue Rabat petit taxi, a police patrol car (**E** sounds the siren; the other cars have horns), the Toubkal 4x4 and the Chergui D1 competition drift car, each with its own engine sound.
 - **Make it yours.** In the garage choose paint (**P**) and wheel colour (**O**), and set a car up for grip or for drift.
+- **Choose the weather.** Clear, rain or fog (**K**). Rain makes the streets shine and takes away some grip, with wipers in the driver’s seat and thunder overhead.
+- **Take photos.** **O** freezes the game and frees the camera. Pick a look and save the picture; the desktop game puts it in **Pictures\Rabat Rush**.
+- **Hear the city.** Each car has its own engine, exhaust pops, turbo and horn. Traffic passes left and right, trams rumble and ring, the sea and gulls follow the Corniche, and walls close by echo your exhaust. **Settings** has separate levels for engines and surroundings.
+- **A livelier Corniche:** surf rolling up the sand, parasols and bathers, surfers, gulls and café terraces in Yacoub El Mansour.
 - **A living city:** working traffic lights, petit taxis in traffic and the Rabat–Salé tramway on its real route through the Corniche, Agdal and the Médina.
 
 ## Install and play on Windows
@@ -152,6 +158,9 @@ Airspeed drops during sustained climbs. Increase power with **W** or ease off th
 | A / D or Q / E | Continuous sport jet roll |
 | J / L / V | Runway start / landing practice / toggle landing gear |
 | Y | Cycle sunset, night, morning and noon |
+| K | Cycle clear, rain and fog |
+| O | Photo mode: drag to turn, wheel for distance, WASD and Q/E to move, Z/X to zoom, L for the look, Enter to save |
+| E | Horn, or the siren in the police car. D-pad right on a gamepad. |
 | Standard gamepad | Left stick to steer, RT for gas, LT to brake or reverse, bottom face button for handbrake |
 | I / X | Swap pitch direction / hold to level the sport jet |
 | Jet W / S | Raise / lower engine power. Release to keep the setting. Hold S at low power for the air brake. |
@@ -160,7 +169,7 @@ Airspeed drops during sustained climbs. Increase power with **W** or ease off th
 | B / Y on a standard gamepad | Nitro / wheelie on the road |
 | B | Enter Drift Park in the car |
 | T | Join the 4.7 km city cruise loop. Steer or change speed to take over. |
-| N | Toggle sound effects. Adjust volume in the pause menu. |
+| N | Toggle sound effects. Adjust volume, engine and city levels and menu sounds in Settings. |
 | M | Map and fast travel |
 | Esc | Pause; on any other screen, go back one step |
 | C or mouse drag | Cycle views or look around. Press C twice for the car dashboard. |

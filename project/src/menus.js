@@ -4,13 +4,13 @@ export const value=(id,text)=>document.getElementById(id).querySelector('strong'
 export function controlSets(pullDown){
  const [pull,dive]=pullDown?['↓','↑']:['↑','↓']
  return {
-  car:['Cars',[['W / S','Gas, brake, reverse'],['A / D','Steer'],['Space','Handbrake drift'],['Shift','Nitro'],['T','Auto cruise'],['B','Go to the Drift Park'],['E','Police siren'],['R','Reset ride']]],
+  car:['Cars',[['W / S','Gas, brake, reverse'],['A / D','Steer'],['Space','Handbrake drift'],['Shift','Nitro'],['T','Auto cruise'],['B','Go to the Drift Park'],['E','Horn / police siren'],['R','Reset ride']]],
   bike:['Motorbike',[['W / S','Gas and brake'],['A / D','Lean and steer'],['W + X','Wheelie'],['Space','Drift'],['Shift','Nitro'],['R','Reset ride']]],
   fighter:['Fighter jets',[['← →','Bank and turn'],[pull+' / '+dive,'Pull up / dive'],['W / S','Throttle'],['A / D','Roll'],['X','Level the wings'],['V','Landing gear'],['Shift','Afterburner']]],
   liner:['Airliners',[['A / D','Bank and turn'],[pull+' / '+dive,'Climb / descend'],['W / S','Throttle'],['X','Level the wings'],['V','Landing gear'],['J / L','Take off / landing']]],
   heli:['Helicopters',[['W / S','Forward / back'],['A / D','Turn'],['Space / Shift','Climb / descend'],['Q / E','Slide sideways'],['R','Reset ride']]],
-  any:['Anywhere',[['C','Camera'],['M','Map'],['Esc','Pause or go back'],['H','Hide HUD'],['Y','Time of day'],['N','Mute'],['F','Fullscreen']]],
-  pad:['Controller',[['Left stick','Steer or fly'],['RT / LT','Gas / brake'],['A','Drift or climb'],['B','Nitro / back'],['LB / RB','Roll'],['Back','Camera'],['Start','Pause']]]
+  any:['Anywhere',[['C','Camera'],['M','Map'],['Esc','Pause or go back'],['H','Hide HUD'],['Y','Time of day'],['K','Weather'],['O','Photo mode'],['N','Mute'],['F','Fullscreen']]],
+  pad:['Controller',[['Left stick','Steer or fly'],['RT / LT','Gas / brake'],['A','Drift or climb'],['B','Nitro / back'],['LB / RB','Roll'],['Back','Camera'],['D-pad right','Horn / siren'],['Start','Pause']]]
  }
 }
 
