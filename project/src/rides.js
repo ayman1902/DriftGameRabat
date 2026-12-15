@@ -3,6 +3,7 @@ import {fleet} from './fleet.js'
 import {aircraft} from './vehicles.js'
 import {solo,jumbo} from './aircraft.js'
 import {body} from './coachwork.js'
+import {streetCar} from './streetcars.js'
 import {concorde} from './concorde.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -77,18 +78,18 @@ function assemble(make){
    const g=new T.BufferGeometry()
    g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.computeVertexNormals();part(mat,g)
  }
- function wheel(x,y,z,r,w,side,bike=false){
+ function wheel(x,y,z,r,w,side,bike=false,rim=chrome){
   const body=pieces
   pieces=new Map()
   cyl(tire,x,y,z,r,w,0,0,pi/2)
   for(let s of bike?[-1,1]:[side]){
    const p=x+s*w*.504
    cyl(carbon,p,y,z,r*.776,.024,0,0,pi/2)
-   cyl(chrome,p+s*.014,y,z,r*.625,.016,0,0,pi/2)
+   cyl(rim,p+s*.014,y,z,r*.625,.016,0,0,pi/2)
    if(!bike){
     for(let j=0;j<5;j++){
      const a=j*Math.PI*.4
-     cyl(chrome,p+s*.063,y+Math.cos(a)*.047,z+Math.sin(a)*.047,.01,.013,0,0,pi/2)
+     cyl(rim,p+s*.063,y+Math.cos(a)*.047,z+Math.sin(a)*.047,.01,.013,0,0,pi/2)
     }
     for(let j=0;j<4;j++){
      part(carbon,new T.TorusGeometry(r-.002,.005,5,48),x+w*(j-1.5)*.19,y,z,0,pi/2)
@@ -99,13 +100,13 @@ function assemble(make){
      cyl(carbon,p+s*.022,y+Math.cos(a)*r*.544,z+Math.sin(a)*r*.544,.009,.007,0,0,pi/2)
     }
    }
-   part(bike?cyan:chrome,new T.TorusGeometry(r*.728,.013,6,32),p+s*.02,y,z,0,pi/2)
+   part(bike?cyan:rim,new T.TorusGeometry(r*.728,.013,6,32),p+s*.02,y,z,0,pi/2)
    for(let i=0;i<10;i++){
     let a=i*pi*2/10
     box(carbon,p+s*.029,y+Math.cos(a)*r*.35,z+Math.sin(a)*r*.35,.03,.75*r,.037,a+.21)
-    box(chrome,p+s*.046,y+Math.cos(a)*r*.35,z+Math.sin(a)*r*.35,.008,.74*r,.011,a+.21)
+    box(rim,p+s*.046,y+Math.cos(a)*r*.35,z+Math.sin(a)*r*.35,.008,.74*r,.011,a+.21)
    }
-   cyl(bike?cyan:chrome,p+s*.06,y,z,.063,.026,0,0,pi/2)
+   cyl(bike?cyan:rim,p+s*.06,y,z,.063,.026,0,0,pi/2)
   }
   const wheel=new T.Group()
   wheel.position.set(x,y,z);wheel.userData.radius=y
@@ -132,7 +133,10 @@ function assemble(make){
 export function rides(){
  const lamps=[]
  const materials={gloss,chrome,ice,carbon,glass,tail,sprite,plate}
+ // Garage order: the sports cars, the street cars, then the competition car.
  const cars=[0,1,2].map(i=>assemble(kit=>body(kit,materials,i,lamps)))
+ for(const i of [0,1,2])cars.push(assemble(kit=>streetCar(kit,materials,i,lamps)))
+ cars.push(assemble(kit=>body(kit,materials,3,lamps)))
  const bike=assemble(({box,cyl,ball,hull,wheel,root})=>{
   wheel(0,.36,-.83,.36,.146,0,true);wheel(0,.38,.79,.38,.234,0,true)
   hull(cyan,[[-1.08,.18,.86,.21],[-.63,.385,.27,.868],[-.1,.37,.19,.755],[.39,.229,.412,.432],[1.066,.21,1,.126]])
@@ -160,6 +164,7 @@ export function rides(){
   ball(cyan,0,1.717,-.236,.244,.16,.244)
   ball(carbon,0,1.59,-.343,.244,.127,.213)
  })
+ bike.userData.paint=cyan;bike.userData.rim=chrome
  for(const model of [...cars,bike]){
   const flames=new T.Group()
   const blue=new T.MeshBasicMaterial({color:0x277cff,transparent:true,opacity:.75,blending:T.AdditiveBlending,depthWrite:false})

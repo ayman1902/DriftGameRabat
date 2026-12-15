@@ -1,13 +1,22 @@
 import {craft} from './vehicles.js'
 import * as T from 'three'
-import {glow} from './art.js'
+import {paint} from './art.js'
 import {nearby} from './island.js'
 
 // Recycle the same small pool for tire smoke and wingtip vapor.
 export function effects(scene){
  const orientation=new T.Quaternion(),angles=new T.Euler()
- const pool=Array.from({length:64},()=>{
-  const s=new T.Sprite(new T.SpriteMaterial({map:glow,transparent:true,depthWrite:false}))
+ // A soft, lumpy puff so tyre smoke billows instead of glowing.
+ const puff=paint(128,128,c=>{
+  for(let i=0;i<26;i++){
+   const a=i*2.4,d=38*Math.sqrt(i/26),x=64+Math.cos(a)*d,y=64+Math.sin(a)*d,r=24-i*.35
+   const g=c.createRadialGradient(x,y,1,x,y,r)
+   g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(.6,'rgba(235,235,238,.22)');g.addColorStop(1,'rgba(235,235,238,0)')
+   c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
+  }
+ })
+ const pool=Array.from({length:180},()=>{
+  const s=new T.Sprite(new T.SpriteMaterial({map:puff,transparent:true,depthWrite:false}))
   s.visible=false;scene.add(s)
   return s
  })
@@ -15,25 +24,29 @@ export function effects(scene){
  return (dt,p)=>{
   const fly=p.type===2,sliding=p.scrub>.44&&Math.abs(p.speed)>7
   elapsed+=dt
-  if(elapsed>.021&&(fly&&(p.loadG>1.6||p.boost)||sliding)){
+  if(elapsed>.019&&(fly&&(p.loadG>1.6||p.boost)||sliding)){
    elapsed=0
    for(const sign of [-1,1]){
     const s=pool[n++%pool.length]
     s.visible=true;s.age=0;s.vapor=fly
-    s.material.color.set(fly?0xb7eeff:0xffe4d3)
+    s.material.color.set(fly?0xb7eeff:p.off?0xd9bd92:0xf1eeea)
+    s.material.rotation=Math.random()*6.28
+    s.heat=fly?1:Math.min(1,(p.scrub-.4)*1.8)
+    s.drift=[(Math.random()-.5)*1.6,(Math.random()-.5)*1.6]
     const tip=fly?craft(p).tip:null
-    s.position.set(sign*(fly?tip[0]:p.type===1?.12:.94),fly?tip[1]:.12,fly?tip[2]:p.type===1?.91:1.6)
+    s.position.set(sign*(fly?tip[0]:p.type===1?.12:.94),fly?tip[1]:.2,fly?tip[2]:p.type===1?.91:1.6)
       .applyQuaternion(p.frame||orientation.setFromEuler(angles.set(p.pitch,p.yaw,p.bank,'YXZ')))
     s.position.x+=p.x;s.position.y+=p.y;s.position.z+=p.z
    }
   }
   for(const s of pool){
    if(!s.visible)continue
-   s.age+=dt*(s.vapor?1.85:1.36)
+   s.age+=dt*(s.vapor?1.85:.6)
    if(s.age>=1){s.visible=false;continue}
-   s.position.y+=dt*(s.vapor?.05:.87)
-   s.material.opacity=(1-s.age)*(s.vapor?.64:.77)
-   s.scale.setScalar(s.vapor?3+s.age*4:1.4+s.age*3.7)
+   s.position.y+=dt*(s.vapor?.05:.9*(1-s.age*.6))
+   if(!s.vapor){s.position.x+=dt*s.drift[0];s.position.z+=dt*s.drift[1];s.material.rotation+=dt*s.drift[0]*.4}
+   s.material.opacity=s.vapor?(1-s.age)*.64:Math.min(1,s.age*7)*(1-s.age)**1.4*.55*s.heat
+   s.scale.setScalar(s.vapor?3+s.age*4:.9+Math.sqrt(s.age)*4.4)
   }
  }
 }

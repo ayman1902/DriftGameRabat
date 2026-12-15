@@ -10,8 +10,8 @@ for(const [n,q] of data.buildings)obstacle(q,n*3.35)
 const {p,keys,readController,step,change,reset,airportStart}=await import('../src/sim.js')
 function hold(...codes){keys.clear();codes.forEach(c=>keys.add(c))}
 function run(seconds,hz=120){for(let i=0;i<seconds*hz;i++)step(1/hz)}
-for(let i=0;i<4;i++){
- change(i===3?1:0,i);reset(practice)
+for(let i=0;i<8;i++){
+ change(i===7?1:0,i);reset(practice)
  hold('KeyW');run(3.5)
  const entry=p.speed,from=p.x
  assert(entry>16)

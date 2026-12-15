@@ -5,6 +5,10 @@ const road=[
  ['Veloce GT','Sport coupe','A planted, quick-shifting coupe. Tap the handbrake as you turn to kick the rear out.', '627 Nm','7 gears','1,480 kg'],
  ['Azur RS','Drift coupe','Short wheelbase and a loose rear axle. Steer into a bend with power on to start a slide.', '480 Nm','6 gears','1,270 kg'],
  ['Atlas V8','Muscle car','Strong low-end torque with a slower transfer of weight. Brake early and carry the throttle through the exit.', '712 Nm','6 gears','1,770 kg'],
+ ['Petit Taxi','Rabat city taxi','The little blue taxi from every Rabat street. Light, soft and nippy in traffic.', '200 Nm','5 gears','1,050 kg'],
+ ['Police Patrol','Police sedan','Firm, quick and steady at speed. Press E for the siren.', '540 Nm','6 gears','1,560 kg'],
+ ['Toubkal 4x4','Off-road 4x4','Tall and heavy, and it keeps pulling on sand and grass where the others bog down.', '650 Nm','6 gears','2,150 kg'],
+ ['Chergui D1','Competition drift car','Wide arches, a big wing and extra steering lock. It wants to go sideways.', '600 Nm','7 gears','1,240 kg'],
  ['Koi RS','Sport bike','Light, quick to lean and fast out of tight corners. Use the brakes before turning in.', '110 Nm','6 gears','274 kg']
 ]
 const fighterGear=[[-1.55,1.63,.42],[1.55,1.63,.42],[0,-4.7,.32]]
@@ -58,8 +62,12 @@ export const aircraft=[
 ]
 export const lineup=[...road,...aircraft.map(a=>[a.name,a.category,a.note,...a.stats])]
 export const tabs=[['all','All'],['road','Cars & bike'],['usa','American'],['russia','Russian'],['boeing','Boeing'],['japan','Japanese'],['heli','Helicopters'],['liner','Airliners']]
-export const tagsOf=i=>i<4?['road']:aircraft[i-4].tags
-export const vehicleIndex=p=>p.type===2?4+p.plane:p.type===1?3:p.car
+// Garage order: the cars, then the bike, then every aircraft.
+export const CARS=road.length-1,ROAD=road.length
+export const tagsOf=i=>i<ROAD?['road']:aircraft[i-ROAD].tags
+export const vehicleIndex=p=>p.type===2?ROAD+p.plane:p.type===1?CARS:p.car
+// The reverse of vehicleIndex: [type] or [type, variant].
+export const choice=i=>i<CARS?[0,i]:i===CARS?[1]:[2,i-ROAD]
 export const craft=p=>aircraft[p.plane]||aircraft[0]
 export const sportJet=p=>craft(p).kind==='fighter'
 export const isHeli=p=>craft(p).kind==='heli'

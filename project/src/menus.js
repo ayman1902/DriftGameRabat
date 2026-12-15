@@ -4,7 +4,7 @@ export const value=(id,text)=>document.getElementById(id).querySelector('strong'
 export function controlSets(pullDown){
  const [pull,dive]=pullDown?['↓','↑']:['↑','↓']
  return {
-  car:['Cars',[['W / S','Gas, brake, reverse'],['A / D','Steer'],['Space','Handbrake drift'],['Shift','Nitro'],['T','Auto cruise'],['B','Go to the Drift Park'],['R','Reset ride']]],
+  car:['Cars',[['W / S','Gas, brake, reverse'],['A / D','Steer'],['Space','Handbrake drift'],['Shift','Nitro'],['T','Auto cruise'],['B','Go to the Drift Park'],['E','Police siren'],['R','Reset ride']]],
   bike:['Motorbike',[['W / S','Gas and brake'],['A / D','Lean and steer'],['W + X','Wheelie'],['Space','Drift'],['Shift','Nitro'],['R','Reset ride']]],
   fighter:['Fighter jets',[['← →','Bank and turn'],[pull+' / '+dive,'Pull up / dive'],['W / S','Throttle'],['A / D','Roll'],['X','Level the wings'],['V','Landing gear'],['Shift','Afterburner']]],
   liner:['Airliners',[['A / D','Bank and turn'],[pull+' / '+dive,'Climb / descend'],['W / S','Throttle'],['X','Level the wings'],['V','Landing gear'],['J / L','Take off / landing']]],

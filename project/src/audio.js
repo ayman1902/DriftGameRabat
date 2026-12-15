@@ -1,9 +1,22 @@
-import {craft} from './vehicles.js'
+import {craft,vehicleIndex} from './vehicles.js'
 // Local Web Audio synthesis. No files or network requests during play.
 export function audioSystem(){
  let ac,master,limiter,noise,motor,intake,whine,wind,skid,road,jet,boost,bump,passing,pan,surf,alert
  let meter,samples,chop,depth,beat,peak=0
- let level=.26,lastHit=0,muted=false
+ let level=.26,lastHit=0,muted=false,throb,burble,turbo,blow,siren,voiced=-1,lastLoad=0,spooled=0
+ // One engine voice per road vehicle: pitch multiplier, harmonics, uneven
+ // firing (lope), intake level and turbo.
+ const flat=[0,.77,.21,.22,1,.21,.36,.08,.17,.08,.15,.09,.19,.08,.11,.05,.06]
+ const engines=[
+  {pitch:1,wave:flat,lope:0,intake:.41,turbo:0},                                   // Veloce: crisp six
+  {pitch:1.45,wave:[0,.9,1,.32,.45,.18,.12,.1,.08,.05,.04],lope:0,intake:.5,turbo:0},// Azur: revvy four
+  {pitch:.79,wave:[0,1,.55,.9,.7,.3,.5,.2,.25,.12,.1,.06],lope:.5,intake:.32,turbo:0},// Atlas: lumpy V8
+  {pitch:1.62,wave:[0,1,.28,.1,.14,.05,.04],lope:.08,intake:.2,turbo:0},           // Petit taxi: thin little four
+  {pitch:1.08,wave:[0,.8,.45,.62,.5,.22,.3,.1,.14,.06],lope:.12,intake:.36,turbo:0},// Police: big six
+  {pitch:.64,wave:[0,1,.82,.35,.5,.3,.2,.14,.1],lope:.3,intake:.24,turbo:.35},     // 4x4: diesel clatter
+  {pitch:1.3,wave:[0,.55,.35,.3,.95,.3,.6,.24,.4,.15,.22,.1],lope:.18,intake:.62,turbo:1},// Chergui: tuned turbo
+  {pitch:1.76,wave:flat,lope:0,intake:.41,turbo:0}                                 // Koi RS
+ ]
  const set=(param,v,time=.052)=>param.setTargetAtTime(v,ac.currentTime,time)
  function voice(type,filter,frequency,q=1){
   let source
@@ -17,7 +30,7 @@ export function audioSystem(){
   const volume=ac.createGain(),tone=ac.createBiquadFilter()
   tone.type=filter;tone.frequency.value=frequency;tone.Q.value=q;volume.gain.value=0
   source.connect(tone).connect(volume).connect(limiter);source.start()
-  return {volume,tune(hz,amp,cutoff,rate=.05){
+  return {volume,source,wave(parts){source.setPeriodicWave(ac.createPeriodicWave(new Float32Array(parts.length),new Float32Array(parts)))},tune(hz,amp,cutoff,rate=.05){
    if(source.frequency)set(source.frequency,hz,rate)
    set(volume.gain,amp,rate)
    if(cutoff)set(tone.frequency,cutoff,rate)
@@ -36,7 +49,14 @@ export function audioSystem(){
   noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate)
   const data=noise.getChannelData(0)
   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
-  motor=voice([0,.77,.21,.22,1,.21,.36,.08,.17,.08,.15,.09,.19,.08,.11,.05,.06], 'lowpass',740)
+  motor=voice(flat,'lowpass',740)
+  // A slow wobble on the engine level: the uneven idle of a big motor.
+  burble=ac.createOscillator();throb=ac.createGain();throb.gain.value=0
+  burble.connect(throb).connect(motor.volume.gain);burble.start()
+  turbo=voice('sine','bandpass',3000,1.4)
+  blow=voice('noise','bandpass',2600,.9)
+  siren=voice('square','lowpass',1900)
+  voiced=-1
   intake=voice([0,.65,.28,.95,.27,.13,.22,.07,.11,.08,.04,.09],'lowpass',900)
   alert=voice('sine','lowpass',2300)
   whine=voice('sine','lowpass',3300)
@@ -66,9 +86,24 @@ export function audioSystem(){
   const bike=p.type===1,fly=p.type===2,kind=craft(p).kind,heli=fly&&kind==='heli',liner=fly&&kind==='airliner',speed=Math.abs(p.speed),load=Math.max(0,p.throttle),v=Math.min(1,speed/(fly?167:58))
   const rpm=p.rpm,shift=p.shift
   let f=rpm/60*(1+.003*Math.sin(t*24)+.006*Math.sin(t*12.1))
+  const which=fly?0:vehicleIndex(p),voiceOf=engines[which]
+  if(which!==voiced){voiced=which;motor.wave(voiceOf.wave)}
   const amp=fly?0:(.18+.12*v+.39*load)*(shift>0?.52:1)*(view===2?.78:1)
-  motor.tune(f*(bike?1.76:p.car===1?1.45:p.car===2?.79:1),amp,435+1800*load+v*600)
-  intake.tune(f*(bike?2.015:2.012),amp*.41,300+rpm*.16)
+  motor.tune(f*(fly?1:voiceOf.pitch),amp,435+1800*load+v*600)
+  set(burble.frequency,Math.max(4,f*voiceOf.pitch*.25))
+  set(throb.gain,amp*voiceOf.lope*(1-.6*load))
+  intake.tune(f*(bike?2.015:2.012),amp*(fly?0:voiceOf.intake),300+rpm*.16)
+  // Turbo: a whistle that spools with revs and throttle, then dumps on lift.
+  spooled+=((fly?0:voiceOf.turbo*load*Math.min(1,rpm/(p.redline||7000)*1.3))-spooled)*Math.min(1,dt*3)
+  turbo.tune(1800+spooled*3200,spooled*.05,1500+spooled*3400,.09)
+  if(!fly&&voiceOf.turbo&&lastLoad>.6&&load<.3&&spooled>.25){
+   blow.volume.gain.cancelScheduledValues(ac.currentTime)
+   blow.volume.gain.setValueAtTime(spooled*voiceOf.turbo*.9,ac.currentTime)
+   blow.volume.gain.setTargetAtTime(0,ac.currentTime+.05,.09)
+   spooled*=.2
+  }
+  lastLoad=load
+  siren.tune(t%1.1<.55?660:940,!fly&&p.siren?.075:0,2200,.02)
   const alarm=fly&&!p.grounded&&!p.crashed&&!!p.warning,urgent=p.warning==='PULL UP'
   alert.tune(urgent?920:620,alarm&&(t%(urgent?.34:1.1)<.125)?.235:0,2100,.012)
   const spool=heli?p.rotor??1:0

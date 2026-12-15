@@ -3,8 +3,9 @@ import {heliFlight} from './heli.js'
 import {startRun,taxi,contactAir} from './runway.js'
 import {alignJet} from './aerobatics.js'
 import {cityStep,traffic} from './city.js'
+import {tramContact} from './tram.js'
 export {traffic}
-import {syncRoadSpeed} from './roadPhysics.js'
+import {syncRoadSpeed,halfLength} from './roadPhysics.js'
 import {places,clamp,mix,at,nearest,nearby,inside,onLand,bounds,pad,clearance,data,clips} from './island.js'
 import {neutral,wheels,wings,scoreSlide,contact} from './physics.js'
 import {toast,fadeHelp,hints} from './hud.js'
@@ -91,7 +92,7 @@ function hit(){
 // Resolve contacts in the wall's frame so scraping a facade preserves speed.
 function wall(x,z,r){
  const s=Math.sin(p.yaw),c=Math.cos(p.yaw)
- const along=p.type===1?.58:p.car===2?1.34:1.19
+ const along=p.type===1?.58:halfLength(p)
  let best=null,depth=0
  for(const b of nearby(x,z)){
   if(x<b.l-r-along||x>b.r+r+along||z<b.k-r-along||z>b.f+r+along)continue
@@ -139,6 +140,12 @@ function drive(dt,go,turn,drift){
   if(!w)break
   const corrected=scrape(w,x,z)
   x=corrected.x;z=corrected.z
+ }
+ // Trams do not move for anyone: scrape along their side.
+ const tram=tramContact(x,z,r)
+ if(tram){
+   const corrected=scrape(tram,x,z)
+   x=corrected.x;z=corrected.z
  }
  for(const a of traffic){
    const q=contact(p,a,x,z)

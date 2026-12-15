@@ -3,7 +3,7 @@ import {paint} from './art.js'
 
 // Each station describes a transverse section of the body. Share normals
 // along a panel, with sharp seams at the ends of the loft.
-function skin(part,mat,rows,cap=false){
+export function skin(part,mat,rows,cap=false){
  const n=rows[0].length,verts=[],index=[]
  for(const [j,row] of rows.entries()){
   for(const [i,point] of row.entries()){
@@ -26,11 +26,11 @@ function skin(part,mat,rows,cap=false){
   end.computeVertexNormals();part(mat,end)
  }
 }
-function line(part,m,pts,r=.01){
+export function line(part,m,pts,r=.01){
  const path=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)))
  part(m,new T.TubeGeometry(path,pts.length*3,r,7,false))
 }
-function badge(root,label,y,z,w,h){
+export function badge(root,label,y,z,w,h){
  const map=paint(512,64,(c,a,b)=>{
   c.fillStyle='#e6ecf3';c.textAlign='center';c.font='bold italic 50px Arial'
   c.fillText(label,a/2,51,494)
@@ -42,14 +42,18 @@ const profiles=[
  // nose, windshield base, roof start, roof end, rear window base, tail
  [-2.34,-1.16,-.27,.45,1.59,2.29,1.29,.995],
  [-2.21,-1.02,-.31,.64,1.36,2.23,1.385,.952],
- [-2.47,-.83,-.15,.66,1.73,2.41,1.399,1.025]
+ [-2.47,-.83,-.15,.66,1.73,2.41,1.399,1.025],
+ // Chergui D1: long nose, low roof, short overhangs, very wide.
+ [-2.27,-.93,-.14,.6,1.42,2.19,1.245,1.04]
 ]
 export function body(kit,materials,id,lamps){
  const {part,box,ball,cyl,wheel,root}=kit
  const {gloss,chrome,ice,carbon,tail,sprite,plate}=materials
  const [front,base,roofStart,roofEnd,back,end,height,width]=profiles[id]
- const sport=id===0,drift=id===1,v8=id===2
- const body=gloss([0xd71923,0x1257ba,0xff8014][id],sport?.20:.16)
+ const sport=id===0,drift=id===1,v8=id===2,d1=id===3
+ const body=gloss([0xd71923,0x1257ba,0xff8014,0x5a22c9][id],sport?.20:.16)
+ const rim=d1?gloss(0xd4a843,.5):gloss(0xb0b5c6,.5)
+ root.userData.paint=body;root.userData.rim=rim
  body.flatShading=false;body.shininess=125;body.specular.set(0xffebdc)
  const window=gloss(0x061424,.42)
  window.flatShading=false;window.shininess=110
@@ -58,14 +62,14 @@ export function body(kit,materials,id,lamps){
   light.position.set(x,y,z);light.visible=false
   root.add(light);root.userData.lampState.push({light,kind})
  }
- const radius=drift?.357:.38
- const axle=drift?1.345:v8?1.52:1.46
+ const radius=drift?.357:d1?.368:.38
+ const axle=drift?1.345:v8?1.52:d1?1.4:1.46
  const bell=(x,w)=>Math.exp(-((x/w)**2))
  const profile=z=>{
   const a=Math.abs(z)-axle,flare=bell(a,.49)
   const nose=bell(z-front,.58),tail=bell(z-end,.28)
-  const w=width+.061*flare-.121*nose-.079*tail
-  const belt=(sport?.826:drift?.875:.938)+.067*flare-(sport?.217:.112)*nose+.023*z
+  const w=width+(d1?.14:.061)*flare-.121*nose-.079*tail
+  const belt=(sport?.826:drift?.875:d1?.8:.938)+.067*flare-(sport?.217:.112)*nose+.023*z
   const inner=radius+.051
   const sill=Math.abs(a)<inner?radius+Math.sqrt(Math.max(0,inner*inner-a*a)):.15
   return {w,belt,sill}
@@ -90,7 +94,7 @@ export function body(kit,materials,id,lamps){
  })
  skin(part,window,canopy)
  const roof=canopy.slice(2,6).map(row=>row.slice(3,-3).map(([x,y,z])=>[x,y+.012,z]))
- skin(part,v8?carbon:body,roof)
+ skin(part,v8||d1?carbon:body,roof)
  for(const s of [-1,1]){
   const trim=sections.map(([z,w,y])=>[s*w*width,y-.032,z])
   line(part,body,trim,sport?.036:.046)
@@ -105,14 +109,14 @@ export function body(kit,materials,id,lamps){
   box(chrome,s*profile(pz).w*1.008,profile(pz).belt-.154,pz,.024,.026,.157)
   line(part,carbon,[pz+.14,pz+.112,pz+.053,pz-.029].map((z,j)=>[s*profile(z).w*1.007,profile(z).belt-.06-j*.174,z]),.006)
   for(const z of [-axle,axle]){
-   wheel(s*(width-.07+(z>0?.025:0)),radius,z,radius,.295,s)
+   wheel(s*(width-.07+(z>0?.025:0)+(d1?.07:0)),radius,z,radius,d1?.33:.295,s,false,rim)
    cyl(carbon,s*(width-.1),radius,z,radius+.032,.248,0,0,Math.PI/2)
    const points=[]
    for(let k=0;k<=20;k++){
     const a=k*Math.PI/20,z1=z+(radius+.054)*Math.cos(a)
     points.push([s*profile(z1).w*.992,radius+(radius+.054)*Math.sin(a),z1])
    }
-   line(part,drift?carbon:body,points,drift?.027:.016)
+   line(part,drift||d1?carbon:body,points,drift?.027:d1?.042:.016)
   }
   box(carbon,s*.617,.413,front+.009,.439,.196,.099)
   box(ice,s*.609,sport?.532:.674,front-.017,.449,.046,.044)
@@ -139,6 +143,8 @@ export function body(kit,materials,id,lamps){
     part(tail,new T.TorusGeometry(.089,.025,10,40),s*x,.713,end+.079)
     cyl(tail,s*x,.713,end+.075,.049,.011,Math.PI/2)
    }
+  }else if(d1){
+   line(part,tail,[[s*.2,.69,end+.065],[s*.62,.69,end+.065],[s*.9,.755,end+.06]],.026)
   }else for(let j=0;j<3;j++){
    const x=s*(.515+j*.143)
    box(tail,x,.733,end+.066,.082,.197,.033,0,0,-s*.25)
@@ -151,6 +157,14 @@ export function body(kit,materials,id,lamps){
    box(carbon,s*.645,1.026,end-.16,.046,.334,.182,.27)
    box(body,s*1.042,1.199,end-.107,.026,.149,.353,-.19)
   }
+  if(d1){
+   // Tall GT wing, front canards and door numbers on a stripe.
+   box(carbon,s*.52,1.1,end-.19,.045,.44,.13,.22)
+   box(body,s*1.02,1.33,end-.12,.03,.21,.4)
+   box(carbon,s*.93,.36,front+.14,.27,.022,.22,0,0,s*.22)
+   line(part,ice,[-.9,-.45,0,.45,.82].map(z=>[s*profile(z).w*1.012,.52+z*.05,z]),.03)
+   line(part,tail,[-.75,-.3,.15,.6,.95].map(z=>[s*profile(z).w*1.012,.43+z*.05,z]),.018)
+  }
  }
  box(carbon,0,.731,end+.011,(width-.085)*2,.254,.076)
  box(carbon,0,.233,end-.018,1.867,.169,.177)
@@ -158,7 +172,7 @@ export function body(kit,materials,id,lamps){
  box(carbon,0,.446,end+.018,.58,.208,.047)
  const sign=new T.Mesh(new T.PlaneGeometry(.466,.171),plate)
  sign.position.set(0,.446,end+.044);root.add(sign)
- badge(root,['V E L O C E','A Z U R','A T L A S'][id],sport?.683:.73,end+.077,.526,.066)
+ badge(root,['V E L O C E','A Z U R','A T L A S','C H E R G U I'][id],sport?.683:.73,end+.077,.526,.066)
  box(carbon,0,.301,front+.014,.859,.214,.098)
  for(let i=0;i<5;i++)box(chrome,0,.229+i*.033,front-.043,.682,.007,.009)
  box(carbon,0,.154,front+.034,1.867,.068,.213)
@@ -168,7 +182,10 @@ export function body(kit,materials,id,lamps){
   box(carbon,0,y,z,1.18,.005,.008)
  }
  if(drift)box(carbon,0,1.186,end-.101,2.105,.044,.278,-.104)
- else{
+ else if(d1){
+  box(carbon,0,1.33,end-.12,2.04,.035,.34,-.12)
+  box(carbon,0,.12,front+.02,2.02,.035,.34)
+ }else{
   box(carbon,0,profile(end).belt+.047,end-.034,1.804,.05,.149,-.129)
   if(sport)for(let i=0;i<4;i++)box(carbon,0,1.216-.064*i,.812+.15*i,1.241,.021,.082,.21)
   if(v8)for(const s of [-1,1]){

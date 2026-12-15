@@ -13,7 +13,7 @@ function start(car){
  const p={car,type:0,speed:0,pitch:0,yaw:0,x:0,z:0}
  neutral(p);return p
 }
-for(let car=0;car<3;car++){
+for(let car=0;car<7;car++){
  for(const hz of [120,144,180,240])for(const turn of [-1,1]){
   const p=start(car)
   drive(p,.05,0,turn,false,hz)
@@ -46,7 +46,9 @@ for(let car=0;car<3;car++){
   drive(straight,1/120,1,0)
   launch++
  }
- assert(launch/120>4&&launch/120<6&&straight.gear>=2)
+ // Sports cars, petit taxi, police, 4x4 and the competition car.
+ const [quick,slow]=[[4,6],[4,6],[4,6],[7,11],[4,6],[5.5,8],[3.5,5.5]][car]
+ assert(launch/120>quick&&launch/120<slow&&straight.gear>=2,'0-100 of car '+car+' was '+launch/120)
  console.log('Car',car,'0-100 km/h in',(launch/120).toFixed(2),'s, linked drift',p.best)
 }
 for(const plane of [0,1]){
@@ -73,7 +75,7 @@ for(const plane of [0,1]){
 // Measure chassis rotation, not just the input value or steering wheel.
 // The rack is rate-limited for keyboards, so a tap never flicks the car
 // across a lane; a full reversal must still turn the chassis within 233 ms.
-for(let car=0;car<3;car++){
+for(let car=0;car<7;car++){
  const timings=[]
  for(const kmh of [35,60,90,130,180]){
   for(const sign of [-1,1]){
@@ -96,7 +98,7 @@ for(let car=0;car<3;car++){
  console.log('Car',car,'reversal ms at 35/60/90/130/180 km/h',timings.join('/'),'stop from 100 km/h',(-p.z).toFixed(1),'m')
 }
 
-for(let car=0;car<3;car++){
+for(let car=0;car<7;car++){
  const p=start(car)
  p.speed=160/3.6;syncRoadSpeed(p)
  drive(p,.1,-2,0,true)

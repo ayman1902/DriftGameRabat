@@ -3,8 +3,9 @@ import {airfield} from './src/airfield.js'
 import {cockpit} from './src/cockpit.js'
 import {guide} from './src/guide.js'
 import {showroom} from './src/garage.js'
+import {dress,tuneOf} from './src/tune.js'
 import {value,controlSets,keyList,howToPlay} from './src/menus.js'
-import {vehicleIndex,lineup,aircraft,craft,isHeli,sportJet} from './src/vehicles.js'
+import {vehicleIndex,choice,lineup,aircraft,craft,isHeli,sportJet} from './src/vehicles.js'
 import {settings,save} from './src/settings.js'
 import {pads} from './src/gamepad.js'
 import {cityView} from './src/cityView.js'
@@ -46,6 +47,7 @@ function run(){
  let sx=Infinity,sz=Infinity,shading=false
  const sky=skyWater(scene), landscape=world(scene), {models,lamps,jets}=rides()
  for(const model of models)model.traverse(o=>{if(o.isMesh)o.receiveShadow=true})
+ models.forEach(dress)
  const field=airfield(scene,models)
  scene.add(camera)
  const periods=[
@@ -79,6 +81,8 @@ function run(){
  const buttons=Array.from($('rides').children)
  function select(i,variant){
   change(i,variant);intro=false;orbit=lift=0;yaw=p.yaw
+  if(p.type!==0||p.car!==4)p.siren=false
+  p.setup=p.type===0?tuneOf(p.car).setup:undefined
   buttons[i].title=(i+1)+' · '+lineup[vehicleIndex(p)][0]
   buttons.forEach((b,j)=>b.classList.toggle('on',i===j))
   Object.assign(settings,{type:p.type,car:p.car,plane:p.plane});save()
@@ -122,7 +126,7 @@ function run(){
   if(home)showHome()
   else if(picked||garageFrom==='game')pause(false)
   else pause(true,garageFrom)
- })
+ },()=>{if(p.type===0)p.setup=tuneOf(p.car).setup})
  function openGarage(){
   garageFrom=!$('pauseMenu').hidden?'pause':!$('menu').hidden?'map':'game'
   paused=true;keys.clear();drag=null;sfx.pause(true)
@@ -226,6 +230,7 @@ function run(){
   if(k==='KeyT'){cruise();yaw=p.yaw}
   if(k==='KeyC'){cam=(cam+1)%3;intro=false;orbit=lift=0;toast(['Chase camera','Wide camera','First person'][cam])}
   if(k==='KeyH'){$('hud').hidden=hide=!hide}
+  if(k==='KeyE'&&p.type===0&&p.car===4){p.siren=!p.siren;toast(p.siren?'Siren on':'Siren off')}
  })
  window.addEventListener('keyup',e=>keys.delete(e.code))
  $('view').onpointerdown=e=>{drag=[e.clientX,e.clientY];$('view').setPointerCapture(e.pointerId);intro=false}
@@ -236,6 +241,8 @@ function run(){
  }
  $('view').onlostpointercapture=()=>drag=null
  
+ // Driver's eye height and the extra chase height for the tall vehicles.
+ const eyes=[1.18,1.18,1.2,1.3,1.27,1.72,1.14]
  const chase=new T.Quaternion(),trim=new T.Quaternion(),angles=new T.Euler(0,0,0,'YXZ')
  let flightFrame=null,rollOffset=0
  function render(dt,t){
@@ -276,7 +283,13 @@ function run(){
    const shift=.79*(1-Math.cos(pitch))-.38*Math.sin(pitch)
    model.position.x+=shift*Math.sin(p.yaw);model.position.z+=shift*Math.cos(p.yaw)
   }
-  interior(hood&&p.type===0,p,t)
+  interior(hood&&p.type===0,p,t,models[index].userData.paint?.color)
+  // Police lights flash while the siren is on.
+  for(const [i,b] of (model.userData.beacons||[]).entries()){
+   const lit=p.siren&&(t*5+i)%2<1
+   b.flare.material.opacity=lit?.85:0
+   b.light.material.color.copy(b.color).multiplyScalar(p.siren&&!lit?.3:1)
+  }
   for(const {light,kind} of model.userData.lampState)light.visible=kind==='brake'?!!p.brake:p.speed<-.25
   lamps.forEach(l=>l.material.opacity=p.brake?1:.47)
   jets.forEach(j=>{
@@ -293,10 +306,12 @@ function run(){
   // Follow the vehicle's turn early, then track its actual line through a slide.
   const lead=fly?0:clamp(p.rate*.045,-.054,.054)
   yaw+=angle(p.yaw+lead-(fly?0:p.slip*.65)-yaw)*(1-Math.exp(-(fly?5:13)*dt))
-  let a=(hood?p.yaw:yaw)+orbit,wide=cam===1
+  // From the driver's seat, look a little into the corner.
+  let a=(hood?p.yaw+(fly?0:clamp(p.rate*.11,-.12,.12)):yaw)+orbit,wide=cam===1
   let back=hood?0:liner?ride.chase*(wide?115:79):heli?(wide?36:23):fly?(wide?45:28):bike?(wide?8:5.58):wide?10.5:intro?6.78:7.35
   let pitch=fly?p.flightPath*(hood?1:.89):p.pitch*.72+clamp(p.ax*.0042,-.05,.038)
-  let height=hood?(fly?1.5:bike?1.45:1.18):liner?ride.chase*(wide?27:18):heli?(wide?10:6.4):fly?(wide?11:6.7):wide?4.45:intro?2.05:2.47
+  let height=hood?(fly?1.5:bike?1.45:eyes[p.car]):liner?ride.chase*(wide?27:18):heli?(wide?10:6.4):fly?(wide?11:6.7):wide?4.45:intro?2.05:2.47
+  if(!fly&&!bike&&!hood&&p.car===5)height+=.45
   if(bike){height+=p.wheelie*(hood?.78:.47);pitch+=p.wheelie*(hood?.27:.057)}
   if(!fly&&!hood&&!intro&&settings.shake)back+=clamp(p.ax*.067,-.55,.47)+Math.min(.74,sp*.017)
   let elev=lift-pitch
@@ -382,7 +397,7 @@ function run(){
  }
  function cycle(step){
   const i=(vehicleIndex(p)+step+lineup.length)%lineup.length
-  select(i<3?0:i===3?1:2,i>=4?i-4:i)
+  select(...choice(i))
   showHome()
  }
  function play(){

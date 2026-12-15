@@ -11,18 +11,47 @@ const g=9.81,radToRPM=30/Math.PI
 // at full lock. downforce is 0.5*rho*Cl*A per kg. rearGrip shapes balance.
 const gt={mass:1480,radius:.365,front:1.32,rear:1.4,height:.51,inertia:1.91,mu:1.19,
  ratios:[12.6,8.7,6.52,5.13,4.15,3.47,2.93],torque:[335,420,553,620,627,596,530,440],
- idle:890,red:7550,shift:.145,cda:.68,roll:.014,lock:.6,downforce:.52,rearGrip:1.02,steerRate:1}
+ idle:890,red:7550,shift:.145,cda:.68,roll:.014,lock:.6,downforce:.52,rearGrip:1.02,steerRate:1,
+ flex:1,along:1.19}
 const azur={...gt,mass:1270,front:1.23,rear:1.34,inertia:1.58,mu:1.105,radius:.337,
  ratios:[12.45,8.65,6.17,4.57,3.78,3.14],torque:[218,272,375,423,480,460,415,332],red:8120,shift:.18,
- lock:.68,downforce:.26,rearGrip:.97,steerRate:1.12}
+ lock:.68,downforce:.26,rearGrip:.97,steerRate:1.12,flex:.93,loose:true}
 const atlas={...gt,mass:1770,front:1.39,rear:1.49,inertia:2.35,height:.565,mu:1.115,cda:.825,
  ratios:[11.4,7.52,5.51,4.33,3.63,2.92],torque:[477,535,660,703,712,648,561,421],red:6750,shift:.218,
- lock:.58,downforce:.16,rearGrip:1,steerRate:.88}
+ lock:.58,downforce:.16,rearGrip:1,steerRate:.88,flex:1.27,along:1.34}
+const taxi={...gt,mass:1050,radius:.31,front:1.15,rear:1.3,height:.55,inertia:1.45,mu:1.08,cda:.68,
+ ratios:[13.2,8.3,5.8,4.35,3.45],torque:[112,139,162,177,184,177,163,139],idle:850,red:6500,shift:.24,
+ lock:.66,downforce:0,rearGrip:1.04,steerRate:1.08,flex:1.25,along:.98}
+const police={...gt,mass:1560,radius:.355,front:1.38,rear:1.44,height:.53,inertia:2.08,mu:1.17,cda:.72,
+ ratios:[11.9,8.1,6,4.7,3.85,3.1],torque:[322,405,485,540,546,515,462,390],red:6900,shift:.17,
+ lock:.6,downforce:.24,rearGrip:1.03,steerRate:1,flex:1,along:1.3}
+const rover={...gt,mass:2150,radius:.44,front:1.4,rear:1.44,height:.68,inertia:2.7,mu:1.1,cda:1.02,
+ ratios:[13.1,8.4,6.1,4.7,3.8,3.05],torque:[420,500,585,605,595,545,480,400],idle:780,red:5600,shift:.25,
+ lock:.57,downforce:0,rearGrip:1.03,steerRate:.82,flex:1.4,along:1.3,offGrip:.94,offDrag:.25}
+const d1={...gt,mass:1240,radius:.368,front:1.25,rear:1.31,inertia:1.5,mu:1.14,
+ ratios:[12.6,8.9,6.6,5.2,4.25,3.55,3.05],torque:[292,385,478,545,600,604,566,462],red:8400,shift:.12,
+ lock:.74,downforce:.4,rearGrip:.95,steerRate:1.18,flex:.82,along:1.17,loose:true}
 const moto={mass:274,radius:.326,front:.78,rear:.73,height:.55,inertia:.64,mu:1.28,
  ratios:[14.6,11.28,9.18,7.71,6.72,5.95],torque:[52,67,78,91,103,110,103,90],
  idle:1260,red:12600,shift:.092,cda:.41,roll:.016,lock:.5,downforce:0,rearGrip:1,steerRate:1.1}
-const cars=[gt,azur,atlas]
-const chassis=p=>p.type===1?moto:cars[p.car||0]
+// Indexed by p.car, in the order of the garage.
+const cars=[gt,azur,atlas,taxi,police,rover,d1]
+// The garage setup: grip tyres and wing, or a looser rear with more lock.
+const setups={
+ grip:c=>({...c,mu:c.mu*1.06,rearGrip:c.rearGrip*1.05,downforce:c.downforce+.14,lock:c.lock*.96,loose:false}),
+ drift:c=>({...c,rearGrip:c.rearGrip*.94,lock:Math.min(.8,c.lock*1.12),steerRate:c.steerRate*1.08,loose:true})
+}
+const built=new Map()
+function chassis(p){
+ if(p.type===1)return moto
+ const base=cars[p.car||0],change=setups[p.setup]
+ if(!change)return base
+ const key=p.setup+(p.car||0)
+ if(!built.has(key))built.set(key,change(base))
+ return built.get(key)
+}
+// Half the collision length, for walls.
+export const halfLength=p=>chassis(p).along
 
 export function neutral(p){
  Object.assign(p,{ax:0,ay:0,rollV:0,pitchV:0,wheel:0,lever:.42,steer:0,slip:0,side:0,rate:0,lean:0,heave:0,brake:0,brakeHold:false,
@@ -77,7 +106,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  const pedal=handbrake&&bike?1:Math.min(1,Math.abs(gas)||1)
  p.pressure=braking?approach(p.pressure,pedal,90,dt):approach(p.pressure,0,26,dt)
  p.throttle=approach(p.throttle,gas>0&&!braking?gas:0,gas>0?13:26,dt)
- p.grip=approach(p.grip,off?.72:1,8,dt)
+ p.grip=approach(p.grip,off?c.offGrip||.72:1,8,dt)
 
  // Steering input: a rate-limited rack. Keyboard taps give small corrections,
  // holding the key reaches full lock in about 0.2 s, and the rack returns to
@@ -117,7 +146,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
    // Clutch kick / power-over: a full-lock flick on full throttle breaks
    // the rear loose once the chassis has started to rotate.
    (gas>.9&&Math.abs(p.steer)>.85&&a0>13&&a0<40&&Math.abs(beta)>.045&&p.steer*p.rate>0)||
-   (p.car===1&&gas>.9&&Math.abs(p.steer)>.9&&a0>11&&a0<34))
+   (c.loose&&gas>.9&&Math.abs(p.steer)>.9&&a0>11&&a0<34))
  p.drift=approach(p.drift,active?1:0,active?10:gas>0?2.4:4.5,dt)
  if(Math.abs(beta)>.06)p.driftSide=-Math.sign(beta)
  else if(turn)p.driftSide=Math.sign(turn)
@@ -221,7 +250,8 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
    rim+=h*inv*(torque-rx)
   }
 
-  const drag=(c.roll*g+(off?.52:0))*Math.tanh(u/.5)+(.5*1.225*c.cda/c.mass+(off?.0023:0))*u*Math.abs(u)
+  const rough=off?c.offDrag||1:0
+  const drag=(c.roll*g+.52*rough)*Math.tanh(u/.5)+(.5*1.225*c.cda/c.mass+.0023*rough)*u*Math.abs(u)
   // Drift momentum: a held slide on throttle keeps its speed, as a drift
   // build's power and wheelspin would, instead of scrubbing to a stop.
   const spd=Math.hypot(u,v)
@@ -269,7 +299,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  p.ay=approach(p.ay,sumY/n,11,dt)
 
  // Sprung body: roll and pitch for the model, lean for the bike.
- const flex=c===atlas?1.27:c===azur?.93:1
+ const flex=c.flex||1
  const lean=bike?Math.atan(p.ay/g)*.97:-p.ay*.0075*flex
  p.rollV+=dt*(134/flex*(lean-p.lean)-15*p.rollV)
  p.lean+=p.rollV*dt

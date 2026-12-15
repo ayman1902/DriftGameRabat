@@ -55,3 +55,25 @@ const u=p.speed
 contact(p,car,1.8,1)
 assert(Math.abs(p.speed-u)<.1&&p.hit===1)
 console.log({routes:count,walkersMoving:walkers.filter(moved).length,trafficMoving:cars.filter(moved).length})
+
+// Traffic lights: both directions take turns and never show green together.
+const {signals,lightOf}=await import('../src/signals.js')
+assert(signals.length>3,'No traffic lights')
+for(const s of signals){
+ assert(s.arms.length>=3)
+ for(let t=0;t<64;t+=.5){
+  const a=lightOf(s,s.ax,s.az,t),b=lightOf(s,-s.az,s.ax,t)
+  assert(a==='red'||b==='red')
+ }
+}
+// Trams run along their tracks.
+const {tracks,trams,tramCars,tramStep,tramContact}=await import('../src/tram.js')
+assert(tracks.length&&trams.length,'No tramway')
+const far={type:2,x:0,z:0}
+const before=trams.map(t=>[t.cars[0].x,t.cars[0].z])
+for(let i=0;i<60*120;i++)tramStep(far,1/120)
+assert(trams.some((t,i)=>Math.hypot(t.cars[0].x-before[i][0],t.cars[0].z-before[i][1])>40))
+assert(tramCars.every(c=>Number.isFinite(c.x+c.z+c.yaw+c.v)))
+const carriage=tramCars[0]
+assert(tramContact(carriage.x+Math.cos(carriage.yaw),carriage.z-Math.sin(carriage.yaw),1)?.depth>0)
+console.log({lights:signals.length,trams:trams.length,trackKm:Math.round(tracks.reduce((n,t)=>n+t.length*2,0)/100)/10})

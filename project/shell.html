@@ -90,7 +90,7 @@ p{color:#bfc0d9;line-height:1.5;margin:14px 0}
 #tabs{position:absolute;left:5vw;width:90vw;bottom:calc(4vh + 2 * clamp(40px,5.6vh,62px) + 22px);display:flex;gap:6px;flex-wrap:wrap}
 #tabs button{padding:.55em 1.1em;border-radius:20px;background:#12162bcc;border:1px solid #ffffff30;font-size:clamp(11px,.92vw,17px);font-weight:700}
 #tabs button.chosen{background:#ff603e;border-color:#ff8a6a;color:white}
-#lineup{grid-template-columns:repeat(11,1fr);gap:8px;bottom:4vh}
+#lineup{grid-template-columns:repeat(13,1fr);gap:8px;bottom:4vh}
 #lineup button{height:clamp(40px,5.6vh,62px);padding:2px 4px;font-size:clamp(10px,.82vw,16px);line-height:1.15}
 #garageHint{bottom:calc(4vh + 2 * clamp(40px,5.6vh,62px) + 74px)}
 #spec{top:40%}#rotate{bottom:30vh}
@@ -98,6 +98,15 @@ p{color:#bfc0d9;line-height:1.5;margin:14px 0}
 #hud[data-big=true] #location,#hud[data-big=true] #stat,#hud[data-big=true] #nitro{font-size:19px}
 #hud[data-big=true] #trip,#hud[data-big=true] #hint,#hud[data-big=true] #toast{font-size:18px}
 body.pad button:focus,body.pad input:focus{outline:3px solid var(--mint);outline-offset:2px}
+#tune{position:absolute;right:5vw;top:13vh;width:clamp(230px,19vw,350px);padding:13px 15px 15px;border-radius:14px;background:#0d1429d4;border:1px solid #ffffff24;color:#fff9ed}
+#tune h3{font:800 11px Arial;letter-spacing:.2em;text-transform:uppercase;color:#ff9a67;margin:2px 0 8px}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:11px}
+.swatches button{width:24px;height:24px;padding:0;border-radius:50%;border:2px solid #ffffff44}
+.swatches button.chosen{border-color:#fff;box-shadow:0 0 0 2px #ff5436}
+#tune .segmented{margin:0}#tune .segmented button{flex:1;padding:.55em .3em;border-radius:9px;font-size:12px;font-weight:750;background:none}
+#tune .segmented .picked{background:#fff9ed;color:#151629}
+@media(max-height:760px),(max-width:1100px){#tune{top:calc(6vh + 46px);width:314px;padding:9px 12px 11px}#tune h3{margin:0 0 5px;font-size:10px}#tune h3 kbd{font-size:10px;padding:1px 6px}.swatches{gap:6px;margin-bottom:7px}.swatches button{width:21px;height:21px}#tune .segmented button{padding:.3em}}
+@media(max-height:520px){#tune{transform:scale(.72);transform-origin:top right}}
 /* Menus */
 :root{--glass:#0d1429d4;--line:#ffffff24;--accent:#ff5436;--cream:#fff9ed;--soft:#b9c3d6}
 h1{font:italic 900 38px Arial;letter-spacing:-1px;margin:0 0 16px}
@@ -267,6 +276,11 @@ button.row:hover{background:#263255}
  <div id="garageTitle">RABAT RUSH <span>RABAT &nbsp; / &nbsp; GARAGE</span></div>
  <button id="leave">‹ &nbsp;Back <kbd>Esc</kbd></button><div id="rotate"></div>
  <div id="spec"><h2 id="category"></h2><h1 id="vehicleTitle"></h1><p id="description"></p><div id="values"></div><button id="choose"></button></div>
+ <div id="tune">
+  <h3>Paint <kbd>P</kbd></h3><div class="swatches" id="paintSwatches"></div>
+  <div id="wheelBox"><h3>Wheels <kbd>O</kbd></h3><div class="swatches" id="rimSwatches"></div></div>
+  <div id="setupBox"><h3>Setup</h3><div class="segmented" id="setupRow"></div></div>
+ </div>
  <div id="garageHint">← → &nbsp; Browse &nbsp; · &nbsp; ↑ ↓ &nbsp; Category &nbsp; · &nbsp; Drag to rotate &nbsp; · &nbsp; Enter</div>
  <div id="tabs"></div>
  <div id="lineup"></div>

@@ -27,6 +27,9 @@
 - **See Rabat's landmarks:** Tour Hassan and the Mausoleum of Mohammed V, the Kasbah des Oudayas, Bab Rouah, Chellah, the Grand Théâtre and the Mohammed VI Tower, at their real map positions. Find them in the **Rabat ancienne** and **Takadoum** quarters.
 - **Play with a controller** (Xbox layout) in the game and the menus.
 - **Ride.** The Koi RS sport bike pulls wheelies.
+- **Seven cars:** three sports cars, a blue Rabat petit taxi, a police patrol car (**E** for the siren), the Toubkal 4x4 and the Chergui D1 competition drift car, each with its own engine sound.
+- **Make it yours.** In the garage choose paint (**P**) and wheel colour (**O**), and set a car up for grip or for drift.
+- **A living city:** working traffic lights, petit taxis in traffic and the Rabat–Salé tramway on its real route through the Corniche, Agdal and the Médina.
 
 ## Install and play on Windows
 
@@ -47,7 +50,7 @@ Built it yourself from source? `npm run build:laptop` writes **Rabat Rush.exe** 
 3. **Pick a vehicle** with **‹ ›** or open the **Garage** (**G**). The card shows its stats and keys.
 4. Press **Play** (or **Enter**).
 
-**Driving:** **W** gas, **S** brake and reverse, **A/D** steer, **Space** handbrake/drift, **Shift** nitro, **C** camera, **R** reset. Stuck after a crash or a glitch? Press **R** or the **↻** button in the top bar. **Esc → Restart game** reloads everything.
+**Driving:** **W** gas, **S** brake and reverse, **A/D** steer, **Space** handbrake/drift, **Shift** nitro, **C** camera, **E** police siren, **R** reset. Stuck after a crash or a glitch? Press **R** or the **↻** button in the top bar. **Esc → Restart game** reloads everything.
 
 **Drifting:** build speed, turn in and tap **Space** (or flick full lock on full throttle), then keep the gas on and steer into the slide to widen it or out of it to straighten. Switch sides within 1.7 s to raise the multiplier. In the Drift Park (**B**), pass through the yellow-ringed clipping zones while sideways. All six in one chain is a **full run**.
 
@@ -91,6 +94,10 @@ Press **G**. Browse with **← / →** or click a model. Drag to turn the previe
 | Veloce GT | Seven-speed sports coupe with the most grip of the three cars. |
 | Azur RS | Light drift coupe. Turn and add power to break rear traction. |
 | Atlas V8 | Heavier six-speed muscle car. Brake before the corner and use the low-end torque on exit. |
+| Petit Taxi | Light, soft city taxi. Gentle to drive and nippy in traffic. |
+| Police Patrol | Firm, quick police sedan with a siren and flashing lights. |
+| Toubkal 4x4 | Tall off-roader that keeps its pace on sand and grass. |
+| Chergui D1 | Competition drift car with wide arches, a big wing and extra steering lock. |
 | Koi RS | Sport bike with a quicker launch and a shorter wheelbase. |
 | Raptor 22 | Twin-engine sport jet with an olive and sand livery. |
 | F-35 Sport | Unarmed airshow model with faster rolls and an ochre desert livery. |

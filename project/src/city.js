@@ -1,4 +1,6 @@
 import {nearbyLinks,project} from './streets.js'
+import {signalAt,lightOf} from './signals.js'
+import {tramStep,tramCars} from './tram.js'
 import {clamp,nearby,inside,nearest,pad,onLand} from './island.js'
 
 // Maintain a local traffic population. Long road segments can span several
@@ -16,6 +18,8 @@ function blocked(x,z){
  return nearby(x,z).some(b=>x>b.l&&x<b.r&&z>b.k&&z<b.f&&inside(b.poly,x,z))
 }
 export const traffic=[],people=[]
+// Seconds of city time, which the traffic lights run on.
+export let cityTime=0
 let lastX=Infinity,lastZ=Infinity,active=[],timer=0,clock=0,serial=0
 function next(e){
  let best=null,weight=-Infinity
@@ -121,13 +125,25 @@ function decide(a,p){
  }
  if(p.type!==2)yieldTo(p,p.speed,true)
  for(const b of traffic)if(b!==a)yieldTo(b,b.v,false)
+ for(const b of tramCars)yieldTo(b,b.v,false)
+ // Stop at the line on red, and on amber when there is still room to.
+ for(let edge=e,dist=remaining;edge&&dist<55;edge=a.next,dist+=edge?.length||0){
+  const signal=signalAt(edge.b)
+  if(signal){
+   const room=dist-signal.radius-2.2,light=lightOf(signal,edge.dx,edge.dz,cityTime)
+   if(room>-1.5&&(light==='red'||light==='amber'&&room>a.v*a.v/9))speed=Math.min(speed,Math.max(0,room*.75))
+   break
+  }
+  if(edge===a.next)break
+ }
  a.desired=speed
 }
 function trim(list,p,r){
  for(let i=list.length-1;i>=0;i--)if(gap(list[i],p)>r*r)list.splice(i,1)
 }
 export function cityStep(p,dt){
- timer-=dt;clock-=dt
+ timer-=dt;clock-=dt;cityTime+=dt
+ tramStep(p,dt)
  const moved=sq(p.x-lastX,p.z-lastZ)
  if(timer<=0||moved>40000){
    const initial=moved>40000

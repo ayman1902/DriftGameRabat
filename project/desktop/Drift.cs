@@ -173,7 +173,7 @@ internal sealed class GameWindow : Form {
             if(title!="true") throw new Exception("Expected a stationary title screen");
             using(var shot=File.Create(Path.Combine(Program.Output,"title.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
-            await core.ExecuteScriptAsync("document.getElementById('browse').click();document.getElementById('lineup').children[6].click();document.getElementById('choose').click()");
+            await core.ExecuteScriptAsync("document.getElementById('browse').click();document.getElementById('lineup').children[10].click();document.getElementById('choose').click()");
             await Task.Delay(420);
             if(await core.ExecuteScriptAsync("document.querySelector('#home').hidden || document.querySelector('#startModes').hidden")!="false") throw new Exception("Garage skipped menu");
             using(var shot=File.Create(Path.Combine(Program.Output,"jet-title.png")))
@@ -314,7 +314,7 @@ internal sealed class GameWindow : Form {
                     await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,next);
                 await core.ExecuteScriptAsync("document.getElementById('pause').click()");
             }
-            for(int n=0;n<8;n++) {
+            for(int n=0;n<12;n++) {
                 await core.ExecuteScriptAsync("document.getElementById('fromPause').click();document.getElementById('lineup').children["+n+"].click()");
                 await Task.Delay(360);
                 using(var shot=File.Create(Path.Combine(Program.Output,"garage"+n+".png")))
@@ -322,8 +322,8 @@ internal sealed class GameWindow : Form {
                 await core.ExecuteScriptAsync("document.getElementById('choose').click()");
                 await Task.Delay(460);
                 var active=await core.ExecuteScriptAsync("document.getElementById('stat').textContent");
-                if(!active.Contains(new string[]{"VELOCE","AZUR","ATLAS","KOI","RAPTOR","CONCORDE","F-35","MAGHREB"}[n])) throw new Exception("Vehicle selection failed "+n+" "+active);
-                if(n>=5){
+                if(!active.Contains(new string[]{"VELOCE","AZUR","ATLAS","PETIT","POLICE","TOUBKAL","CHERGUI","KOI","RAPTOR","CONCORDE","F-35","MAGHREB"}[n])) throw new Exception("Vehicle selection failed "+n+" "+active);
+                if(n>=9){
                     using(var shot=File.Create(Path.Combine(Program.Output,"aircraft"+n+".png")))
                         await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
                 }
