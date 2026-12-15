@@ -20,7 +20,7 @@
 
 ## What you can do
 
-- **Drive real Rabat.** Five quarters to choose from on the title screen: **Yacoub El Mansour · Corniche**, **Agdal · Hay Riad**, **Souissi**, **Takadoum · Hay Nahda** and **Rabat ancienne · Médina**. They are built from real streets, real building footprints and real floor counts, with mosques, schools and shops.
+- **One open city.** Drive from the Atlantic Corniche to Takadoum and from the Médina down to Hay Riad without a loading screen: 23,000 buildings on real streets from OpenStreetMap, with real footprints and floor counts, mosques, schools and shops.
 - **Drift.** The cars have a drift-car setup with an angle kit: hold a 30–50° slide on the throttle, link slides left and right for a ×5 multiplier, and hit the six clipping zones in the Drift Park for big bonuses.
 - **Navigate.** Open the map (**M**), pick a destination or click any street, and follow the turn-by-turn arrows. Or let the car cruise on its own (**T**).
 - **Fly 10 fighter jets** in Moroccan desert camouflage: Raptor 22, F-35, F-16, F-15, F/A-18, F-14, Su-27, Su-57, MiG-29 and Mitsubishi F-2. Like real fly-by-wire fighters, they hold their bank when you let go.
@@ -59,7 +59,7 @@ Built it yourself from source? `npm run build:laptop` writes **Rabat Rush.exe** 
 
 ## How to play
 
-1. **Pick a quarter.** On the title screen, click the quarter name at the top and pick one from the list. The game reloads in it.
+1. **Pick a quarter.** On the title screen, click the quarter name at the top and pick one from the list. You appear there straight away; the rest of the city is a drive or a flight away.
 2. **Pick where to start**: **Corniche** (or **City** in the other quarters), **Drift Park** or **Surprise me** for a random destination.
 3. **Pick a vehicle** with **‹ ›** or open the **Garage** (**G**). The card shows its stats and keys.
 4. Press **Play** (or **Enter**).
@@ -91,13 +91,11 @@ Auto mode starts at up to 1920 × 1080 and adjusts rendering resolution as load 
 
 The [driving model](project/src/roadPhysics.js) is a two-axle tyre model: a Pacejka-shaped grip curve that peaks and then falls away, one friction budget per tyre shared between drive, braking and cornering, smoothed weight transfer, and caster that turns the wheels toward the direction of travel when the rear steps out. A sideslip damper keeps long corners steady, and a separate drift assist holds the slide angle you ask for with the steering: about 26° neutral and up to 47° steering into the slide. Like a drift build, the car has an angle kit (up to 58° of countersteer), looser rear tyres while sliding and enough power to hold speed sideways. A full-lock flick on full throttle (clutch kick) also starts a slide. The [handling tests](project/tests/handling.mjs) measure how long chassis rotation takes to reverse after a half-second coasting turn: 158–208 ms for the Veloce GT between 35 and 180 km/h. Steering builds up more slowly at highway speed, so a short tap makes a lane correction rather than a swerve. These timings measure simulated rotation and exclude display and keyboard latency.
 
-## Rabat quarters
+## One map of Rabat
 
-Pick the quarter on the title screen (the quarter name at the top): **Yacoub El Mansour · Corniche**, **Agdal · Hay Riad**, **Souissi**, **Takadoum · Hay Nahda** or **Rabat ancienne · Médina**. Each one is its own compact map built from real OpenStreetMap streets and buildings, so only that quarter is loaded. The game restarts in the chosen quarter. Run `python project/tools/rabat.py <quarter>` to rebuild one (`yacoub`, `agdal_riad`, `souissi`, `takadoum`, `medina`) after `python project/tools/extract.py rabat_all`.
+The city is one map built from real OpenStreetMap streets and buildings, about 9 by 10 kilometres. Every building stands from the start; shop awnings, balconies, shutters, street lamps, signs and trees are added around you as you move. Choose a starting quarter on the title screen, or open the map with **M** to set a route or fast travel. To rebuild the map, run `python project/tools/rabat.py` after `python project/tools/extract.py rabat_all`.
 
-## Yacoub El Mansour edition
-
-Start on the Corniche, Avenue Mustapha Assayeh. This edition focuses the drivable map on the Yacoub El Mansour quarter and its seafront: a 6.6 km cruise loop that runs along the Corniche and back through Avenue Al Kifah and Avenue Assalam, six named destinations and a Drift Park built on a quay over the ocean, reached by a causeway from the Corniche. A palm-lined promenade with a sea wall and lamps runs on the ocean side, above the beaches. Taller residences face the sea and lower R+2/R+3 housing fills the quarter behind. The streets beyond the driving boundary are scenery for flying.
+The default start is the Corniche, Avenue Mustapha Assayeh, with its palm-lined promenade, sea wall and beaches. A 6.6 km cruise loop runs along it, and a Drift Park sits on a quay over the ocean, reached by a causeway. The streets beyond the map's edge are scenery for flying.
 
 ## Choose a vehicle
 
@@ -235,6 +233,6 @@ npm run verify
 
 To build the Windows launcher, run `npm run build:laptop` on Windows x64. Windows PowerShell and the .NET Framework compiler are required. The build downloads a pinned WebView2 SDK once. Run `npm run build` for just the standalone browser version. Run `npm test` for routing, traffic, pedestrian movement, contact, braking, stall recovery, steering from rest, reverse and linked drift checks. Running `Rabat Rush.exe` with the `--smoke-test` argument from a writable directory checks the desktop game, captures screenshots and writes diagnostics to `output/laptop`. The test mutes playback at the window while measuring the internal audio signal. After testing, run `powershell.exe -NoProfile -File project/desktop/package.ps1` to assemble and verify the Windows ZIP.
 
-For a map rebuild only, install Python packages osmium, shapely and networkx, save a Geofabrik Morocco PBF as `output/morocco.osm.pbf`, then run `python project/tools/extract.py` and `python project/tools/rabat.py` before rebuilding. No map download is needed for ordinary builds.
+For a map rebuild only, install Python packages osmium, shapely and networkx, save a Geofabrik Morocco PBF as `output/morocco.osm.pbf`, then run `python project/tools/extract.py rabat_all` and `python project/tools/rabat.py` before rebuilding. No map download is needed for ordinary builds.
 
 Three.js is distributed under the MIT license embedded in the HTML. The [WebView2 SDK license](project/desktop/WebView2-LICENSE.txt) and [notices](project/desktop/WebView2-NOTICE.txt) are included in the project and executable.

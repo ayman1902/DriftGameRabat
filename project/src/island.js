@@ -2,6 +2,8 @@ import * as T from 'three'
 export const clamp=T.MathUtils.clamp, mix=T.MathUtils.lerp, smooth=T.MathUtils.smoothstep
 let seed=817
 export function rand(a=0,b=1){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return a+(b-a)*seed/4294967296}
+// Restart the sequence, so anything built later comes out the same every time.
+export const reseed=n=>{seed=n>>>0}
 export const pick=a=>a[Math.floor(rand(0,a.length))]
 export const data=globalThis.rabatMap, {bounds,lands,places}=data
 // The practice field and its driveway share the same geometry with the GPS.

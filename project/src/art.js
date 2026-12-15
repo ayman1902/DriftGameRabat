@@ -82,6 +82,7 @@ export function skyWater(scene){
  water.position.y=-3.4;water.renderOrder=92
  return (camera,t,light)=>{
   sky.position.copy(camera.position);u.time.value=t
+  water.position.x=camera.position.x;water.position.z=camera.position.z
   u.sun.value.copy(light.dir);u.haze.value.fromArray(light.haze)
   u.night.value=light.night;u.dusk.value=light.dusk;u.cover.value=light.cover||0
  }

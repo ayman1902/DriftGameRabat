@@ -1,6 +1,6 @@
 // Traffic lights at the bigger junctions. Two phases: the road along the main
 // axis, then the roads crossing it.
-import {links} from './streets.js'
+import {links,nearbyLinks} from './streets.js'
 const GREEN=12,AMBER=3,CLEAR=1,HALF=GREEN+AMBER+CLEAR
 export const signals=[]
 const byNode=new Map()
@@ -34,8 +34,7 @@ function build(){
 // A pole belongs on the pavement: slide it away from the junction, or further
 // from the kerb, until it stands clear of every carriageway.
 function clear(x,z){
- return links.every(({a,b,w})=>{
-  if(Math.abs(a.x-x)>400||Math.abs(a.z-z)>400)return true
+ return nearbyLinks(x,z,60).every(({a,b,w})=>{
   const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz)))
   return Math.hypot(x-a.x-dx*t,z-a.z-dz*t)>w/2+.25
  })

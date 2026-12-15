@@ -26,20 +26,23 @@ DISTRICTS={
            ('Assalam','Assalam',-3800,2550),('El Massira','Massira',-3600,3000),('Hassan II','Hassan II',-3100,2600)],
    lot=None,entrance=None,scenery=(-7400,-300,-700,6600),airport=(-700,5600),hero='Assayeh'),
 }
-# Rabat quarters picked from the title menu. 'auto' districts choose their
-# destinations, cruise loop and main avenue from the longest major roads.
-def lonlat(w,e,s_,n):
-    return [round((w+6.835)*92330),round((34.02-n)*110930),round((e+6.835)*92330),round((34.02-s_)*110930)]
-def quarter(label,w,e,s_,n):
-    b=lonlat(w,e,s_,n)
-    cx,cz=(b[0]+b[2])/2,(b[1]+b[3])/2
-    return dict(source='rabat_all.json',label=label,bounds=b,auto=True,hero=None,lot=None,entrance=None,
-      scenery=(b[0]-2600,b[1]-2600,b[2]+2600,b[3]+2600),airport=(round(cx+3800),round(cz-3200)))
-DISTRICTS['agdal_riad']=quarter('Agdal · Riad',-6.875,-6.848,33.958,34.0)
-DISTRICTS['souissi']=quarter('Souissi',-6.855,-6.815,33.955,33.99)
-DISTRICTS['takadoum']=quarter('Takadoum · Hay Nahda',-6.83,-6.795,33.98,34.012)
-DISTRICTS['medina']=quarter('Rabat ancienne',-6.848,-6.815,34.008,34.036)
-district=sys.argv[1] if len(sys.argv)>1 else 'yacoub'
+# The game ships one open map: every quarter joined, from the Corniche to
+# Takadoum and from the Medina down to Hay Riad. Destinations and the cruise
+# loop keep Yacoub El Mansour's Corniche as the starting point.
+# Boxes are (west, north, east, south) in game metres.
+QUARTERS=[('yacoub','Yacoub El Mansour',(-5400,-2600,1150,4300)),
+ ('medina','Médina',(-1200,-1775,1847,1331)),
+ ('agdal_riad','Agdal · Hay Riad',(-3693,-1200,2219,6878)),
+ ('souissi','Souissi',(-1847,1847,3328,7210)),
+ ('takadoum','Takadoum · Hay Nahda',(462,887,3693,4437))]
+# A named spot in each quarter: (quarter, label, road-name hint, x, z).
+SPOTS=[('medina','Médina','Hassan II',-200,-700),('agdal_riad','Agdal','Oumeir',-1230,2560),
+ ('agdal_riad','Hay Riad','Ennakhil',-2200,5300),('souissi','Souissi','Mehdi Ben Barka',300,3600),
+ ('takadoum','Takadoum','Nahda',2300,2100)]
+DISTRICTS['rabat']=dict(source='rabat_all.json',label='Rabat',bounds=[-5400,-2600,3693,7210],
+ loop=DISTRICTS['yacoub']['loop'],places=DISTRICTS['yacoub']['places']+[(l,h,x,z) for _,l,h,x,z in SPOTS],
+ lot=(-4000,2070),entrance=None,quay=True,scenery=(-7600,-4800,6600,9400),airport=(5000,1600),hero='Assayeh')
+district=sys.argv[1] if len(sys.argv)>1 else 'rabat'
 cfg=DISTRICTS[district]
 ways=json.loads((project.parent/'output'/cfg['source']).read_text(encoding='utf8'))
 bounds=cfg['bounds']
@@ -182,7 +185,15 @@ raw=[Polygon(q) for t,q in ways if 'building' in t and q[0]==q[-1] and len(q)>3]
 raw=[p if p.is_valid else p.buffer(0) for p in raw]
 rawTree=sh.STRtree(raw)
 heroLine=unary_union([g for g,r in zip(roadset,roads) if cfg['hero'] in names[r[1]]])
-if cfg['lot']:
+quay=None
+if cfg.get('quay'):
+    lot=list(cfg['lot'])
+    e=heroLine.interpolate(heroLine.project(Point(lot[0]-30,lot[1]-94)))
+    entrance=[round(e.x,1),round(e.y,1)]
+    quay=box(lot[0]-125,lot[1]-103,lot[0]+125,lot[1]+103).union(LineString([entrance,(lot[0]-30,lot[1]-90)]).buffer(11,cap_style=2))
+    land=land.union(quay).simplify(2)
+    lands=[flat(p.exterior.coords) for p in polys(land) if p.area>4000]
+elif cfg['lot']:
     lot=list(cfg['lot']);entrance=list(cfg['entrance'])
 else:
     # Dense districts have no open block, so build the pad as a seafront
@@ -200,7 +211,6 @@ else:
             onShore=drive.intersection(land).length
             score=drive.length+3*onShore+.4*abs(x-(bounds[0]+bounds[2])/2)
             if best is None or score<best[0]:best=(score,[x,z],[round(e.x,1),round(e.y,1)])
-quay=None
 if not cfg['lot'] and best is None:
     # Inland: the most open block with no street through it; the few small
     # structures on it are cleared, with a driveway to the nearest main road.
@@ -257,7 +267,7 @@ for t,q in ways:
     levels=t.get('building:levels','')
     # Height profile: a taller residential front facing the ocean, mid-rise
     # blocks on the main avenues and low R+2/R+3 housing inside the quarter.
-    if cz< -480:n=2
+    if cz< -480 and cx>-1200:n=2
     elif heroLine.distance(poly)<170:n=random.choice([5,6,6,7,7,8])
     elif any(roads[j][0]>=11 for j in tree.query(poly,predicate='dwithin',distance=22)):n=random.choice([4,5,5,6,7])
     else:n=random.choice([2,3,3,3,4,4,5])
@@ -278,7 +288,7 @@ for g,(w,n,q,bridge) in zip(roadset,roads):
     if w<6.5 or bridge:continue
     hero=cfg['hero'] in names[n]
     ave=w>=9 or hero
-    step=16 if hero else 23 if ave else 34
+    step=16 if hero else 31 if ave else 52
     for j in range(7,int(g.length),step):
         a=g.interpolate(j);b=g.interpolate(j+2)
         yaw=math.atan2(b.y-a.y,b.x-a.x)
@@ -320,12 +330,25 @@ for t,q in ways:
 length={}
 for g,r in zip(roadset,roads):
     if r[0]>=9 or cfg['hero'] in names[r[1]]:length[names[r[1]]]=length.get(names[r[1]],0)+g.length
-signs=[[n,n.replace('Avenue ','').replace('Boulevard ','').upper(),arabic[n]] for n in sorted(length,key=length.get,reverse=True) if n in arabic][:8]
+signs=[[n,n.replace('Avenue ','').replace('Boulevard ','').upper(),arabic[n]] for n in sorted(length,key=length.get,reverse=True) if n in arabic][:28]
 print('signs',[a[1] for a in signs])
 hero=next((n for n in names if cfg['hero'] in n),'')
 out=dict(district=cfg['label'],corniche=hero,signs=signs,airport=list(cfg['airport']),
  fringe=fringe,lot=lot,entrance=entrance,bounds=bounds,lands=lands,loop=loop,roads=roads,names=names,buildings=buildings,parks=parks,trees=trees,places=places,walls=walls,beaches=beaches)
+if district=='rabat':
+    # Where the menu puts you down in each quarter.
+    spot={'yacoub':places[0]}
+    for (key,label_,_,hx,hz),place in zip(SPOTS,places[len(DISTRICTS['yacoub']['places']):]):
+        if key in spot:continue
+        # The most built-up stretch of named main street near the hint.
+        near=[(len(buildingTree.query(m,predicate='dwithin',distance=90)),m.x,m.y)
+          for g,r in zip(roadset,roads) if r[0]>=6.8 and g.length>40
+          for m in [g.interpolate(.5,normalized=True)] if math.dist((m.x,m.y),(hx,hz))<900]
+        _,x,z=max(near)
+        spot[key]=location(label_,x,z)
+    out['quarters']=[[key,title,*spot[key][1:]] for key,title,_ in QUARTERS]
 text=json.dumps(out,ensure_ascii=False,separators=(',',':'))
-(project/'src/maps').mkdir(exist_ok=True)
-(project/'src/maps'/(district+'.json')).write_text(text,encoding='utf8')
-if district=='yacoub':(project/'src/rabat.json').write_text(text,encoding='utf8')
+if district=='rabat':(project/'src/rabat.json').write_text(text,encoding='utf8')
+else:
+    (project/'src/maps').mkdir(exist_ok=True)
+    (project/'src/maps'/(district+'.json')).write_text(text,encoding='utf8')

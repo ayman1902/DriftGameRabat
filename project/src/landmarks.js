@@ -121,10 +121,9 @@ export function landmarks({get,box,tile,palm,pools,surface,stone,solid,detail,fl
  function clear(x,z){
   return !nearRoad(x,z)&&!pad(x,z)&&!nearby(x,z).some(b=>x>b.l&&x<b.r&&z>b.k&&z<b.f&&inside(b.poly,x,z))
  }
- for(const road of roads){
+ function kerbside(road,seg){
   const m=signs.get(road.name)
-  if(road.w<8&&!m)continue
-  for(const seg of road.segs){
+  if(road.w<8&&!m)return
    const {x,z,len,yaw}=seg,cos=Math.cos(yaw),sin=Math.sin(yaw)
    const point=(d,r,y)=>[x-sin*d+cos*r,y,z-cos*d-sin*r]
    const mesh=get(x,z,detail)
@@ -169,21 +168,19 @@ export function landmarks({get,box,tile,palm,pools,surface,stone,solid,detail,fl
      if(d===10)get(u,v,grate).quad(point(d-1,r,.103),point(d,r,.103),point(d,r-side*.59,.103),point(d-1,r-side*.59,.103),0xffffff)
     }
    }
-   if(!m||len<31)continue
+   if(!m||len<31)return
    // Recess the crossings away from the mouths of major intersections.
    const cross=8.6
    for(let i=-edge+.52;i<edge-.55;i+=.9){
     mesh.quad(point(cross,i,.101),point(cross,i+.44,.101),point(cross+3.1,i+.44,.101),point(cross+3.1,i,.101),0xeae5d9)
    }
    mesh.quad(point(cross+4,-edge+.31,.1),point(cross+4,0,.1),point(cross+4.34,0,.1),point(cross+4.34,-edge+.31,.1),0xefeadd)
-  }
  }
 
  // The Corniche: a seafront promenade on the ocean side of the coast road
  // with paving, a low sea wall, palms, benches and lamp posts.
- for(const road of roads){
-  if(!data.corniche||road.name!==data.corniche)continue
-  for(const seg of road.segs){
+ function seafront(road,seg){
+  if(!data.corniche||road.name!==data.corniche)return
    const {x,z,len,yaw}=seg,cos=Math.cos(yaw),sin=Math.sin(yaw)
    const point=(d,r,y)=>[x-sin*d+cos*r,y,z-cos*d-sin*r]
    // The sea side is whichever side reaches water first (within 260 m).
@@ -192,7 +189,7 @@ export function landmarks({get,box,tile,palm,pools,surface,stone,solid,detail,fl
     const [u,,v]=point(len/2,s*(road.w/2+reach),0)
     if(!side&&!onLand(u,v))side=s
    }
-   if(!side||len<3)continue
+   if(!side||len<3)return
    const inner=road.w/2+2.45,outer=inner+6.5
    const walk=get(x,z,flat),wall=get(x,z,stone)
    walk.quad(point(0,side*inner,.05),point(len,side*inner,.05),point(len,side*outer,.05),point(0,side*outer,.05),0xd8ccb2)
@@ -216,6 +213,6 @@ export function landmarks({get,box,tile,palm,pools,surface,stone,solid,detail,fl
     const [j,,k]=point(d+7,side*(outer-1.4),0)
     if(clear(j,k)){box(j,0,k,1.8,.45,.55,0x8a6a4a,detail);box(j,.45,k,1.8,.06,.55,0xa07c56,detail)}
    }
-  }
  }
+ return (road,seg)=>{kerbside(road,seg);seafront(road,seg)}
 }

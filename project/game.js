@@ -22,7 +22,7 @@ import {controls} from './src/navigation.js'
 import {clearRoute} from './src/streets.js'
 import {audioSystem} from './src/audio.js'
 import * as T from 'three'
-import {clamp,ground,places,nearby} from './src/island.js'
+import {clamp,ground,places,nearby,data} from './src/island.js'
 import {tramCars} from './src/tram.js'
 import {skyWater} from './src/art.js'
 import {world} from './src/world.js'
@@ -515,11 +515,13 @@ function run(){
   coast(t,light.night,weather.rain>0)
   sky(camera,t,light);renderer.render(scene,camera)
  }
+ // Where the chosen quarter puts you down: [name, x, z, heading].
+ const spawnQuarter=()=>data.quarters.find(q=>q[0]===settings.quarter)||data.quarters[0]
  function showHome(){
   if(!home){savedCar=p.car;savedPlane=p.plane}
   home=paused=true;cam=0;hide=false;keys.clear();drag=null;clearRoute();sfx.pause(true)
   $('home').hidden=false;$('menu').hidden=$('pauseMenu').hidden=$('hud').hidden=$('toast').hidden=true
-  reset(places[0]);select(p.type)
+  reset(spawnQuarter().slice(1));select(p.type)
   intro=true;orbit=0
   const i=vehicleIndex(p)
   $('rrType').textContent=lineup[i][1]+'  ·  '+(i+1)+' / '+lineup.length
@@ -592,24 +594,28 @@ function run(){
  $('goHome').onclick=showHome
  $('prevCar').onclick=()=>cycle(-1);$('nextCar').onclick=()=>cycle(1)
  $('play').onclick=play;$('browse').onclick=openGarage
- // Quarter picker: each quarter is its own compact map, loaded on restart.
- const quarterNames={yacoub:'Yacoub El Mansour · Corniche',agdal_riad:'Agdal · Hay Riad',souissi:'Souissi',takadoum:'Takadoum · Hay Nahda',medina:'Rabat ancienne · Médina'}
- const quarters=globalThis.rabatDistricts||['yacoub'],here=globalThis.rabatDistrict||'yacoub'
- $('district').querySelector('span').textContent=(quarterNames[here]||here)+'  ▾'
- if(here!=='yacoub')$('roadModes').children[0].textContent='City'
- $('mapTitle').textContent=$('pauseWhere').textContent=(quarterNames[here]||here).split(' · ')[0]
- document.querySelector('#hud .brand small').textContent='Rabat · '+(here==='yacoub'?'Corniche':here==='medina'?'Médina':$('mapTitle').textContent)
- const quarterNotes={yacoub:'Atlantic Corniche and beaches',agdal_riad:'Wide avenues, cafés and offices',souissi:'Leafy villas and embassies',takadoum:'Busy neighbourhood streets',medina:'Old city lanes by the river mouth'}
- for(const id of quarters){
-  const b=document.createElement('button'),note=document.createElement('span')
-  b.textContent=quarterNames[id]||id;note.textContent=(quarterNotes[id]||'')+(id===here?'  ·  You are here':'')
-  b.append(note);b.classList.toggle('chosen',id===here);$('quarterList').append(b)
-  b.onclick=()=>{
-   if(id===here){$('quarters').close();return}
-   try{localStorage.setItem('rabatDistrict',id)}catch(e){}
-   $('quarters').close();$('loadingText').textContent='Loading '+(quarterNames[id]||id)+'…';$('loading').hidden=false;location.reload()
+ // Quarter picker: one open map, so choosing a quarter just takes you there.
+ const quarterNotes={yacoub:'Atlantic Corniche and beaches',medina:'Old city lanes by the river mouth',agdal_riad:'Wide avenues, cafés and offices',souissi:'Leafy villas and embassies',takadoum:'Busy neighbourhood streets'}
+ function labelQuarter(){
+  const [id,title]=spawnQuarter()
+  $('district').querySelector('span').textContent=title+'  ▾'
+  $('roadModes').children[0].textContent=id==='yacoub'?'Corniche':'City'
+  for(const b of $('quarterList').children){
+   const here=b.dataset.id===id
+   b.classList.toggle('chosen',here)
+   b.querySelector('span').textContent=quarterNotes[b.dataset.id]+(here?'  ·  Selected':'')
   }
  }
+ for(const [id,title] of data.quarters){
+  const b=document.createElement('button')
+  b.textContent=title;b.dataset.id=id;b.append(document.createElement('span'));$('quarterList').append(b)
+  b.onclick=()=>{
+   settings.quarter=id;save();labelQuarter();$('quarters').close();showHome()
+  }
+ }
+ $('mapTitle').textContent=$('pauseWhere').textContent='Rabat'
+ document.querySelector('#hud .brand small').textContent='Rabat'
+ labelQuarter()
  $('district').onclick=()=>$('quarters').showModal()
  let roadMode='corniche'
  for(const btn of $('roadModes').children)btn.onclick=()=>{
