@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rabat Rush · Drive and fly over Rabat</title>
+<meta name="description" content="A free Windows game: drive, drift and fly over the real streets of Rabat, from the Corniche to Tour Hassan.">
+<meta property="og:title" content="Rabat Rush">
+<meta property="og:description" content="Drive, drift and fly over the real streets of Rabat.">
+<meta property="og:image" content="https://ayman1902.github.io/DriftGameRabat/img/hero.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%231a1731'/%3E%3Ccircle cx='32' cy='32' r='25' fill='%23ff6a30'/%3E%3Cpath d='M5 30h54v3H5zm0 8h54v3H5zm0 7h54v3H5z' fill='%231a1731'/%3E%3C/svg%3E">
+<style>
+:root{--night:#10142a;--deep:#0b0e1f;--panel:#181d38;--line:#ffffff1a;--cream:#fff6e8;--soft:#b9c0d8;--orange:#ff7a3d;--red:#ff432e;--mint:#64ffe5}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--night);color:var(--cream);font:400 17px/1.6 'Segoe UI',system-ui,sans-serif}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit}
+.wrap{width:min(1120px,calc(100% - 40px));margin-inline:auto}
+h1,h2,h3,.brand{font-family:'Arial Black','Segoe UI Black',system-ui,sans-serif;font-style:italic;letter-spacing:-.02em;line-height:1.05;margin:0}
+h2{font-size:clamp(28px,4.4vw,46px)}
+h3{font-size:20px}
+[lang=ar]{font-style:normal;color:var(--orange);letter-spacing:0}
+.eyebrow{font:800 12px/1 Arial,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--orange);margin-bottom:12px}
+nav{position:absolute;inset:0 0 auto;z-index:2;padding:20px 0}
+nav .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.brand{font-size:19px;text-decoration:none}.brand b{color:var(--orange)}
+nav ul{display:flex;gap:26px;list-style:none;margin:0;padding:0;font-size:15px}
+nav ul a{text-decoration:none;opacity:.85}nav ul a:hover{opacity:1;color:var(--mint)}
+header{position:relative;min-height:min(92vh,860px);display:flex;align-items:flex-end;overflow:hidden}
+header>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 55%}
+header::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0b0e1fb8,#0b0e1f00 62%),linear-gradient(180deg,#0b0e1fb0,#0b0e1f00 28%,#0b0e1f30 55%,var(--night))}
+header [lang=ar]{color:var(--cream);font-weight:600}
+header .wrap{position:relative;z-index:1;padding-bottom:56px}
+h1{font-size:clamp(58px,11vw,142px);line-height:.88;text-shadow:0 8px 40px #0008}
+h1 span{display:block;background:linear-gradient(#ffa04a,var(--red));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;padding-right:.08em}
+header p{max-width:34em;font-size:clamp(17px,2vw,21px);margin:20px 0 26px;text-shadow:0 2px 16px #000a}
+.actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.button{display:inline-block;text-decoration:none;font-weight:700;padding:15px 28px;border-radius:12px;background:linear-gradient(90deg,var(--orange),var(--red));box-shadow:0 12px 34px #ff432e55}
+.button.quiet{background:#ffffff1c;box-shadow:none;border:1px solid var(--line)}
+.button:hover{filter:brightness(1.1)}
+a:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+.small{font-size:14px;color:var(--soft)}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border-block:1px solid var(--line)}
+.facts div{background:var(--night);padding:26px 16px;text-align:center}
+.facts strong{display:block;font:italic 900 clamp(24px,3.4vw,38px) 'Arial Black',sans-serif}
+.facts span{font-size:14px;color:var(--soft)}
+section{padding:92px 0}
+.lead{max-width:38em;color:var(--soft);margin:14px 0 40px}
+.places{display:grid;grid-template-columns:repeat(2,1fr);gap:22px}
+.place{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.place.wide{grid-column:1/-1}
+.place img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.place.wide img{aspect-ratio:21/9}
+.place figcaption{padding:18px 22px 22px}
+.place figcaption>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}
+.place p{margin:0;color:var(--soft);font-size:15px}
+.dark{background:var(--deep)}
+.row{display:grid;grid-template-columns:1.35fr 1fr;gap:46px;align-items:center;margin-top:56px}
+.row:nth-of-type(even) .shot{order:2}
+.shot{display:grid;gap:10px}
+.shot.pair{grid-template-columns:1fr 1fr}
+.shot img{border-radius:14px;border:1px solid var(--line);width:100%}
+.row p{color:var(--soft);margin:12px 0 0}
+.keys{display:grid;grid-template-columns:repeat(2,1fr);gap:0 46px;margin:34px 0 0;padding:0;list-style:none}
+.keys li{display:flex;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.keys b{flex:0 0 118px;display:flex;gap:5px;flex-wrap:wrap}
+kbd{font:700 13px/1 'Segoe UI',sans-serif;background:#ffffff14;border:1px solid #ffffff30;border-bottom-width:3px;border-radius:7px;padding:7px 9px;min-width:30px;text-align:center}
+.download{background:linear-gradient(135deg,#2a1d4a,#3c1f3c 55%,#54261f)}
+.download .wrap{display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:start}
+ol{padding-left:22px;margin:0}ol li{margin-bottom:12px}
+footer{padding:36px 0 48px;font-size:14px;color:var(--soft);border-top:1px solid var(--line)}
+@media(max-width:820px){
+ nav ul{display:none}
+ .facts{grid-template-columns:1fr 1fr}
+ .places,.keys,.download .wrap{grid-template-columns:1fr}
+ .row{grid-template-columns:1fr;gap:20px}
+ .row:nth-of-type(even) .shot{order:0}
+ .place.wide img{aspect-ratio:16/9}
+ section{padding:64px 0}
+}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+ <a class="brand" href="#top">RABAT <b>RUSH</b></a>
+ <ul><li><a href="#places">Famous Rabat</a></li><li><a href="#play">The game</a></li><li><a href="#controls">Controls</a></li><li><a href="#download">Download</a></li></ul>
+</div></nav>
+
+<header id="top">
+ <img src="img/hero.jpg" alt="A red sports car on the Rabat Corniche at sunset, with palm trees and shops" width="1920" height="1080">
+ <div class="wrap">
+  <h1>RABAT <span>RUSH</span></h1>
+  <p>Drive, drift and fly over the real streets of Rabat <bdi lang="ar" dir="rtl">الرباط</bdi>. From the Corniche to Tour Hassan, at sunset, at night or in the Atlantic rain.</p>
+  <div class="actions">
+   <a class="button" href="#download">Download for Windows</a>
+   <a class="button quiet" href="#places">See the city</a>
+  </div>
+  <p class="small">Free · Windows 10 or 11 · Plays without internet</p>
+ </div>
+</header>
+
+<div class="facts">
+ <div><strong>9 × 10 km</strong><span>one open city, no loading between quarters</span></div>
+ <div><strong>23,000</strong><span>buildings on their real footprints</span></div>
+ <div><strong>26</strong><span>cars, a motorbike, jets, airliners and helicopters</span></div>
+ <div><strong>5</strong><span>quarters to start from</span></div>
+</div>
+
+<main>
+<section id="places"><div class="wrap">
+ <div class="eyebrow">Famous Rabat</div>
+ <h2>Pick a place. Be driven there.</h2>
+ <p class="lead">Choose a monument and the car takes you through the real streets. Take the wheel whenever you like, or jump straight there.</p>
+ <div class="places">
+  <figure class="place wide"><img src="img/hassan.jpg" loading="lazy" alt="Hassan Tower and its field of stone columns" width="1920" height="1080">
+   <figcaption><div><h3>Tour Hassan</h3><bdi lang="ar" dir="rtl">صومعة حسان</bdi></div><p>The unfinished minaret of the 1190s and its field of columns.</p></figcaption></figure>
+  <figure class="place"><img src="img/mausoleum.jpg" loading="lazy" alt="The Mausoleum of Mohammed V with its green roof and two mounted guards" width="1920" height="1080">
+   <figcaption><div><h3>Mausoleum of Mohammed V</h3><bdi lang="ar" dir="rtl">ضريح محمد الخامس</bdi></div><p>White marble, green tiles and the Royal Guard on horseback.</p></figcaption></figure>
+  <figure class="place"><img src="img/oudayas.jpg" loading="lazy" alt="The great gate of the Kasbah of the Oudayas under a Moroccan flag" width="1920" height="1080">
+   <figcaption><div><h3>Oudayas</h3><bdi lang="ar" dir="rtl">قصبة الأوداية</bdi></div><p>The carved gate of the kasbah above the river mouth.</p></figcaption></figure>
+  <figure class="place"><img src="img/chellah.jpg" loading="lazy" alt="The walled necropolis of Chellah with its gate towers and ruins" width="1920" height="1080">
+   <figcaption><div><h3>Chellah</h3><bdi lang="ar" dir="rtl">شالة</bdi></div><p>Roman ruins, a Marinid necropolis and storks on the walls.</p></figcaption></figure>
+  <figure class="place"><img src="img/theatre.jpg" loading="lazy" alt="The white curved shells of the Grand Theatre beside the river" width="1920" height="1080">
+   <figcaption><div><h3>Grand Théâtre</h3><bdi lang="ar" dir="rtl">المسرح الكبير</bdi></div><p>White shells that flow like the river beside them.</p></figcaption></figure>
+  <figure class="place"><img src="img/tower.jpg" loading="lazy" alt="The Mohammed VI Tower standing over the Bou Regreg river" width="1920" height="1080">
+   <figcaption><div><h3>Mohammed VI Tower</h3><bdi lang="ar" dir="rtl">برج محمد السادس</bdi></div><p>About 250 metres of glass on the Salé bank.</p></figcaption></figure>
+  <figure class="place"><img src="img/marina.jpg" loading="lazy" alt="Yachts moored at the Bou Regreg marina beside the white houses of Salé" width="1920" height="1080">
+   <figcaption><div><h3>Marina Bouregreg</h3><bdi lang="ar" dir="rtl">مارينا أبي رقراق</bdi></div><p>Yachts, stone quays and the little ferry boats.</p></figcaption></figure>
+ </div>
+</div></section>
+
+<section id="play" class="dark"><div class="wrap">
+ <div class="eyebrow">The game</div>
+ <h2>No missions. Just the city.</h2>
+ <p class="lead">Open it when you are bored, pick something to ride and go where you want.</p>
+
+ <div class="row">
+  <div class="shot"><img src="img/drift-park.jpg" loading="lazy" alt="The car drifting in a cloud of tyre smoke in the Drift Park" width="1280" height="720"></div>
+  <div><h3>Drift</h3><p>A car with weight and springs that leans, dives and slides. Practise in the Drift Park over the ocean, with clipping points to hit sideways and ramps to jump.</p></div>
+ </div>
+ <div class="row">
+  <div class="shot"><img src="img/jet-roll.jpg" loading="lazy" alt="A camouflaged fighter jet rolling above the Rabat coast" width="1280" height="720"></div>
+  <div><h3>Fly</h3><p>Take off from Rabat–Salé airport in a fighter, an airliner or a helicopter. Loop, roll and land again.</p></div>
+ </div>
+ <div class="row">
+  <div class="shot pair"><img src="img/night.jpg" loading="lazy" alt="The Corniche at night with lit windows and street lamps" width="1280" height="720"><img src="img/rain.jpg" loading="lazy" alt="The Corniche in the rain with wet roads" width="1152" height="648"></div>
+  <div><h3>Day, night and rain</h3><p>Change the time and the weather at any moment. Lamps and windows light up after dark, and rain takes away some grip.</p></div>
+ </div>
+ <div class="row">
+  <div class="shot pair"><img src="img/bike-wheelie.jpg" loading="lazy" alt="A motorbike doing a wheelie in traffic" width="1280" height="720"><img src="img/cockpit.jpg" loading="lazy" alt="The view from the driver's seat" width="1280" height="720"></div>
+  <div><h3>Ride it your way</h3><p>Traffic, petit taxis, trams and people on the pavements. Watch from behind, from far back or from the driver's seat.</p></div>
+ </div>
+</div></section>
+
+<section id="controls"><div class="wrap">
+ <div class="eyebrow">Controls</div>
+ <h2>Keyboard or controller</h2>
+ <p class="lead" style="margin-bottom:0">Arrow keys and ZQSD work too. On an Xbox-style controller: left stick to steer, RT gas, LT brake, A to drift, B nitro, Start to pause.</p>
+ <ul class="keys">
+  <li><b><kbd>W</kbd><kbd>S</kbd></b>Gas, brake and reverse</li>
+  <li><b><kbd>A</kbd><kbd>D</kbd></b>Steer</li>
+  <li><b><kbd>Space</kbd></b>Handbrake, to start a drift</li>
+  <li><b><kbd>Shift</kbd></b>Nitro</li>
+  <li><b><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></b>Car, motorbike or aircraft</li>
+  <li><b><kbd>G</kbd></b>Garage</li>
+  <li><b><kbd>M</kbd></b>Map and fast travel</li>
+  <li><b><kbd>C</kbd></b>Camera</li>
+  <li><b><kbd>Y</kbd><kbd>K</kbd></b>Time of day and weather</li>
+  <li><b><kbd>O</kbd></b>Photo mode</li>
+  <li><b><kbd>R</kbd></b>Back on the road</li>
+  <li><b><kbd>Esc</kbd></b>Pause</li>
+ </ul>
+</div></section>
+
+<section id="download" class="download"><div class="wrap">
+ <div>
+  <div class="eyebrow">Download</div>
+  <h2>Get Rabat Rush</h2>
+  <p class="lead">Free for Windows 10 and 11, 64-bit. No account, no internet needed to play.</p>
+  <div class="actions">
+   <a class="button" data-file="-Setup.exe" href="https://github.com/ayman1902/DriftGameRabat/releases/download/v1.0.0/Rabat-Rush-v1.0.0-Setup.exe">Download the installer</a>
+   <a class="button quiet" data-file="-Windows-x64.zip" href="https://github.com/ayman1902/DriftGameRabat/releases/download/v1.0.0/Rabat-Rush-v1.0.0-Windows-x64.zip">ZIP, no install</a>
+  </div>
+ </div>
+ <div>
+  <h3>How to install</h3>
+  <ol>
+   <li>Open the downloaded file.</li>
+   <li>Windows may say it protected your PC, because the game has no paid signature. Choose <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+   <li>Say <strong>Yes</strong> to install. You get a shortcut on your desktop.</li>
+  </ol>
+  <p class="small">To remove it: Windows Settings → Apps → Installed apps → Rabat Rush. The game uses Microsoft Edge WebView2, which current Windows already has.</p>
+ </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+ <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, under the Open Database License. Built with <a href="https://threejs.org">Three.js</a>.</p>
+ <p>Rabat Rush is an independent game. It is not connected with any vehicle maker or public body, and vehicle names belong to their owners.</p>
+</div></footer>
+<script>
+// Point the buttons at the newest release; the links above work without this.
+fetch('https://api.github.com/repos/ayman1902/DriftGameRabat/releases/latest').then(r=>r.ok?r.json():null).then(release=>{
+ for(const link of document.querySelectorAll('[data-file]')){
+  const file=release?.assets.find(a=>a.name.endsWith(link.dataset.file));
+  if(file)link.href=file.browser_download_url;
+ }
+}).catch(()=>{});
+</script>
+</body>
+</html>
