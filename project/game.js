@@ -28,7 +28,8 @@ import {skyWater} from './src/art.js'
 import {world} from './src/world.js'
 import {rides,blob} from './src/rides.js'
 import {$,drawMap,hud,map,hints,toast} from './src/hud.js'
-import {p,keys,readController,change,airportStart,step,traffic,cruise,reset,angle,damp} from './src/sim.js'
+import {p,keys,readController,change,airportStart,step,traffic,cruise,autopilot,reset,angle,damp} from './src/sim.js'
+import {famous} from './src/famous.js'
 
 import {effects,avoidWalls,tireMarks} from './src/effects.js'
 const desktop=document.documentElement.dataset.runtime==='windows' && window.chrome?.webview
@@ -247,6 +248,17 @@ function run(){
  $('quality').onclick=()=>graphics(1)
  $('quality').onback=()=>graphics(2)
  buttons.forEach((b,i)=>b.onclick=()=>select(i))
+ const visit=famous(p,{
+  open:()=>keys.clear(),
+  // From the title screen or the pause menu, get into a car and play.
+  start:()=>{
+   if(home)play()
+   else if(paused)pause(false)
+   if(p.type!==0){select(0);cam=0}
+  },
+  travel:place=>{reset(place);select(p.type)},
+  drive:autopilot,toast
+ })
  const refreshMap=controls(p,()=>map(p,true),()=>pause(false),place=>{
    if(place===places.at(-1))select(0)
    reset(place);select(p.type);pause(false);toast(place[0])
@@ -269,6 +281,9 @@ function run(){
   const dialog=document.querySelector('dialog[open]')
   if(dialog){if(e.code==='Escape'){e.preventDefault();sfx.ui('back');dialog.close()}return}
   if(e.code==='Escape'&&(paused||!$('garage').hidden))sfx.ui('back')
+  if(visit.visiting&&!paused&&!home&&!photo.active&&(e.code==='Escape'||e.code==='Enter')){
+   e.preventDefault();e.code==='Enter'?visit.next():visit.close();return
+  }
   if(['Space','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(e.code))e.preventDefault()
   if(e.repeat)return
   let k=e.code
@@ -495,6 +510,7 @@ function run(){
    camera.lookAt(p.x,p.y+(fly?0:bike?.88:.72),p.z)
    camera.setViewOffset(innerWidth,innerHeight,-innerWidth*(fly?.14:.13),innerHeight*(fly?.09:.13),innerWidth,innerHeight)
   }
+  if(!home&&visit.view(camera,t))camera.clearViewOffset()
   camera.near=fly?1.25:.12
   camera.fov=damp(camera.fov,(hood&&!fly?69:intro?52:56)+Math.min(hood?7:16,sp*(fly?.105:.355))+(p.boost?7:0)+settings.fov,4,dt);camera.updateProjectionMatrix()
   if(home){camera.fov=fly?43:44;camera.updateProjectionMatrix()}
@@ -642,6 +658,7 @@ function run(){
    carry+=dt
    while(carry>=1/120){between.remember();step(1/120);clutter.step(p,1/120);carry-=1/120}
    feel(dt)
+   if(!home)visit.step()
    t+=dt;between.draw(carry*120,()=>render(dt,t))
    if(t-lastUI>.05){
     hud(p);lastUI=t

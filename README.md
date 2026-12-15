@@ -26,7 +26,7 @@
 - **Fly 10 fighter jets** in Moroccan desert camouflage: Raptor 22, F-35, F-16, F-15, F/A-18, F-14, Su-27, Su-57, MiG-29 and Mitsubishi F-2. Like real fly-by-wire fighters, they hold their bank when you let go.
 - **Fly airliners:** Boeing 737, 747 and 787, Concorde and the Maghreb 800.
 - **Fly helicopters:** AH-64 Apache, UH-60 Black Hawk and Mi-24 Hind. Let the rotor spool up, hover, and land on streets or flat rooftops.
-- **See Rabat's landmarks:** Tour Hassan and the Mausoleum of Mohammed V, the Kasbah des Oudayas, Bab Rouah, Chellah, the Grand Théâtre and the Mohammed VI Tower, at their real map positions. Find them in the **Rabat ancienne** and **Takadoum** quarters.
+- **Famous Rabat.** Tour Hassan with its column field, the Mausoleum of Mohammed V and its mounted guards, the Oudayas, Chellah with its storks, the real city walls and their gates, the Grand Théâtre, the Mohammed VI Tower and the Bou Regreg with its marina and blue ferry boats. Open **Famous Rabat**, pick a place and the car drives you there, or go straight to it.
 - **Play with a controller** (Xbox layout) in the game and the menus.
 - **Ride.** The Koi RS sport bike pulls wheelies.
 - **Seven cars:** three sports cars, a blue Rabat petit taxi, a police patrol car (**E** sounds the siren; the other cars have horns), the Toubkal 4x4 and the Chergui D1 competition drift car, each with its own engine sound.

@@ -347,6 +347,40 @@ if district=='rabat':
         _,x,z=max(near)
         spot[key]=location(label_,x,z)
     out['quarters']=[[key,title,*spot[key][1:]] for key,title,_ in QUARTERS]
+    # The Bou Regreg through the city: stone quays, the marina's pontoons and
+    # boats, and the crossings of the little rowing ferries.
+    reach=box(500,-1900,3900,1600)
+    shoreline=land.boundary.intersection(river.buffer(7)).intersection(reach)
+    out['quays']=[flat(l.coords,True) for l in lines(linemerge(list(lines(shoreline)))) if l.length>12]
+    marina=next(Polygon(q) for t,q in ways if t.get('leisure')=='marina')
+    pontoons=[];berths=[]
+    taken=Point(0,0).buffer(.1)
+    for line in lines(shoreline.intersection(marina.buffer(25))):
+        for d in range(12,int(line.length),30):
+            a=line.interpolate(d-4);b=line.interpolate(d+4);p=line.interpolate(d)
+            length_=math.dist((a.x,a.y),(b.x,b.y)) or 1
+            nx_,nz_=-(b.y-a.y)/length_,(b.x-a.x)/length_
+            if not river.contains(Point(p.x+nx_*9,p.y+nz_*9)):nx_,nz_=-nx_,-nz_
+            reach_=8
+            while reach_<42 and river.buffer(-7).contains(Point(p.x+nx_*(reach_+6),p.y+nz_*(reach_+6))):reach_+=6
+            jetty=LineString([(p.x,p.y),(p.x+nx_*reach_,p.y+nz_*reach_)])
+            if reach_<20 or jetty.buffer(8).intersects(taken):continue
+            taken=taken.union(jetty.buffer(8))
+            pontoons.append([round(p.x,1),round(p.y,1),round(p.x+nx_*reach_,1),round(p.y+nz_*reach_,1)])
+            for t_ in range(11,reach_,8):
+                for side in (-1,1):
+                    q_=Point(p.x+nx_*t_-nz_*side*5,p.y+nz_*t_+nx_*side*5)
+                    if river.buffer(-2).contains(q_) and random.random()<.8:
+                        berths.append([round(q_.x,1),round(q_.y,1),round(math.atan2(-nz_*side,nx_*side),3)])
+    ferries=[]
+    for z_ in (-1150,-470,180):
+        cut=river.intersection(LineString([(500,z_),(3900,z_)]))
+        span=max((l for l in lines(cut)),key=lambda l:l.length,default=None)
+        if span and span.length>40:
+            x0,x1=span.bounds[0],span.bounds[2]
+            ferries.append([round(x0+7),z_,round(x1-7),z_])
+    out['pontoons']=pontoons;out['berths']=berths;out['ferries']=ferries
+    print('quays',len(out['quays']),'pontoons',len(pontoons),'boats',len(berths),'ferries',ferries)
 text=json.dumps(out,ensure_ascii=False,separators=(',',':'))
 if district=='rabat':(project/'src/rabat.json').write_text(text,encoding='utf8')
 else:

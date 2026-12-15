@@ -187,6 +187,19 @@ dialog::backdrop{background:#050914c4;backdrop-filter:blur(4px)}
 .dialogHead{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 24px;background:#10182b;border-bottom:1px solid var(--line)}
 .dialogHead h2{font:italic 900 24px 'Arial Black',Arial;letter-spacing:-.03em;text-transform:none;color:var(--cream);margin:0}
 .dialogHead button{padding:8px 14px;border-radius:8px;background:#ffffff14}
+#famousList{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 24px 22px}
+#famousList article{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:12px;background:#ffffff0d;border:1px solid var(--line)}
+#famousList article>div,#visit>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#famousList strong{font:italic 900 17px 'Arial Black',Arial;color:var(--cream)}#famousList bdi,#visitArabic{color:#ff9a67;font-size:16px}
+#famousList p{margin:0;flex:1;font-weight:400;line-height:1.45;color:#cfd6e6}
+#famousList footer{display:flex;gap:8px;align-items:center}#famousList small{margin-right:auto;color:#9aa5bd}
+#famousList button{padding:7px 12px;border-radius:8px;background:#ffffff14}#famousList .go{background:linear-gradient(90deg,#ff7a3d,#ff432e)}
+#famousList button:hover,#famousList button:focus-visible{outline:2px solid var(--mint)}
+#visit{position:fixed;left:var(--edge);bottom:var(--edge);z-index:4;width:min(430px,88vw);padding:18px 20px;border-radius:16px;background:#10182be8;border:1px solid var(--line);box-shadow:0 14px 50px #0008}
+#visit[hidden]{display:none}#visitName{font:italic 900 24px 'Arial Black',Arial;color:var(--cream)}
+#visit p{margin:10px 0 14px;font-weight:400;line-height:1.5;color:#dbe1ee}.visitActions{display:flex;gap:10px}
+.visitActions button{padding:9px 14px;border-radius:9px;background:#ffffff14}.visitActions .primary{background:linear-gradient(90deg,#ff7a3d,#ff432e)}
+@media(max-width:700px){#famousList{grid-template-columns:1fr}}
 .groups{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:6px 26px;padding:14px 24px 22px}
 .groups h3{font:800 11px Arial;letter-spacing:.22em;text-transform:uppercase;color:#ff9a67;margin:10px 0 7px}
 .row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;min-height:42px;padding:8px 14px;margin:5px 0;border-radius:9px;background:#1b2540;text-align:left;font-size:13px}
@@ -244,6 +257,7 @@ button.row:hover{background:#263255}
  <div class="actions">
   <button id="play" class="primary"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 3L21 12L5 21Z"/></svg><span>PLAY<em id="playInfo"></em></span><kbd>Enter</kbd></button>
   <button id="browse"><svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13M7 21V11h10v10M7 15h10M7 18h10"/></svg><span>Garage<em>Cars, jets, airliners, helicopters</em></span><kbd>G</kbd></button>
+  <button id="sights"><svg viewBox="0 0 24 24"><path d="M5 21V9l2-2V4h2v2h2V4h2v2h2V4h2v3l2 2v12M3 21h18M10 21v-4a2 2 0 014 0v4M9 11h6"/></svg><span>Famous Rabat<em>Monuments, and a drive to each</em></span></button>
   <button id="howto"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 115 .5c0 1.5-2.500 1.8-2.500 3.5M12 17v.5"/></svg><span>How to play</span></button>
   <button id="prefs"><svg viewBox="0 0 24 24"><path d="M3 6h4m5 0h9M3 12h10m5 0h3M3 18h5m5 0h8"/><circle cx="9.5" cy="6" r="2"/><circle cx="15.5" cy="12" r="2"/><circle cx="10.5" cy="18" r="2"/></svg><span>Settings</span></button>
  </div></div>
@@ -253,6 +267,12 @@ button.row:hover{background:#263255}
  </div>
  <footer class="hintbar"><div><kbd>←</kbd><kbd>→</kbd> Change vehicle &nbsp;&nbsp; <kbd>↑</kbd><kbd>↓</kbd> Menu &nbsp;&nbsp; <kbd>Y</kbd> Time of day &nbsp;&nbsp; <kbd>K</kbd> Weather &nbsp;&nbsp; <kbd>F</kbd> Fullscreen</div><div><button id="exitHome" hidden>Quit game</button><span id="rrVersion"></span></div></footer>
 </main>
+<dialog id="famous">
+ <div class="dialogHead"><h2>Famous Rabat</h2><button data-close>Done <kbd>Esc</kbd></button></div>
+ <div id="famousList"></div>
+</dialog>
+<div id="visit" hidden><div><strong id="visitName"></strong><bdi id="visitArabic" lang="ar" dir="rtl"></bdi></div><p id="visitInfo"></p>
+ <div class="visitActions"><button id="visitNext" class="primary"></button><button id="visitClose">Close <kbd>Esc</kbd></button></div></div>
 <dialog id="config">
  <div class="dialogHead"><h2>Settings</h2><span class="hint"><kbd>↑</kbd><kbd>↓</kbd> move &nbsp; <kbd>←</kbd><kbd>→</kbd> change</span><button data-close>Done <kbd>Esc</kbd></button></div>
  <div class="groups">
@@ -328,6 +348,7 @@ button.row:hover{background:#263255}
   <button id="resume" class="primary">Resume<kbd>Esc</kbd></button>
   <button id="openMap">Map and fast travel<kbd>M</kbd></button>
   <button id="fromPause">Garage<kbd>G</kbd></button>
+  <button id="pauseSights">Famous Rabat</button>
   <button id="openPhoto">Photo mode<kbd>O</kbd></button>
   <button id="resetRide">Reset ride<kbd>R</kbd></button>
   <button id="menuSettings">Settings</button>

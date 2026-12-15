@@ -68,8 +68,8 @@ export function change(id,variant){
  else syncRoadSpeed(p)
  hints(id===2,p)
 }
-function follow(d,offset){
- const point=at(d),a=at(d-5),b=at(d+5)
+function follow(d,offset,road=at){
+ const point=road(d),a=road(d-5),b=road(d+5)
  point.yaw=Math.atan2(a.x-b.x,a.z-b.z)
  point.x+=(a.x+b.x-2*point.x)*.2+Math.cos(point.yaw)*offset
  point.z+=(a.z+b.z-2*point.z)*.2-Math.sin(point.yaw)*offset
@@ -78,12 +78,19 @@ function follow(d,offset){
 export function cruise(){
  if(p.type===2){toast('Switch to car or bike to cruise');return}
  if(p.cruise){p.cruise=false;return}
- neutral(p);p.cruise=true;p.off=false
+ neutral(p);p.cruise=true;p.tour=null;p.off=false
  p.distance=nearest(p.x,p.z,true).d
  p.speed=clamp(p.speed,11,21)
  Object.assign(p,follow(p.distance,1.42))
  clearSpawn();syncRoadSpeed(p)
  toast('Rabat cruise   •   Steer to take over')
+}
+// The autopilot along a planned route instead of the cruise loop.
+export function autopilot(route){
+ neutral(p);p.cruise=true;p.tour=route;p.off=false;p.distance=0
+ p.speed=clamp(p.speed,4,12)
+ Object.assign(p,follow(0,0,route.at))
+ clearSpawn();syncRoadSpeed(p)
 }
 function hit(){
  if(Math.abs(p.speed)>2.5){p.hit++;p.impact=Math.abs(p.speed)}
@@ -304,8 +311,10 @@ export function step(dt){
  const cleanSlide=!flying&&p.slide&&!p.off&&p.speed>7&&!p.brake
  if(!boost||p.boost)p.fuel=clamp(p.fuel+dt*(p.boost?(flying?-.19:-.24):cleanSlide?.32:.085),0,1)
  if(p.cruise){
-   const before=p.yaw,curve=Math.abs(angle(at(p.distance+31).yaw-before))
+   const before=p.yaw,tour=p.tour
+   const curve=Math.abs(angle((tour?follow(p.distance+24,0,tour.at):at(p.distance+31)).yaw-before))
    let pace=clamp(23-curve*18,7,23)
+   if(tour)pace=Math.min(pace,Math.sqrt(7*Math.max(0,tour.length-p.distance)))
    const s=Math.sin(before),c=Math.cos(before)
    for(const a of traffic){
     const dx=a.x-p.x,dz=a.z-p.z,d=-dx*s-dz*c
@@ -319,7 +328,8 @@ export function step(dt){
    p.speed+=clamp(pace-p.speed,-10*dt,4*dt)
    syncRoadSpeed(p,dt)
    p.distance+=p.speed*dt
-   Object.assign(p,follow(p.distance,1.42))
+   Object.assign(p,tour?follow(p.distance,0,tour.at):follow(p.distance,1.42))
+   if(tour&&tour.length-p.distance<.8){p.cruise=false;p.speed=0;syncRoadSpeed(p)}
    p.rate=damp(p.rate,angle(p.yaw-before)/dt,6,dt)
    p.lean=damp(p.lean,clamp(p.rate*p.speed,-11,11)*(p.type===1?.051:-.003),7,dt)
    fadeHelp()

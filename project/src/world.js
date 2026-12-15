@@ -5,6 +5,8 @@ import {data,pad,bounds,lands,roads,rand,pick,reseed,obstacle,nearest,nearby,ins
 import {Batch,paint,glow} from './art.js'
 import {facade,storefront,entrances,streetSurface,masonry} from './textures.js'
 import {monuments,reserved,covers} from './monuments.js'
+import {ramparts} from './ramparts.js'
+import {riverside} from './riverside.js'
 import {facadeDetail} from './facades.js'
 import {landmarks} from './landmarks.js'
 // Detail sectors: their size, when they load and when they are dropped, in metres.
@@ -44,6 +46,12 @@ export function world(scene){
    #include <fog_fragment>`)
  }
  const flat=surface()
+ // The Mohammed VI Tower shows through the haze from all over the city.
+ const tall=surface()
+ mats[tall].onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>',
+   'gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth*.06));')
+ }
  const details=facadeDetail(scene)
  // Soft shadow where a wall meets the pavement.
  const foot=mats.push(new T.MeshBasicMaterial({color:0x000000,vertexColors:true,transparent:true,opacity:.42,depthWrite:false,side:T.DoubleSide,
@@ -340,7 +348,9 @@ export function world(scene){
  data.trees.forEach(([x,z,k],i)=>{if(!pad(x,z)&&!reserved(x,z))sector(x,z).trees.push([x,z,k,i])})
  for(const road of roads)for(const seg of road.segs)sector(seg.x+seg.dx/2,seg.z+seg.dz/2).streets.push([road,seg])
  const street=landmarks({get,box,tile,palm,pools,surface,stone,solid,detail,flat,road:asphalt[0]})
- monuments({get,box,tile,surface,solid,detail,flat})
+ monuments({get,box,tile,surface,solid,detail,flat,pools,palm,tree,tall})
+ ramparts({get,box,solid})
+ const river=riverside({get,box,surface,solid,detail,flat,pools,palm},scene)
  function finish(batches,list){
   for(const {m,b} of batches.values()){
    if(!b.count)continue
@@ -350,6 +360,7 @@ export function world(scene){
    if(m===foot)mesh.renderOrder=1
    mesh.receiveShadow=m!==leaves&&m!==crown&&m!==frond
    mesh.userData.range=close(m)?355:0
+   mesh.userData.far=m===tall?6000:0
    mesh.geometry.computeBoundingSphere()
    scene.add(mesh);list.push(mesh)
   }
@@ -397,10 +408,10 @@ export function world(scene){
   if(job)work(4)
  }
  const update=(camera,far)=>{
-  stream(camera);details.update(camera)
+  stream(camera);details.update(camera);river(performance.now()/1000)
   const cull=mesh=>{
    const sphere=mesh.geometry.boundingSphere
-   const distance=mesh.userData.range?Math.min(mesh.userData.range,far*.44):far
+   const distance=mesh.userData.far||(mesh.userData.range?Math.min(mesh.userData.range,far*.44):far)
    mesh.visible=sphere.center.distanceToSquared(camera.position)<(sphere.radius+distance)**2
   }
   chunks.forEach(cull)
