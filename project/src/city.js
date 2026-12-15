@@ -124,7 +124,7 @@ function decide(a,p){
   }
  }
  if(p.type!==2)yieldTo(p,p.speed,true)
- for(const b of traffic)if(b!==a)yieldTo(b,b.v,false)
+ for(const b of traffic)if(b!==a)yieldTo(b,b.v,!!b.free)
  for(const b of tramCars)yieldTo(b,b.v,false)
  // Stop at the line on red, and on amber when there is still room to.
  for(let edge=e,dist=remaining;edge&&dist<55;edge=a.next,dist+=edge?.length||0){
@@ -137,6 +137,31 @@ function decide(a,p){
   if(edge===a.next)break
  }
  a.desired=speed
+}
+// A car that has been hit slides, spins and stops with its brakes on, then
+// works its way back into its lane once it has been left alone.
+function knocked(a,p,dt){
+ const f=a.free,speed=Math.hypot(f.vx,f.vz)
+ f.t+=dt;a.braking=true
+ if(speed>0){const keep=Math.max(0,speed-7.5*dt)/speed;f.vx*=keep;f.vz*=keep}
+ f.w*=Math.exp(-1.9*dt)
+ const x=a.x+f.vx*dt,z=a.z+f.vz*dt
+ if(blocked(x,z)){f.vx*=-.25;f.vz*=-.25}
+ else{a.x=x;a.z=z}
+ a.yaw+=f.w*dt;a.v=Math.hypot(f.vx,f.vz)
+ if(f.t<4.5||gap(a,p)<64)return
+ const e=a.edge
+ if(!f.home){
+  a.d=clamp((a.x-e.a.x)*e.dx+(a.z-e.a.z)*e.dz,0,e.length)
+  const lanePose={...a,last:null}
+  orient(lanePose);f.home=lanePose
+ }
+ const dx=f.home.x-a.x,dz=f.home.z-a.z,left=Math.hypot(dx,dz)
+ const turn=Math.atan2(Math.sin(f.home.yaw-a.yaw),Math.cos(f.home.yaw-a.yaw))
+ const step=Math.min(left,3*dt)
+ if(left>.01){a.x+=dx/left*step;a.z+=dz/left*step}
+ a.yaw+=clamp(turn,-1.4*dt,1.4*dt)
+ if(left<.3&&Math.abs(turn)<.05){a.free=null;a.v=0;a.last=null}
 }
 function trim(list,p,r){
  for(let i=list.length-1;i>=0;i--)if(gap(list[i],p)>r*r)list.splice(i,1)
@@ -152,9 +177,10 @@ export function cityStep(p,dt){
    if(p.type!==2||p.y<270)seedBlock(p,initial)
    lastX=p.x;lastZ=p.z;timer=.63
  }
- if(clock<=0){for(const a of traffic)decide(a,p);clock=.108}
+ if(clock<=0){for(const a of traffic)if(!a.free)decide(a,p);clock=.108}
  for(let i=traffic.length-1;i>=0;i--){
    const a=traffic[i]
+   if(a.free){knocked(a,p,dt);continue}
    const dv=(a.desired??a.v)-a.v
    a.braking=dv<-.66
    a.v+=clamp(dv,-8.8*dt,2.45*dt)

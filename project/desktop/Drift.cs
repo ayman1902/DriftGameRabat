@@ -352,6 +352,7 @@ internal sealed class GameWindow : Form {
             await core.ExecuteScriptAsync("document.getElementById('pause').click();document.getElementById('openMap').click();document.getElementById('places').children[0].click();document.getElementById('jump').click()");
             await core.ExecuteScriptAsync("key('KeyK');key('KeyW')");
             await HoldFor(2200);
+            string streetFps = await core.ExecuteScriptAsync("document.getElementById('performance').textContent");
             await core.ExecuteScriptAsync("key('KeyW','keyup')");
             using(var shot=File.Create(Path.Combine(Program.Output,"rain.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
@@ -365,7 +366,7 @@ internal sealed class GameWindow : Form {
             for(int n=0;n<40&&!File.Exists(photo);n++)await Task.Delay(100);
             if(!File.Exists(photo)) throw new Exception("Photo was not saved");
             await core.ExecuteScriptAsync("key('Escape');key('Escape','keyup')");
-            File.WriteAllLines(Path.Combine(Program.Output,"test.txt"),new string[]{speed,bike,jet,fps,drift,combo,driftFps,sound,route,high,low,descent.ToString(),"Brake speed "+stopped,"Roll angle "+roll});
+            File.WriteAllLines(Path.Combine(Program.Output,"test.txt"),new string[]{speed,bike,jet,fps,drift,combo,driftFps,sound,route,high,low,descent.ToString(),"Brake speed "+stopped,"Roll angle "+roll,"Street in rain "+streetFps});
             if(Int32.Parse(stopped)>1 || Int32.Parse(roll)<84) throw new Exception("Service brake or aerobatic roll failed");
             if(route.IndexOf("Road route")==route.LastIndexOf("Road route")||!route.Contains("true")||state.Contains("\"cars\":0")||state.Contains("\"walkers\":0")||Int32.Parse(low)>=Int32.Parse(high)||descent>=0) throw new Exception("Route or flight input failed");
             if (!drift.Contains("DRIFT")||!combo.Contains("×2")||!sound.Contains("Muted")) throw new Exception("Drifting or effects test failed");

@@ -29,7 +29,11 @@ function move(root,dx,dy){
 export function pads(){
  let held=[],repeat=0
  window.addEventListener('pointerdown',()=>document.body.classList.remove('pad'))
- const state={current:null,poll(dt){
+ const state={current:null,
+  rumble(strong,weak,duration){
+   this.current?.vibrationActuator?.playEffect?.('dual-rumble',{duration,strongMagnitude:strong,weakMagnitude:weak})?.catch(()=>{})
+  },
+  poll(dt){
   const pad=[...(navigator.getGamepads?.()||[])].find(g=>g&&g.mapping==='standard')||null
   state.current=pad
   if(!pad){held=[];return}

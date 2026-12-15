@@ -52,11 +52,15 @@ function chassis(p){
 }
 // Half the collision length, for walls.
 export const halfLength=p=>chassis(p).along
+// Weight in kg and squared yaw radius of gyration, for collisions.
+export const massOf=p=>chassis(p).mass
+export const inertiaOf=p=>chassis(p).inertia
 
 export function neutral(p){
  Object.assign(p,{ax:0,ay:0,rollV:0,pitchV:0,wheel:0,lever:.42,steer:0,slip:0,side:0,rate:0,lean:0,heave:0,brake:0,brakeHold:false,
   slide:0,drift:0,driftSide:0,combo:0,points:0,grace:0,chain:0,throttle:p.type===2?.42:0,rollRate:0,pitchRate:0,flightPath:0,frame:null,climb:0,returning:false,
   gearDown:false,grounded:false,crashed:false,warning:"",runwayStart:"",
+  lift:0,vy:0,air:false,nose:0,stun:0,damage:0,kerb:null,
   wheelie:0,wheelieRate:0,pressure:0,roadLift:0,suspensionV:0,betaRate:0,
   gear:1,shift:0,shiftLock:0,rpm:chassis(p).idle,redline:chassis(p).red,
   rearSpeed:0,frontSpeed:0,spin:0,scrub:0,grip:1,loadG:1,alpha:0,stall:false,recovery:false,brakeAir:0,boost:false})
@@ -261,9 +265,10 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
   // Sideslip damper (a mild ESC yaw controller): resists the body rotating
   // faster or slower than its path. Off while drifting and at walking pace.
   const pathRate=fyTotal/Math.max(Math.abs(u),3)
-  const damper=bike?0:stability*(pathRate-r)
+  // A hard knock upsets the chassis: the assists stand back while it spins.
+  const damper=bike?0:stability*(pathRate-r)*(1-(p.stun||0))
   // Spin recovery: an unintended slide straightens itself unless drifting.
-  const recover=bike||u<0?0:5*beta*(1-p.drift)*curve(Math.abs(beta),.1,.3)*curve(Math.abs(u),4,9)
+  const recover=bike||u<0?0:5*beta*(1-p.drift)*(1-(p.stun||0))*curve(Math.abs(beta),.1,.3)*curve(Math.abs(u),4,9)
   const yaw=(fby*lf-ry*lr)/c.inertia+assist+damper+recover-.3*r
   const oldU=u
   u+=(fxTotal+r*v)*h
@@ -279,6 +284,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
   }
   sumX+=fxTotal;sumY+=fyTotal;frontLat+=fy
  }
+ p.stun=Math.max(0,(p.stun||0)-dt*1.1)
  r=clamp(r,-2.6,2.6)
  const speed=Math.hypot(u,v)
  if((braking||locked||gas===0)&&speed<.18){u=v=r=rim=0}

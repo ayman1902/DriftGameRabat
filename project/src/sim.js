@@ -5,7 +5,8 @@ import {alignJet} from './aerobatics.js'
 import {cityStep,traffic} from './city.js'
 import {tramContact} from './tram.js'
 export {traffic}
-import {syncRoadSpeed,halfLength} from './roadPhysics.js'
+import {syncRoadSpeed,halfLength,inertiaOf} from './roadPhysics.js'
+import {heightAt} from './ramps.js'
 import {places,clamp,mix,at,nearest,nearby,inside,onLand,bounds,pad,clearance,data,clips} from './island.js'
 import {neutral,wheels,wings,scoreSlide,contact} from './physics.js'
 import {toast,fadeHelp,hints} from './hud.js'
@@ -108,32 +109,89 @@ function wall(x,z,r){
    }
    if(d2>r*r||d2===0)continue
    const sign=inside(q,px,pz)?-1:1,d=Math.sqrt(d2)*sign
-   if(r-d>depth){depth=r-d;best={nx:nx/d,nz:nz/d,depth}}
+   if(r-d>depth){depth=r-d;best={nx:nx/d,nz:nz/d,depth,rf:-i*along}}
   }
  }
  return best
 }
-function scrape({nx,nz,depth},x,z){
+// rf is how far ahead of the middle of the car the wall was struck: a nose or
+// tail hit turns the car, while a flush one only pushes it away.
+function scrape({nx,nz,depth,rf=0},x,z){
  const sin=Math.sin(p.yaw),cos=Math.cos(p.yaw)
  const f=-nx*sin-nz*cos,l=-nx*cos+nz*sin
  const u=Math.sign(p.speed)*Math.sqrt(Math.max(0,p.speed**2-p.side**2))
- const closing=-(u*f+p.side*l)
+ const rate=p.rate||0,across=p.side+rate*rf
+ const closing=-(u*f+across*l)
  if(closing>0){
-  const forward=u+1.08*closing*f
-  p.side=clamp(p.side+1.08*closing*l,-Math.abs(forward),Math.abs(forward))
-  p.speed=Math.sign(forward)*Math.hypot(forward,p.side)
-  p.rate*=.55
-  if(closing>2.5){p.hit++;p.impact=closing;syncRoadSpeed(p)}
+  const k2=inertiaOf(p),hard=closing>5
+  const push=(hard?1.2:1.06)*closing/(1+(rf*l)**2/k2)
+  // Bodywork drags along the wall as well as bouncing off it.
+  const drag=clamp(-(across*f-u*l)/(1+(rf*f)**2/k2),-.14*push,.14*push)
+  const forward=u+push*f-drag*l,side=p.side+push*l+drag*f
+  p.side=clamp(side,-Math.abs(forward)-3,Math.abs(forward)+3)
+  p.speed=(Math.sign(forward)||1)*Math.hypot(forward,p.side)
+  p.rate=clamp(rate*.8+rf*(push*l+drag*f)/k2*(hard?1:.4),-2.6,2.6)
+  if(closing>2.5){p.hit++;p.impact=closing;p.stun=Math.min(1,closing/9);syncRoadSpeed(p)}
  }
  return {x:x+(depth+.003)*nx,z:z+(depth+.003)*nz}
+}
+// Off the ground nothing steers the car: it keeps its path and its spin.
+function glide(dt,turn){
+ const s=Math.sin(p.yaw),c=Math.cos(p.yaw)
+ const u=Math.sign(p.speed)*Math.sqrt(Math.max(0,p.speed**2-p.side**2))
+ const vx=-u*s-p.side*c,vz=-u*c+p.side*s
+ p.steer=damp(p.steer,turn,8,dt);p.wheel=p.steer*.4
+ p.yaw+=p.rate*dt
+ const sn=Math.sin(p.yaw),cs=Math.cos(p.yaw),ahead=-vx*sn-vz*cs,left=-vx*cs+vz*sn
+ p.side=left;p.speed=(Math.sign(ahead)||1)*Math.hypot(ahead,left)
+ p.lean=damp(p.lean,0,3,dt);p.heave=damp(p.heave,0,3,dt)
+ p.roadLift=damp(p.roadLift,0,5,dt);p.rpm=damp(p.rpm,p.redline*.82,4,dt)
+ p.scrub=p.slide=p.brake=0
+ return {x:p.x+vx*dt,z:p.z+vz*dt}
+}
+// Follow the ground up a ramp, leave it at the crest, and land on the springs.
+function altitude(dt){
+ const g=heightAt(p.x,p.z)
+ if(p.air){
+  p.vy-=9.81*dt;p.lift+=p.vy*dt;p.flown+=Math.abs(p.speed)*dt
+  if(p.lift<=g){
+   const fall=-p.vy
+   p.lift=g;p.air=false;p.vy=0
+   p.suspensionV-=Math.min(3,fall*.35);p.pitchV-=Math.min(.6,fall*.05)
+   if(fall>1.5){p.thud=(p.thud||0)+1;p.thudForce=fall;p.speed*=1-Math.min(.1,fall*.012)}
+   if(p.flown>6)toast('Jump   '+Math.round(p.flown)+' m')
+  }
+ }else{
+  const free=p.lift+(p.vy-9.81*dt)*dt
+  if(p.lift>.15&&g<free-.003){p.air=true;p.vy-=9.81*dt;p.lift=free;p.flown=0}
+  else{p.vy=clamp((g-p.lift)/dt,-6,Math.abs(p.speed)*.35);p.lift=g}
+ }
+ p.y=.107+p.lift
+ // The nose follows the slope on the ground and the flight path in the air.
+ const s=Math.sin(p.yaw),c=Math.cos(p.yaw)
+ const slope=p.air?Math.atan2(p.vy,Math.max(8,Math.abs(p.speed)))*.6:
+  Math.atan2(heightAt(p.x-s*1.3,p.z-c*1.3)-heightAt(p.x+s*1.3,p.z+c*1.3),2.6)
+ p.nose=damp(p.nose,slope,p.air?4:14,dt)
 }
 const clipCount=m=>{let n=0;for(;m;m&=m-1)n++;return n}
 function drive(dt,go,turn,drift){
  const bike=p.type===1,road=nearest(p.x,p.z,false,true)
- p.off=!pad(p.x,p.z)&&road.dist>road.w/2+1.35
+ p.off=!p.air&&!pad(p.x,p.z)&&road.dist>road.w/2+1.35
  const priorHit=p.hit
- const next=wheels(p,dt,go,turn,drift,p.off,keys.has("KeyX")||padInput.pull)
+ const next=p.air?glide(dt,turn):wheels(p,dt,go,turn,drift,p.off,keys.has("KeyX")||padInput.pull)
  let {x,z}=next
+ // The side of a ramp is as solid as a wall.
+ if(!p.air&&heightAt(x,z)-p.lift>.35){
+  if(Math.abs(p.speed)>2.5){p.hit++;p.impact=Math.abs(p.speed)}
+  p.speed*=-.15;p.side=p.rate=0;syncRoadSpeed(p);x=p.x;z=p.z
+ }
+ // Wheels thump over the kerb on the way on and off the pavement.
+ const pavement=road.dist>road.w/2
+ if(p.kerb!==null&&pavement!==p.kerb&&Math.abs(road.dist-road.w/2)<.7&&Math.abs(p.speed)>3&&!p.air&&!pad(x,z)){
+  p.suspensionV+=Math.min(.8,Math.abs(p.speed)*.04);p.pitchV+=Math.min(.2,Math.abs(p.speed)*.008)
+  p.thud=(p.thud||0)+1;p.thudForce=Math.min(2.4,Math.abs(p.speed)*.1)
+ }
+ p.kerb=pavement
  const r=bike?.47:1.01
  for(let i=0;i<3;i++){
   const w=wall(x,z,r)
@@ -142,12 +200,13 @@ function drive(dt,go,turn,drift){
   x=corrected.x;z=corrected.z
  }
  // Trams do not move for anyone: scrape along their side.
- const tram=tramContact(x,z,r)
+ const tram=p.lift<1.2&&tramContact(x,z,r)
  if(tram){
    const corrected=scrape(tram,x,z)
    x=corrected.x;z=corrected.z
  }
  for(const a of traffic){
+   if(p.lift>1.2)break
    const q=contact(p,a,x,z)
    if(!q)continue
    if(!wall(q.x,q.z,r)){x=q.x;z=q.z}
@@ -159,6 +218,7 @@ function drive(dt,go,turn,drift){
    toast('Returning to '+(data.district||'Rabat'));return
  }
  p.x=x;p.z=z
+ altitude(dt)
  // Drift Park clipping zones: each one passed sideways in the same chain
  // adds a bonus; all six in one chain is a full run.
  if(p.slide&&Math.abs(p.slip)>.3&&p.speed>7&&pad(x,z)){

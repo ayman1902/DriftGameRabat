@@ -16,14 +16,6 @@ export function landmarks({get,box,tile,palm,pools,surface,stone,solid,detail,fl
      if(r>28&&i%6<3)continue
      b.quad(pt(i,r),pt(i+1,r),pt(i+1,r+.42),pt(i,r+.42),r===30?0xf2b446:col)
     }
-    if(i%10===0){
-     let [a,,v]=pt(i,18.7)
-     box(a,.09,v,.55,.055,.55,0x242524)
-     const cone=(j,h)=>[a+Math.cos(j*Math.PI/5)*(.237-h*.224),.145+h,v+Math.sin(j*Math.PI/5)*(.237-h*.224)]
-     for(let face=0;face<10;face++)for(let [l,h,col] of [[0,.39,0xf46517],[.39,.54,0xffffff],[.54,.83,0xf46517]]){
-      get(a,v,detail).quad(cone(face,l),cone(face+1,l),cone(face+1,h),cone(face,h),col)
-     }
-    }
    }
   }
   for(let x=lotX-110;x<lotX+113;x+=22)for(let z of [lotZ-92,lotZ+92]){

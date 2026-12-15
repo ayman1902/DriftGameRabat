@@ -22,7 +22,7 @@ export function audioSystem(){
  let ac,master,limiter,noise,engineBus,worldBus,uiBus,cabin,send,meter,samples
  let level=.26,muted=false,held=true,peak=0,mix={engine:1,world:1,clicks:true}
  let v={},burble,throb,raspRate,raspDepth,chop,depth,beat
- let lastHit=0,voiced=-1,lastLoad=0,lastGear=1,spooled=0,wasGrounded=true,next={bird:2,gull:5,thunder:12,bell:0,crackle:0}
+ let lastHit=0,voiced=-1,lastLoad=0,lastGear=1,spooled=0,lastKnock=0,lastThud=0,wasGrounded=true,next={bird:2,gull:5,thunder:12,bell:0,crackle:0}
  const set=(param,value,time=.052)=>param.setTargetAtTime(value,ac.currentTime,time)
  const node=(create,props)=>{
   const n=create()
@@ -237,6 +237,17 @@ export function audioSystem(){
    const force=Math.min(2.6,p.impact*.12)
    hit(worldBus,{f:170,q:1.6,amp:force,decay:.16})
    hit(worldBus,{type:'bandpass',f:2100,q:.8,amp:force*.4,decay:.22,delay:.012})
+  }
+  // Knocked-over furniture rings differently depending on what it is.
+  if((p.knock||0)!==lastKnock){
+   lastKnock=p.knock||0
+   const force=Math.min(1.6,(p.knockForce||0)*.09),tone={cone:650,bin:420,table:1300,crates:280,sign:1900}[p.knockKind]||600
+   hit(worldBus,{type:'bandpass',f:tone,q:4,amp:force*1.5,decay:.2})
+   hit(worldBus,{type:'bandpass',f:tone*2.3,q:6,amp:force*.7,decay:.12,delay:.07})
+  }
+  if((p.thud||0)!==lastThud){
+   lastThud=p.thud||0
+   hit(worldBus,{f:110,q:1.2,amp:Math.min(2,(p.thudForce||0)*.35),decay:.13})
   }
   v.siren.tune(t%1.1<.55?660:940,!fly&&p.siren?.075:0,2200,.02)
   // The three nearest cars, placed left or right with a little Doppler.

@@ -11,6 +11,9 @@ import {pads} from './src/gamepad.js'
 import {cityView} from './src/cityView.js'
 import {weathers,rainfall} from './src/weather.js'
 import {corniche} from './src/corniche.js'
+import {jumps} from './src/jumps.js'
+import {heightAt} from './src/ramps.js'
+import {props} from './src/props.js'
 import {photoMode} from './src/photo.js'
 import {people,cityStep} from './src/city.js'
 import {controls} from './src/navigation.js'
@@ -84,6 +87,24 @@ function run(){
  $('daytime').onclick=()=>setTime(period+1)
  $('weather').onclick=nextWeather
  const rain=rainfall(scene),coast=corniche(scene)
+ jumps(scene)
+ const clutter=props(scene)
+ // Knocks reach the hands through the controller.
+ let felt={hit:0,knock:0,thud:0,buzz:0}
+ function feel(dt){
+  if(p.type===2)return
+  if(p.hit!==felt.hit){
+   if(p.impact>5)p.damage=Math.min(4,(p.damage||0)+p.impact/14)
+   controller.rumble(Math.min(1,p.impact/13),.7,240)
+  }else if((p.knock||0)!==felt.knock)controller.rumble(Math.min(.8,p.knockForce/14),.5,150)
+  else if((p.thud||0)!==felt.thud)controller.rumble(Math.min(.9,p.thudForce/8),.35,130)
+  else if((felt.buzz+=dt)>.09){
+   felt.buzz=0
+   const slide=p.scrub>.45?.32:0,rough=p.off&&Math.abs(p.speed)>4?.3:0
+   if(slide||rough)controller.rumble(rough*.6,slide+rough*.5,120)
+  }
+  felt.hit=p.hit;felt.knock=p.knock||0;felt.thud=p.thud||0
+ }
  const interior=cockpit(camera)
  const particles=effects(scene),tracks=tireMarks(scene)
  const shadow=blob(3.85,6.85)
@@ -303,6 +324,7 @@ function run(){
   }
   landscape(camera,p.type===2?1930:970)
   coast(photoTime,light.night,weather.rain>0)
+  clutter.draw(p)
   rain(camera,dt,weather.rain>0,light.night)
   sky(camera,photoTime,light);renderer.render(scene,camera)
  }
@@ -351,7 +373,7 @@ function run(){
   let model=models[index]
   model.position.set(p.x,p.y+p.roadLift,p.z)
   let tilt=fly?0:p.lean
-  model.rotation.set(p.pitch+(fly?0:p.heave),p.yaw,p.bank+tilt,'YXZ')
+  model.rotation.set(p.pitch+(fly?0:p.heave+(p.nose||0)),p.yaw,p.bank+tilt,'YXZ')
   if(p.frame&&fly){
    model.quaternion.copy(p.frame)
    model.rotateX(p.grounded?0:p.alpha-.0365)
@@ -389,10 +411,11 @@ function run(){
    j.scale.set(p.boost?6:3,p.boost?4:2.5,1)
   })
   shadow.visible=!fly||p.y<23
-  shadow.position.copy(model.position);shadow.position.y=fly?.18:shadow.position.y+.066
+  shadow.position.copy(model.position);shadow.position.y=fly?.18:.173+heightAt(p.x,p.z)
   shadow.rotation.set(p.pitch,p.yaw,p.bank,'YXZ')
   shadow.scale.setScalar(fly?liner?ride.view*.15:3.8:bike?.53:1)
   population(p,quality===2)
+  clutter.draw(p)
   directions(p,!hide)
   if(!intro&&!drag){orbit=damp(orbit,0,4,dt);lift=damp(lift,0,4,dt)}
   // Follow the vehicle's turn early, then track its actual line through a slide.
@@ -579,7 +602,8 @@ function run(){
    readController(pad)
    if(pad&&p.type!==2&&(Math.abs(pad.axes[0])>.1||pad.buttons[7]?.pressed||pad.buttons[6]?.pressed))intro=false
    carry+=dt
-   while(carry>=1/120){step(1/120);carry-=1/120}
+   while(carry>=1/120){step(1/120);clutter.step(p,1/120);carry-=1/120}
+   feel(dt)
    t+=dt;render(dt,t)
    if(t-lastUI>.05){
     hud(p);lastUI=t

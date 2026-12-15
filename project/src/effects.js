@@ -20,7 +20,7 @@ export function effects(scene){
   s.visible=false;scene.add(s)
   return s
  })
- let n=0,elapsed=0
+ let n=0,elapsed=0,smoking=0
  return (dt,p)=>{
   const fly=p.type===2,sliding=p.scrub>.44&&Math.abs(p.speed)>7
   // Wet roads throw spray off the back wheels at speed.
@@ -40,6 +40,16 @@ export function effects(scene){
       .applyQuaternion(p.frame||orientation.setFromEuler(angles.set(p.pitch,p.yaw,p.bank,'YXZ')))
     s.position.x+=p.x;s.position.y+=p.y;s.position.z+=p.z
    }
+  }
+  // A car that has taken hard knocks smokes from the bonnet until reset.
+  smoking+=dt
+  if(!fly&&p.damage>1&&smoking>.2-p.damage*.035){
+   smoking=0
+   const s=pool[n++%pool.length]
+   s.visible=true;s.age=0;s.vapor=false;s.material.color.set(0x45464b)
+   s.heat=Math.min(1,p.damage*.4);s.drift=[(Math.random()-.5)*.7,(Math.random()-.5)*.7]
+   const ahead=p.type===1?.5:1.55
+   s.position.set(p.x-Math.sin(p.yaw)*ahead,p.y+.75,p.z-Math.cos(p.yaw)*ahead)
   }
   for(const s of pool){
    if(!s.visible)continue

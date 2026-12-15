@@ -2,6 +2,8 @@
 const clamp=(a,l,h)=>Math.max(l,Math.min(h,a))
 export {wings} from './flight.js'
 export {neutral,wheels} from './roadPhysics.js'
+import {massOf,inertiaOf} from './roadPhysics.js'
+const trafficMass=1300,trafficInertia=1.9
 // Oriented body contacts. Share the closing impulse between cars, preserving
 // motion parallel to the contact so a sideswipe costs less than a direct hit.
 export function contact(p,a,x,z){
@@ -16,16 +18,30 @@ export function contact(p,a,x,z){
   if(gap<=0)return
   if(gap<depth){depth=gap;nx=proj<0?-u:u;nz=proj<0?-v:v}
  }
+ // Both bodies as they move over the ground.
  const forward=Math.sign(p.speed)*Math.sqrt(Math.max(0,p.speed**2-p.side**2))
- const longitudinal=-nx*f-nz*g,lateral=-nx*g+nz*f,other=-nx*h-nz*k
- const closing=other*a.v-longitudinal*forward-lateral*p.side
+ let px=-forward*f-p.side*g,pz=-forward*g+p.side*f
+ let ax=a.free?a.free.vx:-a.v*h,az=a.free?a.free.vz:-a.v*k
+ const closing=(ax-px)*nx+(az-pz)*nz
  if(closing>0){
-  const portion=bike?.84:.53,impulse=closing*1.12*portion
-  const u=forward+longitudinal*impulse,v=p.side+lateral*impulse
+  // One impulse shared by weight. Off-centre blows also spin both cars.
+  const mp=massOf(p),ip=inertiaOf(p),cx=(x+a.x)/2,cz=(z+a.z)/2
+  const tp=(cz-z)*nx-(cx-x)*nz,ta=(cz-a.z)*nx-(cx-a.x)*nz
+  const e=closing>4?.22:.05
+  const j=(1+e)*closing/(1/mp+1/trafficMass+tp*tp/(mp*ip)+ta*ta/(trafficMass*trafficInertia))
+  px+=nx*j/mp;pz+=nz*j/mp;ax-=nx*j/trafficMass;az-=nz*j/trafficMass
+  const u=-(px*f+pz*g),v=-px*g+pz*f
   p.side=clamp(v,-Math.abs(u)*1.23,Math.abs(u)*1.23)
-  p.speed=Math.sign(u)*Math.hypot(u,p.side)
-  a.v=clamp(a.v-other*closing*1.12*(1-portion),0,24)
-  if(closing>3.4){p.hit++;p.impact=closing}
+  p.speed=(Math.sign(u)||1)*Math.hypot(u,p.side)
+  p.rate=clamp((p.rate||0)+tp*j/(mp*ip),-2.6,2.6)
+  if(a.free||closing>2.2){
+   // Knocked out of its lane: it slides on its own until it settles.
+   a.free=a.free||{vx:0,vz:0,w:0}
+   Object.assign(a.free,{vx:ax,vz:az,t:0})
+   a.free.w=clamp(a.free.w-ta*j/(trafficMass*trafficInertia),-5,5)
+   a.v=Math.hypot(ax,az)
+  }else a.v=clamp(-(ax*h+az*k),0,24)
+  if(closing>3.4){p.hit++;p.impact=closing;p.stun=Math.min(1,closing/10)}
  }
  return {x:x+nx*(depth+.012),z:z+nz*(depth+.012)}
 }

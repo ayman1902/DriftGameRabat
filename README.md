@@ -34,6 +34,10 @@
 - **Choose the weather.** Clear, rain or fog (**K**). Rain makes the streets shine and takes away some grip, with wipers in the driver’s seat and thunder overhead.
 - **Take photos.** **O** freezes the game and frees the camera. Pick a look and save the picture; the desktop game puts it in **Pictures\Rabat Rush**.
 - **Hear the city.** Each car has its own engine, exhaust pops, turbo and horn. Traffic passes left and right, trams rumble and ring, the sea and gulls follow the Corniche, and walls close by echo your exhaust. **Settings** has separate levels for engines and surroundings.
+- **Real crashes.** Cars push each other around by weight and spin when clipped. A wall hit on the nose or tail turns you, and hard knocks leave the engine smoking until you press **R**.
+- **Jump.** Three ramps in the Drift Park throw the car in the air and drop it back on its springs.
+- **Knock things over:** bins, café tables, fruit crates, road signs and cones fly and tumble when you hit them.
+- **Buildings with depth:** window ledges, iron grilles, shutters, balconies, awnings, roof mouldings and green tiles on the walls along the streets.
 - **A livelier Corniche:** surf rolling up the sand, parasols and bathers, surfers, gulls and café terraces in Yacoub El Mansour.
 - **A living city:** working traffic lights, petit taxis in traffic and the Rabat–Salé tramway on its real route through the Corniche, Agdal and the Médina.
 
@@ -173,7 +177,7 @@ Airspeed drops during sustained climbs. Increase power with **W** or ease off th
 | M | Map and fast travel |
 | Esc | Pause; on any other screen, go back one step |
 | C or mouse drag | Cycle views or look around. Press C twice for the car dashboard. |
-| R | Recover on a road, reset in Drift Park or recover in flight |
+| R | Recover on a road, reset in Drift Park or recover in flight. Also repairs a smoking engine. |
 | F or F11 | Fullscreen |
 | H | Hide instruments |
 

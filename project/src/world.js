@@ -5,6 +5,7 @@ import {data,pad,bounds,lands,roads,rand,pick,obstacle,nearest,nearby,inside,onL
 import {Batch,paint,glow} from './art.js'
 import {facade,storefront,entrances,streetSurface,masonry} from './textures.js'
 import {monuments,reserved,covers} from './monuments.js'
+import {facadeDetail} from './facades.js'
 import {landmarks} from './landmarks.js'
 export function world(scene){
  const mats=[],groups=new Map(),chunks=[]
@@ -37,6 +38,13 @@ export function world(scene){
    #include <fog_fragment>`)
  }
  const flat=surface()
+ const details=facadeDetail(scene)
+ // Soft shadow where a wall meets the pavement.
+ const foot=mats.push(new T.MeshBasicMaterial({color:0x000000,vertexColors:true,transparent:true,opacity:.42,depthWrite:false,side:T.DoubleSide,
+  polygonOffset:true,polygonOffsetFactor:-2,alphaMap:paint(4,64,(c,w,h)=>{
+   const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#fff');g.addColorStop(1,'#000')
+   c.fillStyle=g;c.fillRect(0,0,w,h)
+  })}))-1
  function get(x,z,m=solid){
   const size=close(m)?255:450
   const key=Math.floor(x/size)*1e6+Math.floor(z/size)*100+m
@@ -113,7 +121,8 @@ export function world(scene){
    // OSM building types: 1 mosque, 2 school, 3 shops, 4 house, 0 flats.
    const mosque=kind===1,school=kind===2
    const old=medina&&!mosque&&!school&&rand()<.78
-   const mat=windows[old?5:mosque?1:school?2:floors<3?pick([1,2,3,5]):pick([0,0,1,3,4,4])]
+   const style=old?5:mosque?1:school?2:floors<3?pick([1,2,3,5]):pick([0,0,1,3,4,4])
+   const mat=windows[style]
    // Rabat palette: mostly white and cream, with ochre, sand and rose walls.
    const tint=old?pick([0xffffff,0xfdfaf3,0xf6efe0]):mosque?0xfbf7ee:school?pick([0xe9c9a1,0xf0d7b0,0xe8c39a]):rand()<(kind===4?.75:.62)?pick([0xffffff,0xfbeedc,0xf7eed9,0xf8efe5,0xfffbf3]):
      pick([0xf0d7b0,0xe9c9a1,0xf2dccb,0xe8d2c4,0xdfe3dc,0xf3e2bd])
@@ -145,6 +154,11 @@ export function world(scene){
        rail.quad(pt(.02,.54,y),pt(width-.02,.54,y),pt(width-.02,.54,y+.18),pt(.02,.54,y+.18),0xf7e7d8)
       }
      }
+     const facing=width>=3&&nearest(mid[0],mid[2],false,true).dist<17
+     if(facing){
+      details.add({a,b,c,d,h,start,floors,style,old,trim:mosque||school?band:0})
+      get(a,b,foot).quad(pt(0,1.7,.052),pt(width,1.7,.052),pt(width,0,.052),pt(0,0,.052),0xffffff)
+     }
      // Stone plinth under plain ground floors and a painted band under the parapet.
      const base=get(a,b)
      if(!store&&!entry)base.quad(pt(0,.06,0),pt(width,.06,0),pt(width,.06,.95),pt(0,.06,.95),0xb9a68c)
@@ -152,7 +166,7 @@ export function world(scene){
      // Roof terrace parapet: inner face and cap, so roofs read from the air.
      base.quad(pt(width,-.28,h),pt(0,-.28,h),pt(0,-.28,h+.57),pt(width,-.28,h+.57),0xd9cfbf)
      base.quad(pt(0,0,h+.57),pt(width,0,h+.57),pt(width,-.28,h+.57),pt(0,-.28,h+.57),0xfdf6ea)
-     // Projecting balconies, tile ledges and shaded porticoes along street edges.
+     // Tile ledges and shaded porticoes along street edges.
      if(width>6&&width<55&&(Math.abs(a+c)%5<2||Math.hypot(a-data.places[0][1],b-data.places[0][2])<190)&&nearest(mid[0],mid[2],false,true).dist<12){
       const bld=get(a,b,detail),bays=Math.min(5,Math.max(1,Math.floor(width/5.3))),span=width/bays
       const trim=floors%3===0?0x236457:floors%3===1?0x2f526a:0x905239
@@ -171,15 +185,6 @@ export function world(scene){
         }
         stripFace(u-rad-.12,u-rad+.12,1.04,0,1.85,0xf9eccc)
         stripFace(u-rad-.13,u-rad+.13,1.05,0,.78,trim)
-       }
-       for(let y=start+.47+(j%2)*3.35;y<h-2;y+=6.7){
-        if(y<3)continue
-        bld.quad(pt(left,0,y),pt(right,0,y),pt(right,.9,y),pt(left,.9,y),0xc6b7a1)
-        stripFace(left,right,.9,y,.22,0xffefd5)
-        stripFace(left,right,.91,y+.06,.081,trim)
-        for(const dy of [.24,.83,1])stripFace(left,right,.9,y+dy,.047,0x273d40)
-        for(let n=0;n<=4;n++)stripFace(left+n*(right-left)/4,left+.044+n*(right-left)/4,.9,y+.2,.8,0x2e3941)
-        for(const x of [left,right])bld.quad(pt(x,0,y),pt(x,.9,y),pt(x,.9,y+1.05),pt(x,0,y+1.05),0xe8ddcd)
        }
       }
      }
@@ -314,13 +319,15 @@ export function world(scene){
   if(!b.count)continue
   let mesh=b.mesh(mats[m])
   b.pos=b.rgb=b.uv=null
-  mesh.castShadow=m!==pools&&m!==flat&&!asphalt.includes(m)
+  mesh.castShadow=m!==pools&&m!==flat&&m!==foot&&!asphalt.includes(m)
+  if(m===foot)mesh.renderOrder=1
   mesh.receiveShadow=m!==leaves&&m!==crown&&m!==frond
   mesh.userData.range=close(m)?355:0
   scene.add(mesh);chunks.push(mesh)
  }
  groups.clear()
  const update=(camera,far)=>{
+  details.update(camera)
   for(const mesh of chunks){
    let sphere=mesh.geometry.boundingSphere
    const distance=mesh.userData.range?Math.min(mesh.userData.range,far*.44):far
