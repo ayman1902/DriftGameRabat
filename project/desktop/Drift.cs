@@ -125,7 +125,9 @@ internal sealed class GameWindow : Form {
             }
             // Tests start from default preferences.
             if(Program.Testing) try { Directory.Delete(Path.Combine(Program.Data,"TestProfile"),true); } catch(IOException) {} catch(UnauthorizedAccessException) {}
-            var env = await CoreWebView2Environment.CreateAsync(null,Path.Combine(Program.Data,Program.Testing ? "TestProfile" : "Profile"));
+            // A game may make sound from its first frame, controller players included.
+            var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required");
+            var env = await CoreWebView2Environment.CreateAsync(null,Path.Combine(Program.Data,Program.Testing ? "TestProfile" : "Profile"),options);
             await view.EnsureCoreWebView2Async(env);
             var core = view.CoreWebView2;
             core.Settings.AreDefaultContextMenusEnabled = false;

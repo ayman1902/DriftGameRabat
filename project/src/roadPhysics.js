@@ -60,7 +60,7 @@ export function neutral(p){
  Object.assign(p,{ax:0,ay:0,rollV:0,pitchV:0,wheel:0,lever:.42,steer:0,slip:0,side:0,rate:0,lean:0,heave:0,brake:0,brakeHold:false,
   slide:0,drift:0,driftSide:0,combo:0,points:0,grace:0,chain:0,throttle:p.type===2?.42:0,rollRate:0,pitchRate:0,flightPath:0,frame:null,climb:0,returning:false,
   gearDown:false,grounded:false,crashed:false,warning:"",runwayStart:"",
-  lift:0,vy:0,air:false,nose:0,stun:0,damage:0,kerb:null,
+  lift:0,vy:0,air:false,nose:0,stun:0,damage:0,ground:null,onKerb:0,
   wheelie:0,wheelieRate:0,pressure:0,roadLift:0,suspensionV:0,betaRate:0,
   gear:1,shift:0,shiftLock:0,rpm:chassis(p).idle,redline:chassis(p).red,
   rearSpeed:0,frontSpeed:0,spin:0,scrub:0,grip:1,loadG:1,alpha:0,stall:false,recovery:false,brakeAir:0,boost:false})
@@ -86,7 +86,7 @@ function transmission(p,c,dt,locked){
  p.rpm=approach(p.rpm,rpm,locked?7:19,dt)
  const t=Math.min(6.999,p.rpm/c.red*7),k=Math.floor(t)
  const torque=c.torque[k]+(c.torque[k+1]-c.torque[k])*(t-k)
- const power=(1-curve(rpm/c.red,.976,1))*(1-curve(p.shift/c.shift,.05,.74))
+ const power=(1-curve(rpm/c.red,.976,1))*(1-.55*curve(p.shift/c.shift,.05,.74))
  return torque*p.throttle*power*ratio*.92/(c.radius*c.mass)*(p.boost?1.6:1)
 }
 
@@ -97,6 +97,9 @@ const frontPeak=.12,rearPeak=.11,longPeak=.12
 
 export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  const bike=p.type===1,c=chassis(p),lf=c.front,lr=c.rear,L=lf+lr
+ // Realistic driving: less grip than the tyres really have is never added,
+ // and the car is left to the driver far more.
+ const real=!bike&&!!p.real
  const a0=Math.abs(p.speed)
  let v=p.side,u=Math.sign(p.speed)*Math.sqrt(Math.max(0,a0*a0-v*v)),r=p.rate
 
@@ -108,8 +111,8 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  const locked=handbrake&&!bike&&!braking
  p.brake=braking||locked?1:0
  const pedal=handbrake&&bike?1:Math.min(1,Math.abs(gas)||1)
- p.pressure=braking?approach(p.pressure,pedal,90,dt):approach(p.pressure,0,26,dt)
- p.throttle=approach(p.throttle,gas>0&&!braking?gas:0,gas>0?13:26,dt)
+ p.pressure=braking?approach(p.pressure,pedal,60,dt):approach(p.pressure,0,22,dt)
+ p.throttle=approach(p.throttle,gas>0&&!braking?gas:0,gas>0?bike?11:7:18,dt)
  p.grip=approach(p.grip,(off?c.offGrip||.72:1)*(p.wet?.8:1),8,dt)
 
  // Steering input: a rate-limited rack. Keyboard taps give small corrections,
@@ -118,7 +121,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  const fast=curve(a0,12,45)
  // Countersteering stays quick until the car stops rotating the other way.
  const reversing=turn*p.steer<0||turn*p.rate<-.05
- const rate=(reversing?15:!turn?9:6.5-3.6*fast)*c.steerRate
+ const rate=(reversing?15:!turn?8:(3.6+4.4*Math.abs(p.steer))*(1-.48*fast))*c.steerRate
  p.steer=toward(p.steer,turn,rate*dt)
 
  if(bike){
@@ -160,7 +163,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  // as the tyres allow without ploughing into understeer.
  // Arcade cornering: tyres hold ~20% more sideways than a road car, which
  // gives Forza Horizon-style turn-in without longer braking distances.
- const corner=bike?1:1.2-.2*p.drift
+ const corner=bike?1:real?1.07-.07*p.drift:1.2-.2*p.drift
  const aMax=g*c.mu*p.grip*corner
  const limit=Math.atan(L*aMax/Math.max(1,u*u))+frontPeak*.7
  // Progressive response: partial input gives fine corrections at speed, and
@@ -184,7 +187,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  // Drive and engine braking at the rear wheel.
  let engine=transmission(p,c,dt,locked)
  // Light stability control: trims power when the car slides unintentionally.
- if(!bike&&u>0)engine*=1-.65*curve(Math.abs(beta),.08,.24)*(1-p.drift)
+ if(!bike&&u>0)engine*=1-(real?.3:.65)*curve(Math.abs(beta),.08,.24)*(1-p.drift)
  const engineBrake=(.35+.94*p.rpm/c.red)*Math.tanh(u/4)
  const reverse=-4.05*pedal*(1-curve(-u,7,10))
  const drive=gas<0?reverse:engine-engineBrake*(1-p.throttle)
@@ -212,7 +215,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
   // Neutral ~26 degrees, up to ~47 into the turn, back near straight out of it.
   const target=k>=0?.46+.36*k:.46+.4*k
   const want=-p.driftSide*target
-  assist=p.drift*clamp(-9.5*(want-beta)+3.4*p.betaRate,-6.5,6.5)
+  assist=p.drift*clamp(-9.5*(want-beta)+3.4*p.betaRate,-6.5,6.5)*(real?.62:1)
  }
 
  // Integrate the chassis in substeps so stiff tyre forces stay stable.
@@ -220,7 +223,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  const slipLimit=.06+.77*p.drift
  // Reversing follows the wheels like a parking manoeuvre up to ~25 km/h.
  const travel=u<0?curve(-u,7,12):curve(Math.abs(u),1.2,3.5)
- const stability=(u<0?0:2.2)*(1-p.drift)*curve(Math.abs(u),4,9)
+ const stability=(u<0?0:real?.8:2.2)*(1-p.drift)*curve(Math.abs(u),4,9)
  let rim=p.rearSpeed,sumX=0,sumY=0,frontLat=0
  const cs=Math.cos(p.wheel),sn=Math.sin(p.wheel)
  for(let i=0;i<n;i++){
@@ -259,7 +262,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
   // Drift momentum: a held slide on throttle keeps its speed, as a drift
   // build's power and wheelspin would, instead of scrubbing to a stop.
   const spd=Math.hypot(u,v)
-  const carry=bike||spd<3?0:2.4*p.drift*Math.max(0,gas)*curve(Math.abs(beta),.08,.45)/spd
+  const carry=bike||spd<3?0:(real?1.5:2.4)*p.drift*Math.max(0,gas)*curve(Math.abs(beta),.08,.45)/spd
   const fxTotal=fbx+rx+nitro-drag-g*Math.sin(p.pitch||0)+carry*u
   const fyTotal=fby+ry+carry*v
   // Sideslip damper (a mild ESC yaw controller): resists the body rotating
@@ -268,7 +271,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
   // A hard knock upsets the chassis: the assists stand back while it spins.
   const damper=bike?0:stability*(pathRate-r)*(1-(p.stun||0))
   // Spin recovery: an unintended slide straightens itself unless drifting.
-  const recover=bike||u<0?0:5*beta*(1-p.drift)*(1-(p.stun||0))*curve(Math.abs(beta),.1,.3)*curve(Math.abs(u),4,9)
+  const recover=bike||u<0?0:(real?1.9:5)*beta*(1-p.drift)*(1-(p.stun||0))*curve(Math.abs(beta),.1,.3)*curve(Math.abs(u),4,9)
   const yaw=(fby*lf-ry*lr)/c.inertia+assist+damper+recover-.3*r
   const oldU=u
   u+=(fxTotal+r*v)*h
@@ -304,18 +307,25 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  p.ax=approach(p.ax,clamp(sumX/n,-14,11),9.2,dt)
  p.ay=approach(p.ay,sumY/n,11,dt)
 
- // Sprung body: roll and pitch for the model, lean for the bike.
+ // Sprung body. Acceleration and cornering shift the weight, and each wheel
+ // stands on its own piece of ground, so kerbs and rough verges rock the car.
  const flex=c.flex||1
- const lean=bike?Math.atan(p.ay/g)*.97:-p.ay*.0075*flex
- p.rollV+=dt*(134/flex*(lean-p.lean)-15*p.rollV)
- p.lean+=p.rollV*dt
- p.pitchV+=dt*(132/flex*(p.ax*(bike?.005:.0046)*flex-p.heave)-15*p.pitchV)
- p.heave+=p.pitchV*dt
- // Vertical spring motion is driven by the ground under the car, so crossing
- // the same shoulder at different speeds excites it differently.
- const surface=off?.016*(Math.sin(.93*p.x+.41*p.z)+Math.sin(1.6*p.z-.38*p.x)):0
- p.suspensionV+=dt*(235*(surface-p.roadLift)-18*p.suspensionV)
- p.roadLift+=dt*p.suspensionV
+ const rough=off?.016*(Math.sin(.93*p.x+.41*p.z)+Math.sin(1.6*p.z-.38*p.x)):0
+ // Ground under the front left, front right, rear left and rear right wheels.
+ const [fl,fr,rl,rr]=p.ground||[rough,rough,rough,rough]
+ const spring=(x,v,target,omega,zeta)=>{
+  const next=v+dt*(omega*omega*(target-x)-2*zeta*omega*v)
+  return [x+next*dt,next]
+ }
+ const stiff=1/Math.sqrt(flex)
+ if(bike){
+  ;[p.lean,p.rollV]=spring(p.lean,p.rollV,Math.atan(p.ay/g)*.97,11.6,.65)
+ }else{
+  ;[p.lean,p.rollV]=spring(p.lean,p.rollV,clamp(-p.ay*.0064*flex,-.1,.1)+(fr+rr-fl-rl)/3.2,11.2*stiff,.48)
+ }
+ ;[p.heave,p.pitchV]=spring(p.heave,p.pitchV,clamp(p.ax*(bike?.005:.0047)*flex,-.065,.05)+(bike?0:(fl+fr-rl-rr)/2/L),10.4*stiff,.46)
+ ;[p.roadLift,p.suspensionV]=spring(p.roadLift,p.suspensionV,(fl+fr+rl+rr)/4,12*stiff,.54)
+ p.roadLift=clamp(p.roadLift,-.1,.12)
  const a=Math.abs(p.speed)
  p.scrub=curve(Math.hypot(p.side-lr*p.rate,p.rearSpeed-u),1.8,8.7)*curve(a,2,9)
  p.slide=!bike&&u>5&&Math.abs(p.slip)>.137?Math.sign(p.slip):0

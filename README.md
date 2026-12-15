@@ -34,6 +34,10 @@
 - **Choose the weather.** Clear, rain or fog (**K**). Rain makes the streets shine and takes away some grip, with wipers in the driver’s seat and thunder overhead.
 - **Take photos.** **O** freezes the game and frees the camera. Pick a look and save the picture; the desktop game puts it in **Pictures\Rabat Rush**.
 - **Hear the city.** Each car has its own engine, exhaust pops, turbo and horn. Traffic passes left and right, trams rumble and ring, the sea and gulls follow the Corniche, and walls close by echo your exhaust. **Settings** has separate levels for engines and surroundings.
+- **A car with weight.** The nose dips under braking, the back sits down under power and the body leans in corners; each wheel rides its own bumps and kerbs. Choose **Realistic** or **Easy** driving in Settings.
+- **Smooth motion** at any screen refresh rate.
+- **Sound that stays on.** It comes back after switching headphones or speakers, works with a controller from the start, and tells you if you muted it with **N**.
+- **No mouse needed.** Arrow keys move through every menu and change its settings.
 - **Real crashes.** Cars push each other around by weight and spin when clipped. A wall hit on the nose or tail turns you, and hard knocks leave the engine smoking until you press **R**.
 - **Jump.** Three ramps in the Drift Park throw the car in the air and drop it back on its springs.
 - **Knock things over:** bins, café tables, fruit crates, road signs and cones fly and tumble when you hit them.

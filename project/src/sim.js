@@ -174,9 +174,34 @@ function altitude(dt){
  p.nose=damp(p.nose,slope,p.air?4:14,dt)
 }
 const clipCount=m=>{let n=0;for(;m;m&=m-1)n++;return n}
+// What each wheel stands on. The kerb stones are a real step that the springs
+// feel, one wheel at a time, and the verge beyond them is rough.
+function footing(road){
+ const bike=p.type===1,s=Math.sin(p.yaw),c=Math.cos(p.yaw)
+ const edge=Math.abs(road.dist-road.w/2)<1.9&&!p.air
+ let on=0
+ p.ground=[[1.32,.8],[1.32,-.8],[-1.35,.8],[-1.35,-.8]].map(([ahead,left],i)=>{
+  if(p.air)return 0
+  const x=p.x-s*ahead-c*(bike?0:left),z=p.z-c*ahead+s*(bike?0:left)
+  if(pad(x,z))return 0
+  const under=edge?nearest(x,z,false,true):road,past=under.dist-under.w/2
+  let height=past>1.35?.017*(Math.sin(.93*x+.41*z)+Math.sin(1.6*z-.38*x)):0
+  if(edge&&Math.abs(past)<.28){
+   height+=.055;on|=1<<i
+   if(!(p.onKerb&1<<i)&&Math.abs(p.speed)>4){
+    const kick=Math.min(.34,Math.abs(p.speed)*.017)
+    p.suspensionV+=kick*.8;p.pitchV+=kick*(i<2?.3:-.3);p.rollV+=kick*(i%2?.55:-.55)
+    p.thud=(p.thud||0)+1;p.thudForce=Math.min(2.2,Math.abs(p.speed)*.09)
+   }
+  }
+  return height
+ })
+ p.onKerb=on
+}
 function drive(dt,go,turn,drift){
  const bike=p.type===1,road=nearest(p.x,p.z,false,true)
  p.off=!p.air&&!pad(p.x,p.z)&&road.dist>road.w/2+1.35
+ footing(road)
  const priorHit=p.hit
  const next=p.air?glide(dt,turn):wheels(p,dt,go,turn,drift,p.off,keys.has("KeyX")||padInput.pull)
  let {x,z}=next
@@ -185,13 +210,6 @@ function drive(dt,go,turn,drift){
   if(Math.abs(p.speed)>2.5){p.hit++;p.impact=Math.abs(p.speed)}
   p.speed*=-.15;p.side=p.rate=0;syncRoadSpeed(p);x=p.x;z=p.z
  }
- // Wheels thump over the kerb on the way on and off the pavement.
- const pavement=road.dist>road.w/2
- if(p.kerb!==null&&pavement!==p.kerb&&Math.abs(road.dist-road.w/2)<.7&&Math.abs(p.speed)>3&&!p.air&&!pad(x,z)){
-  p.suspensionV+=Math.min(.8,Math.abs(p.speed)*.04);p.pitchV+=Math.min(.2,Math.abs(p.speed)*.008)
-  p.thud=(p.thud||0)+1;p.thudForce=Math.min(2.4,Math.abs(p.speed)*.1)
- }
- p.kerb=pavement
  const r=bike?.47:1.01
  for(let i=0;i<3;i++){
   const w=wall(x,z,r)

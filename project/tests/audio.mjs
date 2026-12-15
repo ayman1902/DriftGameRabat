@@ -22,7 +22,7 @@ const node=()=>new Proxy({},{get(target,key){
  }
  return target[key]
 }})
-let clock=0
+let clock=0,closed=0
 class Context{
  constructor(){this.sampleRate=8000;this.state='running';this.destination=node()}
  get currentTime(){return clock}
@@ -30,6 +30,7 @@ class Context{
  createPeriodicWave(){return {}}
  resume(){this.state='running'}
  suspend(){this.state='suspended'}
+ close(){closed++;this.state='closed'}
 }
 for(const name of ['BufferSource','Oscillator','Gain','BiquadFilter','StereoPanner','DynamicsCompressor','Analyser','Convolver','WaveShaper'])
  Context.prototype['create'+name]=node
@@ -58,4 +59,10 @@ for(let n=0;n<lineup.length;n++){
 for(const kind of ['move','select','back'])sfx.ui(kind)
 sfx.pause(true);sfx.sleep(true);sfx.sleep(false);sfx.toggle();sfx.toggle()
 assert(played>50,'Nothing was played')
+assert.equal(closed,0,'A working sound system was restarted')
+// Lost speakers stop the clock; the sound system starts again by itself.
+const still={x:0,z:0,y:0,yaw:0,speed:0,throttle:0,rpm:900,redline:7000,shift:0,gear:1,scrub:0,hit:0,impact:0,type:0,car:0}
+sfx.pause(false)
+for(let i=0;i<150;i++)sfx.run(still,[],i/60,1/60,0,{})
+assert.equal(closed,1,'A stalled clock was not noticed')
 console.log({vehicles:lineup.length,audioStates:states,sounds:played})

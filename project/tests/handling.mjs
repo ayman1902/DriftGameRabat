@@ -118,3 +118,25 @@ console.log('Bike front lift',Math.round(moto.wheelie*57.3),'degrees')
 assert(moto.wheelie>.56&&moto.frontSpeed<moto.rearSpeed)
 bikeStep(.75,-2,.2,true);assert(moto.wheelie<.03&&moto.speed<10)
 bikeStep(2,-2,0,false);assert(!moto.speed&&moto.wheelie===0)
+
+// Realistic driving: less help, but a slide can still be caught and a held
+// corner at speed does not throw the car into a spin.
+for(let car=0;car<7;car++){
+ const p=start(car);p.real=true
+ drive(p,2.6,1,0)
+ drive(p,.28,1,1,true)
+ drive(p,.9,1,1)
+ const angle=p.slip
+ drive(p,3,0,0)
+ assert(angle>.2&&Math.abs(p.slip)<.08,'Realistic slide of car '+car+' not caught: '+angle+' '+p.slip)
+ const q=start(car);q.real=true;q.speed=100/3.6;syncRoadSpeed(q)
+ let worst=0
+ for(let i=0;i<30;i++){drive(q,.1,.5,1);worst=Math.max(worst,Math.abs(q.slip))}
+ assert(worst<.9&&q.speed>8,'Car '+car+' spun in a held corner: '+worst+' '+q.speed)
+ // The nose dives under braking and settles again at rest.
+ const s=start(car);s.real=true;s.speed=90/3.6;syncRoadSpeed(s)
+ let dive=0
+ for(let i=0;i<50;i++){drive(s,.1,-2,0);dive=Math.min(dive,s.heave)}
+ assert(dive< -.015&&s.speed===0&&-s.z<34,'Braking weight of car '+car+': '+dive+' '+s.z)
+ console.log('Car',car,'realistic: slide',(angle*57.3).toFixed(0),'deg, held corner slip',(worst*57.3).toFixed(0),'deg, brake dive',(-dive*57.3).toFixed(1),'deg')
+}

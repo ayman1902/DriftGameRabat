@@ -143,10 +143,24 @@ export function audioSystem(){
   v.cars=[0,1,2].map(()=>voice([0,1,.6,.3,.35,.15,.1],'lowpass',520,.8,worldBus,true))
   voiced=-1;buses()
  }
+ // The browser or Windows can stop a context behind our back: ask for it back.
+ function wake(){
+  if(!ac||muted||!level||globalThis.document?.hidden)return
+  if(ac.state!=='running')Promise.resolve(ac.resume()).catch(()=>{})
+ }
  function unlock(){
   if(!window.AudioContext||muted||!level)return
-  if(ac){if(ac.state==='suspended')ac.resume();return}
+  if(ac)return wake()
   build()
+ }
+ // A change of headphones or speakers can leave a context running but silent.
+ // Starting a fresh one puts the sound back on the new device.
+ let stalled=0,clockWas=-1
+ function rebuild(){
+  if(!ac)return
+  Promise.resolve(ac.close?.()).catch(()=>{})
+  ac=null;stalled=0;clockWas=-1;voiced=-1;peak=0
+  if(!muted&&level)build()
  }
  function road(p,t,dt){
   const which=vehicleIndex(p),car=engines[which],bike=p.type===1
@@ -180,7 +194,12 @@ export function audioSystem(){
  }
  // env: rain 0..1, night, day (birds), echo 0..1, tram {d,side,v} or null.
  function run(p,traffic,t,dt,view,env={}){
-  if(!ac||muted||level===0||ac.state!=='running')return
+  if(!ac||muted||level===0)return
+  if(ac.state!=='running')return wake()
+  // A clock that has stopped means the output device is gone.
+  stalled=ac.currentTime===clockWas?stalled+dt:0
+  clockWas=ac.currentTime
+  if(stalled>1.5)return rebuild()
   if(!peak){
    meter.getFloatTimeDomainData(samples)
    if(samples.some(x=>Math.abs(x)>.001))peak=1
@@ -270,13 +289,13 @@ export function audioSystem(){
   }else v.tram.tune(0,0)
  }
  function sync(){if(ac)set(master.gain,muted?0:level)}
- return {unlock,run,get peak(){return peak},get volume(){return muted?0:level},
+ return {unlock,run,rebuild,wake,get peak(){return peak},get volume(){return muted?0:level},
   set(x){level=x;muted=false;unlock();sync()},
   toggle(){if(!level)level=.26;else muted=!muted;unlock();sync()},
   mix(next){Object.assign(mix,next);if(ac)buses()},
   // Menus silence the game but keep their own clicks.
-  pause(x){held=x;if(!ac)return;if(!muted&&level&&ac.state==='suspended')ac.resume();buses()},
-  sleep(x){if(!ac)return;if(x)ac.suspend();else if(!muted&&level)ac.resume()},
+  pause(x){held=x;if(!ac)return;wake();buses()},
+  sleep(x){if(!ac)return;if(x)ac.suspend();else wake()},
   horn(p){
    unlock();if(!ac||muted)return
    for(const f of engines[vehicleIndex(p)]?.horn||[])note(engineBus,{type:'square',f,amp:.11,attack:.012,decay:.42,cutoff:2600})

@@ -14,6 +14,8 @@ import {corniche} from './src/corniche.js'
 import {jumps} from './src/jumps.js'
 import {heightAt} from './src/ramps.js'
 import {props} from './src/props.js'
+import {smoother} from './src/smooth.js'
+import {screen as openScreen,next,toward,adjust} from './src/navigate.js'
 import {photoMode} from './src/photo.js'
 import {people,cityStep} from './src/city.js'
 import {controls} from './src/navigation.js'
@@ -86,6 +88,8 @@ function run(){
  setTime(0)
  $('daytime').onclick=()=>setTime(period+1)
  $('weather').onclick=nextWeather
+ $('daytime').onback=()=>setTime(period+periods.length-1)
+ $('weather').onback=()=>{nextWeather();nextWeather()}
  const rain=rainfall(scene),coast=corniche(scene)
  jumps(scene)
  const clutter=props(scene)
@@ -113,7 +117,7 @@ function run(){
  stage='controls'
  // Come back to the last ride.
  Object.assign(p,{type:settings.type,car:settings.car,plane:aircraft[settings.plane]?settings.plane:0,aircraftPitch:settings.pullDown})
- let jolt=0,lastHit=0,savedCar=p.car,savedPlane=p.plane,home=true,startMode="air",paused=true,hide=false,cam=0,quality=settings.quality??(desktop?1:0),scale=1,yaw=p.yaw,orbit=-.36,lift=0,intro=true,drag,fps=0
+ let camAx=0,jolt=0,lastHit=0,savedCar=p.car,savedPlane=p.plane,home=true,startMode="air",paused=true,hide=false,cam=0,quality=settings.quality??(desktop?1:0),scale=1,yaw=p.yaw,orbit=-.36,lift=0,intro=true,drag,fps=0
  const sfx=audioSystem()
  const buttons=Array.from($('rides').children)
  function select(i,variant){
@@ -181,12 +185,18 @@ function run(){
    $('volume').value=level
    value('sound',level?'On · '+level+'%':'Muted')
  }
- function mute(){sfx.toggle();volume();settings.volume=Math.round(sfx.volume*100);save();sfx.pause(paused)}
+ function mute(){
+  sfx.toggle();volume();settings.volume=Math.round(sfx.volume*100);save();sfx.pause(paused)
+  // Say so: a stray key press should not leave the game silent for good.
+  toast(sfx.volume?'Sound on':'Sound off  ·  press N to turn it on')
+ }
  sfx.mix({engine:settings.engineVol/100,world:settings.worldVol/100,clicks:settings.clicks})
  sfx.set(settings.volume/100)
  // Sound can only start after a click or a key. Menus keep their own clicks.
  window.addEventListener('pointerdown',()=>sfx.unlock())
- window.addEventListener('keydown',()=>sfx.unlock(),{once:true})
+ window.addEventListener('keydown',()=>sfx.unlock())
+ window.addEventListener('focus',()=>sfx.wake())
+ navigator.mediaDevices?.addEventListener?.('devicechange',()=>setTimeout(()=>{sfx.rebuild();sfx.pause(paused)},600))
  document.addEventListener('visibilitychange',()=>sfx.sleep(document.hidden))
  let hovered
  const backwards=b=>b.hasAttribute('data-close')||b.id==='leave'||b.id==='mapBack'
@@ -233,7 +243,9 @@ function run(){
  $('resetRide').onclick=()=>{resetRide();pause(false)}
  $('restartGame').onclick=()=>location.reload()
  $('full').onclick=full;$('sound').onclick=mute;volume()
- $('quality').onclick=()=>{quality=(quality+1)%3;settings.quality=quality;save();scale=1;size()}
+ const graphics=by=>{quality=(quality+by)%3;settings.quality=quality;save();scale=1;size()}
+ $('quality').onclick=()=>graphics(1)
+ $('quality').onback=()=>graphics(2)
  buttons.forEach((b,i)=>b.onclick=()=>select(i))
  const refreshMap=controls(p,()=>map(p,true),()=>pause(false),place=>{
    if(place===places.at(-1))select(0)
@@ -241,6 +253,19 @@ function run(){
  })
  window.addEventListener('keydown',e=>{
   if(e.altKey||e.metaKey||e.ctrlKey)return
+  // Arrows work every menu: up and down move, left and right change.
+  const menu=openScreen()
+  if(menu&&menu.id!=='garage'&&menu.id!=='photo'&&e.code.startsWith('Arrow')){
+   const way=e.code==='ArrowUp'||e.code==='ArrowLeft'?-1:1
+   const across=e.code==='ArrowLeft'||e.code==='ArrowRight'
+   // On the title screen left and right still choose the vehicle.
+   if(!(across&&menu.id==='home')){
+    e.preventDefault();sfx.ui('move')
+    if(!across)next(menu,way)
+    else if(!adjust(way))toward(menu,way,0)
+    return
+   }
+  }
   const dialog=document.querySelector('dialog[open]')
   if(dialog){if(e.code==='Escape'){e.preventDefault();sfx.ui('back');dialog.close()}return}
   if(e.code==='Escape'&&(paused||!$('garage').hidden))sfx.ui('back')
@@ -384,7 +409,8 @@ function run(){
    wheel.rotation.x-=(front?p.frontSpeed:p.rearSpeed)*dt/r
    if(!bike){
     // The sprung body pitches and rolls above tires planted on the road.
-    wheel.position.y=r-p.roadLift+wheel.position.z*Math.sin(p.heave)-wheel.position.x*Math.sin(tilt)
+    const under=p.ground?.[(front?0:2)+(wheel.position.x>0?1:0)]||0
+    wheel.position.y=r-p.roadLift+under+wheel.position.z*Math.sin(p.heave)-wheel.position.x*Math.sin(tilt)
     wheel.rotation.z=-tilt
    }
    if(front)wheel.rotation.y=damp(wheel.rotation.y,clamp(p.wheel,-.78,.78),36,dt)
@@ -424,16 +450,17 @@ function run(){
   // From the driver's seat, look a little into the corner.
   let a=(hood?p.yaw+(fly?0:clamp(p.rate*.11,-.12,.12)):yaw)+orbit,wide=cam===1
   let back=hood?0:liner?ride.chase*(wide?115:79):heli?(wide?36:23):fly?(wide?45:28):bike?(wide?8:5.58):wide?10.5:intro?6.78:7.35
-  let pitch=fly?p.flightPath*(hood?1:.89):p.pitch*.72+clamp(p.ax*.0042,-.05,.038)
+  camAx=damp(camAx,fly?0:p.ax,2.6,dt)
+  let pitch=fly?p.flightPath*(hood?1:.89):p.pitch*.72+clamp(camAx*.0036,-.042,.032)
   let height=hood?(fly?1.5:bike?1.45:eyes[p.car]):liner?ride.chase*(wide?27:18):heli?(wide?10:6.4):fly?(wide?11:6.7):wide?4.45:intro?2.05:2.47
   if(!fly&&!bike&&!hood&&p.car===5)height+=.45
   if(bike){height+=p.wheelie*(hood?.78:.47);pitch+=p.wheelie*(hood?.27:.057)}
-  if(!fly&&!hood&&!intro&&settings.shake)back+=clamp(p.ax*.067,-.55,.47)+Math.min(.74,sp*.017)
+  if(!fly&&!hood&&!intro&&settings.shake)back+=clamp(camAx*.067,-.55,.47)+Math.min(.74,sp*.017)
   let elev=lift-pitch
-  camera.position.set(p.x+Math.sin(a)*back*Math.cos(elev),p.y+height+back*Math.sin(elev)+p.roadLift*(hood?1:.4),p.z+Math.cos(a)*back*Math.cos(elev))
+  camera.position.set(p.x+Math.sin(a)*back*Math.cos(elev),p.y+height+back*Math.sin(elev)+p.roadLift*(hood?1:.15),p.z+Math.cos(a)*back*Math.cos(elev))
   if(hood&&!fly&&!bike){camera.position.x-=Math.cos(a)*.31;camera.position.z+=Math.sin(a)*.31}
   camera.position.y=Math.max(camera.position.y,ground(camera.position.x,camera.position.z)+.59)
-  camera.rotation.set(pitch-lift-(hood?.036:fly?.148:wide?.233:intro?.101:.143),a,fly?p.bank*(hood?.92:.36):p.lean*(bike?(hood?.72:.18):.34),'YXZ')
+  camera.rotation.set(pitch-lift-(hood?.036:fly?.148:wide?.233:intro?.101:.143),a,fly?p.bank*(hood?.92:.36):p.lean*(bike?(hood?.72:.18):.2),'YXZ')
   // Weight: road buzz that grows with speed, and a jolt on hard contact.
   if(!fly&&!home&&settings.shake){
    const now=performance.now()/1000,v=Math.abs(p.speed)
@@ -526,6 +553,7 @@ function run(){
   $('home').hidden=true
   document.activeElement?.blur()
   sfx.unlock();keys.clear()
+  if(!settings.volume)setTimeout(()=>toast('Sound is off  ·  press N to turn it on'),900)
   if(p.type===2&&startMode!=='air')flyFrom(startMode)
   else {
    // Ground start: the Corniche, the Drift Park or a random destination.
@@ -539,6 +567,8 @@ function run(){
  }
  const toggles=[['prefMinimap','minimap'],['prefHud','bigHud'],['prefShake','shake']]
  function settingsLabels(){
+  p.real=settings.driving!=='easy'
+  value('driving',p.real?'Realistic':'Easy')
   value('prefUnits',settings.units==='mph'?'MPH':'KM/H')
   for(const [id,key] of toggles)value(id,settings[key]?'On':'Off')
   pitchLabel()
@@ -552,6 +582,7 @@ function run(){
  $('lightKey').onclick=()=>{setTime(period+1);showHome()}
  $('weatherKey').onclick=()=>{nextWeather();showHome()}
  $('menuSettings').onclick=()=>{settingsLabels();$('config').showModal()}
+ $('driving').onclick=()=>{settings.driving=p.real?'easy':'real';save();settingsLabels()}
  $('prefUnits').onclick=()=>{settings.units=settings.units==='mph'?'kmh':'mph';save();settingsLabels()}
  for(const [id,key] of toggles)$(id).onclick=()=>{settings[key]=!settings[key];save();settingsLabels()}
  $('clicks').onclick=()=>{settings.clicks=!settings.clicks;save();sfx.mix({clicks:settings.clicks});settingsLabels()}
@@ -595,6 +626,7 @@ function run(){
  drawMap();size();buttons[0].classList.add('on');hints(false,p)
  // Populate the street before displaying the first frame, even with zero elapsed time.
  let last=performance.now(),carry=1/120,ticks=0,elapsed=0,t=0,lastUI=-1
+ const between=smoother(p,traffic)
  function frame(now){
   const raw=(now-last)/1000,dt=clamp(raw,0,.2);last=now
   if(!paused){
@@ -602,9 +634,9 @@ function run(){
    readController(pad)
    if(pad&&p.type!==2&&(Math.abs(pad.axes[0])>.1||pad.buttons[7]?.pressed||pad.buttons[6]?.pressed))intro=false
    carry+=dt
-   while(carry>=1/120){step(1/120);clutter.step(p,1/120);carry-=1/120}
+   while(carry>=1/120){between.remember();step(1/120);clutter.step(p,1/120);carry-=1/120}
    feel(dt)
-   t+=dt;render(dt,t)
+   t+=dt;between.draw(carry*120,()=>render(dt,t))
    if(t-lastUI>.05){
     hud(p);lastUI=t
     if(desktop){canvas.dataset.traffic=traffic.length;canvas.dataset.people=people.length;canvas.dataset.time=t;canvas.dataset.altitude=Math.round(p.y);canvas.dataset.climb=Math.round(p.climb);canvas.dataset.roll=p.bank}

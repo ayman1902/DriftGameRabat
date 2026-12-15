@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,"><title>Rabat Rush</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#17152a;color:#fff;font:600 14px 'Segoe UI',sans-serif;overflow:hidden;user-select:none;--mint:#64ffe5;--edge:clamp(20px,3.1vw,62px)}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;transition:.17s}button:hover{color:var(--mint);background:#ffffff15}button:focus-visible{outline:2px solid var(--mint)}
+*{box-sizing:border-box}body{margin:0;background:#17152a;color:#fff;font:600 14px 'Segoe UI',sans-serif;overflow:hidden;user-select:none;--mint:#64ffe5;--edge:clamp(20px,3.1vw,62px)}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;transition:.17s}button:hover{color:var(--mint);background:#ffffff15}button:focus-visible{outline:2px solid var(--mint)}.dialogHead .hint{margin-left:auto;margin-right:16px;opacity:.65;font-weight:500}
 #view,#hud,#menu,#loading{position:fixed;inset:0;width:100%;height:100%}
 #view{touch-action:none;cursor:grab}#view:active{cursor:grabbing}
 #hud{background:linear-gradient(#160f263d,transparent 20%,transparent 72%,#0a0a1e66);pointer-events:none;text-shadow:0 2px 7px #1e133b88}
@@ -251,10 +251,10 @@ button.row:hover{background:#263255}
   <div class="cardHead"><button id="prevCar" class="step" aria-label="Previous vehicle">‹</button><div><small id="rrType"></small><strong id="rrName"></strong></div><button id="nextCar" class="step" aria-label="Next vehicle">›</button></div>
   <p id="rrInfo"></p><div id="rrStats"></div><div class="rrKeys" id="rrKeys"></div>
  </div>
- <footer class="hintbar"><div><kbd>←</kbd><kbd>→</kbd> Change vehicle &nbsp;&nbsp; <kbd>Y</kbd> Time of day &nbsp;&nbsp; <kbd>K</kbd> Weather &nbsp;&nbsp; <kbd>F</kbd> Fullscreen</div><div><button id="exitHome" hidden>Quit game</button><span id="rrVersion"></span></div></footer>
+ <footer class="hintbar"><div><kbd>←</kbd><kbd>→</kbd> Change vehicle &nbsp;&nbsp; <kbd>↑</kbd><kbd>↓</kbd> Menu &nbsp;&nbsp; <kbd>Y</kbd> Time of day &nbsp;&nbsp; <kbd>K</kbd> Weather &nbsp;&nbsp; <kbd>F</kbd> Fullscreen</div><div><button id="exitHome" hidden>Quit game</button><span id="rrVersion"></span></div></footer>
 </main>
 <dialog id="config">
- <div class="dialogHead"><h2>Settings</h2><button data-close>Done <kbd>Esc</kbd></button></div>
+ <div class="dialogHead"><h2>Settings</h2><span class="hint"><kbd>↑</kbd><kbd>↓</kbd> move &nbsp; <kbd>←</kbd><kbd>→</kbd> change</span><button data-close>Done <kbd>Esc</kbd></button></div>
  <div class="groups">
   <section><h3>Display</h3>
    <button class="row" id="quality"><span>Graphics</span><strong></strong></button>
@@ -268,6 +268,8 @@ button.row:hover{background:#263255}
    <button class="row" id="prefUnits"><span>Speed units</span><strong></strong></button>
    <button class="row" id="prefMinimap"><span>Minimap</span><strong></strong></button>
    <button class="row" id="prefHud"><span>Large text</span><strong></strong></button>
+   <h3>Driving</h3>
+   <button class="row" id="driving"><span>Driving style</span><strong></strong></button>
    <h3>Flying</h3>
    <button class="row" id="pitchMode"><span>Jet pitch</span><strong></strong></button>
    <h3>Sound</h3>
