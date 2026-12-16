@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rabat Rush · Brand guide</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+body{margin:0;background:#0B1027;color:#FFF4E2;font:400 16px/1.6 'Segoe UI',system-ui,sans-serif}
+main{width:min(960px,calc(100% - 40px));margin:auto;padding:48px 0 72px}
+h1,h2{font-family:'Segoe UI Black','Arial Black',system-ui,sans-serif;font-style:italic;line-height:1.1}
+h1{font-size:34px;margin:28px 0 6px}
+h2{font-size:22px;margin:44px 0 16px;color:#FFB23E}
+p,li{color:#AEB6D4}b{color:#FFF4E2}a{color:#FFB23E}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+.box{border:1px solid #ffffff22;border-radius:16px;padding:22px;display:grid;gap:16px;place-items:center;min-height:120px}
+.box.light{background:#FFF4E2}
+.box img{max-width:100%}
+.box a{font-size:13px}
+.sw{border-radius:14px;padding:44px 14px 12px;border:1px solid #ffffff22;font:700 14px/1.35 Bahnschrift,'Segoe UI',sans-serif}
+.colors{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+</style>
+</head>
+<body>
+<main>
+<img src="lockup.svg" alt="Rabat Rush" style="height:64px;max-width:100%">
+<h1>Brand guide</h1>
+<p>Direction: <b>Sunset Rush</b>. Hassan Tower in front of the Atlantic sunset, night blue around it, letters cut at the 45° angle of zellige tiles.</p>
+
+<h2>Logo</h2>
+<div class="grid">
+ <div class="box"><img src="logo.svg" alt="Horizontal logo"><span><a href="logo.svg" download>SVG</a> · <a href="logo.png" download>PNG</a></span></div>
+ <div class="box light"><img src="logo-on-light.svg" alt="Horizontal logo for light backgrounds"><span><a href="logo-on-light.svg" download>SVG</a> · <a href="logo-on-light.png" download>PNG</a></span></div>
+ <div class="box"><img src="logo-stacked.svg" alt="Stacked logo" style="width:200px"><span><a href="logo-stacked.svg" download>SVG</a> · <a href="logo-stacked.png" download>PNG</a></span></div>
+ <div class="box"><img src="icon.svg" alt="App icon" style="width:128px"><span><a href="icon.svg" download>SVG</a> · <a href="icon-512.png" download>PNG 512</a> · <a href="icon-192.png" download>192</a></span></div>
+</div>
+
+<h2>Colours</h2>
+<div class="colors">
+ <div class="sw" style="background:#0B1027">Night<br>#0B1027</div>
+ <div class="sw" style="background:#141B3D">Navy<br>#141B3D</div>
+ <div class="sw" style="background:#FF6A2B">Sunset<br>#FF6A2B</div>
+ <div class="sw" style="background:#E5302A">Ember<br>#E5302A</div>
+ <div class="sw" style="background:#FFB23E;color:#0B1027">Amber<br>#FFB23E</div>
+ <div class="sw" style="background:#2F6FE4">Oudayas blue<br>#2F6FE4</div>
+ <div class="sw" style="background:#FFF4E2;color:#0B1027">Sand<br>#FFF4E2</div>
+ <div class="sw" style="background:#AEB6D4;color:#0B1027">Mist<br>#AEB6D4</div>
+</div>
+<p>Night for backgrounds, Sand for text, Mist for secondary text. The gradient Sunset → Ember is for the main button and highlights. Use Oudayas blue only as a small accent.</p>
+
+<h2>Type</h2>
+<ul>
+ <li><b>Headlines:</b> Segoe UI Black, italic (fallback Arial Black).</li>
+ <li><b>Labels and badges:</b> Bahnschrift Bold, capitals, wide spacing.</li>
+ <li><b>Text:</b> Segoe UI.</li>
+ <li><b>The logo is drawn, not typed.</b> Always use the files above.</li>
+</ul>
+
+<h2>Extras</h2>
+<p><a href="speed-mark.svg">Speed mark</a> (three bars, before small labels) · <a href="pattern-zellige.svg">Zellige pattern</a> (faint, on dark backgrounds) · <a href="../img/social-card.jpg">Social card 1200×630</a></p>
+
+<h2>Rules</h2>
+<ul>
+ <li>Leave space around the logo, at least the width of one letter stroke.</li>
+ <li>Do not stretch, rotate, recolour or add effects to the logo.</li>
+ <li>On photos, darken the photo with Night behind the logo.</li>
+ <li>Below 32 px use <a href="favicon.svg">favicon.svg</a>, which has less detail.</li>
+</ul>
+
+<h2>Voice</h2>
+<p>Short, warm, plain words. <b>“The game for every age and every computer.”</b> Say what you can do: drive, fly, sail. Always mention that it is free and offline.</p>
+<p>The files are rebuilt with <code>node docs/brand/make-brand.cjs --png</code>.</p>
+</main>
+</body>
+</html>

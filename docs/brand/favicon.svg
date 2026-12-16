@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>Rabat Rush</title><defs><linearGradient id="rr-i" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC24A"/><stop offset=".5" stop-color="#FF6A2B"/><stop offset="1" stop-color="#E5302A"/></linearGradient><clipPath id="rr-ic"><rect width="256" height="256" rx="58"/></clipPath></defs>
+<g clip-path="url(#rr-ic)"><rect width="256" height="256" fill="#0B1027"/>
+<circle cx="140" cy="122" r="86" fill="url(#rr-i)"/>
+<g fill="#0B1027"><rect x="0" y="150" width="256" height="8"/><rect x="0" y="170" width="256" height="11"/><rect x="0" y="193" width="256" height="70"/>
+<path d="M84 196V66H92V58L100 50L108 58V66H116V58L124 50L132 58V66H140V58L148 50L156 58V66H163V196Z"/></g><path fill="#FFB23E" d="M113 146V122a10.5 10.5 0 0 1 21 0V146Z"/></g></svg>

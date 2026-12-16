@@ -1,22 +1,33 @@
-# Rabat Rush
+<div align="center">
 
-**Rabat Rush** is a free, offline 3D driving, drifting and flying game set in the real streets of Rabat, Morocco. Cruise the Atlantic Corniche at sunset, chain drifts through clipping zones in a seaside Drift Park, follow GPS directions across town, or take a fighter jet up and roll it over the coast. Every street and building comes from real OpenStreetMap data.
+<a href="https://ayman1902.github.io/DriftGameRabat/"><img src="docs/img/readme-banner.jpg" alt="Rabat Rush: drive, fly and sail the real Rabat. Free for every computer." width="100%"></a>
 
-**[⬇ Download for Windows](https://github.com/ayman1902/DriftGameRabat/releases/latest)** · [Install](#install-and-play-on-windows) · [How to play](#how-to-play) · [Controls](#controls) · [Build and test](#build-and-test)
+<br><br>
 
-![Title screen with the quarter picker, start options and vehicle card](project/docs/screenshots/title.jpg)
+[![Latest version](https://img.shields.io/github/v/release/ayman1902/DriftGameRabat?label=version&color=FF6A2B&labelColor=0B1027)](https://github.com/ayman1902/DriftGameRabat/releases/latest)
+![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-2F6FE4?labelColor=0B1027)
+![Free](https://img.shields.io/badge/price-free-FFB23E?labelColor=0B1027)
+![Plays offline](https://img.shields.io/badge/plays-offline-E5302A?labelColor=0B1027)
 
-| Cruising the Corniche | Drift Park clipping zones |
-| --- | --- |
-| ![Photo mode: the Veloce GT on the Corniche with the beach behind](project/docs/screenshots/corniche.jpg) | ![46 degree slide scoring a clipping zone](project/docs/screenshots/drift-park.jpg) |
-| **Fighter jet over the coast** | **GPS navigation** |
-| ![Raptor 22 rolling inverted above the Atlantic](project/docs/screenshots/jet-roll.jpg) | ![Route guidance with minimap and turn card](project/docs/screenshots/navigation.jpg) |
-| **Cockpit view** | **Night in Rabat** |
-| ![First-person dashboard on the Corniche](project/docs/screenshots/cockpit.jpg) | ![Lit windows and shopfronts at night](project/docs/screenshots/night.jpg) |
-| **Garage** | **Bike wheelie** |
-| ![Garage with the vehicle lineup](project/docs/screenshots/garage.jpg) | ![Koi RS sport bike on its back wheel](project/docs/screenshots/bike-wheelie.jpg) |
-| **Rain** | **Loading screen** |
-| ![Rain on the Corniche with wet, shining streets](project/docs/screenshots/rain.jpg) | ![The loading screen: Hassan Tower at sunset](project/docs/screenshots/loading.jpg) |
+### The game for every age and every computer
+
+Bored? Pick a car, a jet or a boat and go. **Rabat Rush** is a free, offline 3D game set in the real streets of Rabat, Morocco, built from OpenStreetMap data. It runs on an ordinary laptop, with no account and no gaming PC.
+
+## [⬇ Download for Windows](https://github.com/ayman1902/DriftGameRabat/releases/latest)
+
+[Website](https://ayman1902.github.io/DriftGameRabat/) · [Install](#install-and-play-on-windows) · [How to play](#how-to-play) · [Controls](#controls) · [Build and test](#build-and-test)
+
+</div>
+
+| Sail an aircraft carrier | Fly a helicopter over the city |
+| :---: | :---: |
+| ![A supercarrier sailing on the Atlantic at sunset](docs/img/v2-carrier.jpg) | ![A red rescue helicopter over the buildings of Rabat](docs/img/v2-heli.jpg) |
+| **Fighter jets and the B-2** | **Formula car, bus and lorry** |
+| ![A B-2 flying wing over Rabat](docs/img/v2-b2.jpg) | ![A red Formula single-seater on the Corniche](docs/img/v2-formula.jpg) |
+| **Real Atlantic waves** | **Drift Park** |
+| ![A powerboat on the water near the marina](docs/img/v2-powerboat.jpg) | ![A car sliding through a clipping zone](project/docs/screenshots/drift-park.jpg) |
+| **Famous Rabat** | **Night in Rabat** |
+| ![Hassan Tower and its field of columns](docs/img/hassan.jpg) | ![Lit windows and shopfronts at night](project/docs/screenshots/night.jpg) |
 
 ## What you can do
 
