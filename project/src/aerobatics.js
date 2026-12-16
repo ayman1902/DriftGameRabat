@@ -69,13 +69,14 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false){
  const trim=horizontal*Math.sign(cosBank)/Math.max(.42,Math.abs(cosBank))
  const coordinated=(1-Math.abs(roll))*smooth(Math.abs(cosBank),.25,.57)
  const base=normal.y+(trim-normal.y)*coordinated
- let pitchCommand=pull*(p.gearDown?.115:pull>0?.72:.48)
- if(!p.gearDown&&!pull&&!roll&&cosBank>.35) pitchCommand=clamp(-gamma*1.6,-.24,.24)
+ // Fly-by-wire path hold: with the stick centred the jet keeps the climb or
+ // dive angle it was left at, so a dive stays a dive. X levels it out.
+ let pitchCommand=pull*(p.gearDown?.115:.72)
  if(level||p.returning)pitchCommand=clamp(-gamma*1.85,-.46,.66)
- // A coordinated descending turn unloads the wing. Keep positive lift
- // while steering so the turn does not suddenly reverse on a push.
  let demand=base+pitchCommand*v/g
- if((turn||Math.abs(right.y)>.2)&&pull<0&&!assisted&&!roll&&cosBank>.2)demand=Math.max(.64*horizontal,demand)
+ // Turn and push together: a descending turn that keeps some lift so it does
+ // not reverse. A push on its own drops the nose hard, banked or not.
+ if(turn&&pull<0&&!assisted&&!roll&&cosBank>.2)demand=Math.max(.45*horizontal,demand)
  const maxLoad=available,minLoad=-Math.min(4.5,pressure*peak*.78)
  const separation=(1-smooth(v,stallSpeed*.88,stallSpeed*1.39))*smooth(demand-maxLoad,0,.75)
  p.stall=separation>.12||v<stallSpeed*.96

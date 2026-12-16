@@ -5,7 +5,13 @@ import {guide} from './src/guide.js'
 import {showroom} from './src/garage.js'
 import {dress,tuneOf} from './src/tune.js'
 import {value,controlSets,keyList,howToPlay} from './src/menus.js'
-import {vehicleIndex,choice,lineup,aircraft,craft,isHeli,sportJet} from './src/vehicles.js'
+import {vehicleIndex,choice,lineup,aircraft,boats,craft,isHeli,sportJet,isFighter,planeSlot,boatSlot} from './src/vehicles.js'
+import {sea,openness} from './src/sea.js'
+import {wake,boatOf,isSub,SEA} from './src/boats.js'
+import {navy} from './src/carriermodel.js'
+import {tripView} from './src/tripview.js'
+import {roadTrip} from './src/sim.js'
+import * as casa from './src/trip.js'
 import {settings,save} from './src/settings.js'
 import {pads} from './src/gamepad.js'
 import {cityView} from './src/cityView.js'
@@ -56,9 +62,30 @@ function run(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.shadowMap.autoUpdate=false
  let sx=Infinity,sz=Infinity,shading=false
- const sky=skyWater(scene), landscape=world(scene), {models,lamps,jets}=rides()
+ const sky=skyWater(scene,{sea,openness}), landscape=world(scene), {models,lamps,jets}=rides()
  const weather={kind:weathers[settings.weather]?settings.weather:'clear',rain:0}
  for(const model of models)model.traverse(o=>{if(o.isMesh)o.receiveShadow=true})
+ // Live reflections in the paint of the cars and the bike: one face of a small
+ // cube map is redrawn each frame, and only while there is frame rate to spare.
+ const mirror=new T.WebGLCubeRenderTarget(128),probe=new T.CubeCamera(.6,320,mirror)
+ let face=-1,shiny=null
+ function reflect(model){
+  if(quality===2||p.type>1||home||fps&&fps<38)return
+  probe.position.set(p.x,p.y+1.1,p.z)
+  const seen=model.visible
+  model.visible=false
+  if(face<0){
+   probe.update(renderer,scene);face=0
+   shiny=new Set()
+   for(const m of models.slice(0,8))m.traverse(o=>{for(const k of [o.material].flat())if(k?.envMap)shiny.add(k)})
+   for(const k of shiny){k.envMap=mirror.texture;k.needsUpdate=true}
+  }else{
+   probe.updateMatrixWorld()
+   renderer.setRenderTarget(mirror,face);renderer.render(scene,probe.children[face]);renderer.setRenderTarget(null)
+   face=(face+1)%6
+  }
+  model.visible=seen
+ }
  models.forEach(dress)
  const field=airfield(scene,models)
  scene.add(camera)
@@ -118,7 +145,19 @@ function run(){
  const population=cityView(scene),directions=guide(scene)
  stage='controls'
  // Come back to the last ride.
- Object.assign(p,{type:settings.type,car:settings.car,plane:aircraft[settings.plane]?settings.plane:0,aircraftPitch:settings.pullDown})
+ Object.assign(p,{type:settings.type,car:settings.car,plane:aircraft[settings.plane]?settings.plane:0,boat:boats[settings.boat]?settings.boat:0,aircraftPitch:settings.pullDown})
+ const foam=wake(scene),scope=$('periscope'),coastRoad=tripView(scene),tripBox=$('coast')
+ function tripHud(){
+  tripBox.hidden=!p.trip||home
+  $('local').hidden=!!p.trip
+  if(!p.trip)return
+  const next=casa.nextTown(p.trip.d),left=Math.max(0,casa.length-p.trip.d)
+  $('tripNext').textContent=p.trip.done?'Casablanca':next.name
+  $('tripLeft').textContent=p.trip.done?'You made it':(Math.max(0,next.d-p.trip.d)/250).toFixed(1)+' km  ·  Casablanca '+Math.round(left/250)+' km'
+  $('tripBar').style.width=100*p.trip.d/casa.length+'%'
+ }
+ const ship=name=>models[boatSlot(boats.findIndex(b=>b.model===name))]
+ const moored=navy(scene,{carrier:ship('carrier'),skijump:ship('skijump'),lhd:ship('lhd'),frigate:ship('frigate')},aircraft.flatMap((a,i)=>a.kind==='fighter'?[models[planeSlot(i)]]:[]).slice(1,3))
  let camAx=0,jolt=0,lastHit=0,savedCar=p.car,savedPlane=p.plane,home=true,startMode="air",paused=true,hide=false,cam=0,quality=settings.quality??(desktop?1:0),scale=1,yaw=p.yaw,orbit=-.36,lift=0,intro=true,drag,fps=0
  const sfx=audioSystem()
  const buttons=Array.from($('rides').children)
@@ -126,9 +165,9 @@ function run(){
   change(i,variant);intro=false;orbit=lift=0;yaw=p.yaw
   if(p.type!==0||p.car!==4)p.siren=false
   p.setup=p.type===0?tuneOf(p.car).setup:undefined
-  buttons[i].title=(i+1)+' · '+lineup[vehicleIndex(p)][0]
+  if(buttons[i])buttons[i].title=(i+1)+' · '+lineup[vehicleIndex(p)][0]
   buttons.forEach((b,j)=>b.classList.toggle('on',i===j))
-  Object.assign(settings,{type:p.type,car:p.car,plane:p.plane});save()
+  Object.assign(settings,{type:p.type,car:p.car,plane:p.plane,boat:p.boat});save()
  }
  function size(){
   let dpr=Math.min(devicePixelRatio,Math.max(1920/innerWidth,1080/innerHeight))
@@ -160,7 +199,7 @@ function run(){
    }
    size()
  }
- const rideKind=()=>p.type===0?'car':p.type===1?'bike':isHeli(p)?'heli':sportJet(p)?'fighter':'liner'
+ const rideKind=()=>p.type===3?(isSub(p)?'sub':'boat'):p.type===0?'car':p.type===1?'bike':isHeli(p)?'heli':sportJet(p)?'fighter':'liner'
  function openMap(from){mapFrom=from;pause(true,'map')}
  const mapBack=()=>pause(mapFrom==='pause')
  const garage=showroom(renderer,models,p,(type,i)=>{
@@ -192,7 +231,7 @@ function run(){
   // Say so: a stray key press should not leave the game silent for good.
   toast(sfx.volume?'Sound on':'Sound off  ·  press N to turn it on')
  }
- sfx.mix({engine:settings.engineVol/100,world:settings.worldVol/100,clicks:settings.clicks})
+ sfx.mix({engine:settings.engineVol/100,world:settings.worldVol/100,music:settings.musicVol/100,clicks:settings.clicks})
  sfx.set(settings.volume/100)
  // Sound can only start after a click or a key. Menus keep their own clicks.
  window.addEventListener('pointerdown',()=>sfx.unlock())
@@ -207,7 +246,7 @@ function run(){
   const b=e.target.closest?.('button')
   if(b&&b!==hovered){hovered=b;sfx.ui('move')}
  })
- for(const id of ['engineVol','worldVol']){
+ for(const id of ['engineVol','worldVol','musicVol']){
   $(id).value=settings[id]
   $(id).oninput=e=>{settings[id]=+e.target.value;save();sfx.mix({[id.slice(0,-3)]:settings[id]/100})}
  }
@@ -231,6 +270,7 @@ function run(){
  }
  function flyFrom(mode){
   clearRoute();airportStart(mode);select(2);cam=0;keys.clear();pause(false)
+  if(mode==='catapult'||mode==='trap'||mode==='skijump'){toast(isHeli(p)?(mode==='trap'?'Helicopter carrier ahead  ·  Come down on a white circle':'On the carrier  ·  Hold Space to lift off'):mode==='catapult'?'On the catapult  ·  Hold W and hold on':mode==='skijump'?'Ski-jump carrier  ·  Hold W: full power up the ramp':'Carrier ahead  ·  Stay on the yellow line and touch the deck');return}
   toast(isHeli(p)?(mode==='departure'?'Helipad  ·  Hold Space to lift off':'Hover above the field  ·  Shift to descend'):mode==='departure'?'Rabat–Salé  ·  W for power  ·  Pull up at '+Math.ceil(runwayData(p).rotate*3.6)+' km/h':'Final approach  ·  Keep wings level  ·  S to brake on touchdown')
  }
  $('depart').onclick=()=>flyFrom('departure')
@@ -257,11 +297,11 @@ function run(){
    else if(paused)pause(false)
    if(p.type!==0){select(0);cam=0}
   },
-  travel:place=>{reset(place);select(p.type)},
+  travel:place=>{if(p.type===3)select(0);reset(place);select(p.type)},
   drive:autopilot,toast
  })
  const refreshMap=controls(p,()=>map(p,true),()=>pause(false),place=>{
-   if(place===places.at(-1))select(0)
+   if(place===places.at(-1)||p.type===3)select(0)
    reset(place);select(p.type);pause(false);toast(place[0])
  })
  window.addEventListener('keydown',e=>{
@@ -349,7 +389,9 @@ function run(){
  $('view').onlostpointercapture=()=>drag=null
  
  // Driver's eye height and the extra chase height for the tall vehicles.
- const eyes=[1.18,1.18,1.2,1.3,1.27,1.72,1.14]
+ const eyes=[1.18,1.18,1.2,1.3,1.27,1.72,1.14,.82,1.02,1.22,1.72,1.95,2.6,2.9]
+ // The chase camera sits further back and higher behind long vehicles.
+ const reach=[1,1,1,1,1,1,1,1.05,1,1,1.15,1.25,2.1,2.6]
  // Photo mode freezes the world and renders it from a free camera.
  const focus=new T.Vector3()
  let photoTime=0
@@ -380,7 +422,7 @@ function run(){
   pause(true);$('pauseMenu').hidden=true;$('hud').hidden=true
   photoTime=t;sx=Infinity
   const ride=craft(p)
-  photo.open(models[vehicleIndex(p)].position,p.yaw,p.type===2?ride.view*1.3:p.type===1?5:7.5)
+  photo.open(models[vehicleIndex(p)].position,p.yaw,p.type===3?boatOf(p).view:p.type===2?ride.view*1.3:p.type===1?5:7.5)
  }
  $('openPhoto').onclick=openPhoto
  const chase=new T.Quaternion(),trim=new T.Quaternion(),angles=new T.Euler(0,0,0,'YXZ')
@@ -404,12 +446,12 @@ function run(){
   const fly=p.type===2,bike=p.type===1,sp=Math.abs(p.speed),hood=cam===2
   const index=vehicleIndex(p),ride=craft(p),liner=fly&&ride.kind==='airliner',heli=fly&&ride.kind==='heli'
   models.forEach((m,i)=>m.visible=i===index&&!hood)
-  field(p)
+  field(p);foam(p,dt);moored(camera,p);coastRoad(p,camera);tripHud()
   if(fly)for(const part of models[index].children)if(part.name==='rotor')part.rotation[part.userData.axis]+=dt*part.userData.speed*(p.grounded?.35+.4*(p.rotor??1):1)
   if(!fly){
    const flames=models[index].getObjectByName('nitro')
-   flames.visible=!!p.boost
-   if(p.boost)flames.children.forEach((o,i)=>{if(o.isMesh)o.scale.y=.84+.23*Math.sin(t*97+i)})
+   if(flames)flames.visible=!!p.boost
+   if(p.boost&&flames)flames.children.forEach((o,i)=>{if(o.isMesh)o.scale.y=.84+.23*Math.sin(t*97+i)})
   }
   let model=models[index]
   model.position.set(p.x,p.y+p.roadLift,p.z)
@@ -452,11 +494,11 @@ function run(){
    j.material.opacity=p.boost?1:.14+.53*p.throttle
    j.scale.set(p.boost?6:3,p.boost?4:2.5,1)
   })
-  shadow.visible=!fly||p.y<23
+  shadow.visible=p.type!==3&&(!fly||p.y<23)
   shadow.position.copy(model.position);shadow.position.y=fly?.18:.173+heightAt(p.x,p.z)
   shadow.rotation.set(p.pitch,p.yaw,p.bank,'YXZ')
   shadow.scale.setScalar(fly?liner?ride.view*.15:3.8:bike?.53:1)
-  population(p,quality===2)
+  if(!p.trip)population(p,quality===2)
   clutter.draw(p)
   directions(p,!hide)
   if(!intro&&!drag){orbit=damp(orbit,0,4,dt);lift=damp(lift,0,4,dt)}
@@ -470,6 +512,7 @@ function run(){
   let pitch=fly?p.flightPath*(hood?1:.89):p.pitch*.72+clamp(camAx*.0036,-.042,.032)
   let height=hood?(fly?1.5:bike?1.45:eyes[p.car]):liner?ride.chase*(wide?27:18):heli?(wide?10:6.4):fly?(wide?11:6.7):wide?4.45:intro?2.05:2.47
   if(!fly&&!bike&&!hood&&p.car===5)height+=.45
+  if(!fly&&!bike&&!hood&&p.type===0){const k=reach[p.car]||1;back*=k;height*=k}
   if(bike){height+=p.wheelie*(hood?.78:.47);pitch+=p.wheelie*(hood?.27:.057)}
   if(!fly&&!hood&&!intro&&settings.shake)back+=clamp(camAx*.067,-.55,.47)+Math.min(.74,sp*.017)
   let elev=lift-pitch
@@ -502,24 +545,45 @@ function run(){
    camera.rotateX(hood?-.03:-.148)
   }
   flightFrame=p.frame
+  const afloat=p.type===3,ship=afloat&&boatOf(p)
+  scope.hidden=!(afloat&&!home&&hood&&ship.dives)
+  if(afloat&&!home){
+   if(hood){
+    // From the bridge, or through the periscope, which stays above the water.
+    const [up,aft]=ship.eye,s=Math.sin(p.yaw),c=Math.cos(p.yaw)
+    model.visible=false
+    camera.position.set(p.x+s*aft,ship.dives?Math.max(p.y+up,SEA+1.7):p.y+up,p.z+c*aft)
+    camera.rotation.set(-lift,p.yaw+orbit,ship.dives?0:p.bank*.6,'YXZ')
+   }else{
+    const az=yaw+orbit,back=ship.view*(wide?1.55:1)
+    camera.position.set(p.x+Math.sin(az)*back,Math.max(p.y+ship.chase*(wide?1.45:1)+back*Math.sin(lift),p.dive>6?p.y+4:SEA+1.2),p.z+Math.cos(az)*back)
+    camera.lookAt(p.x,p.y+ship.len*.03,p.z)
+   }
+  }
   if(home){
-   const distance=fly?ride.view:bike?4.18:6.93
+   const long=p.type===0?(reach[p.car]||1)**1.25:1
+   const distance=afloat?ship.view*.82:fly?ride.view:bike?4.18:6.93*long
    const az=p.yaw+(fly?-2.21:-.61)
    const radius=distance*Math.max(1,1.7/camera.aspect)
-   const height=fly?radius*.46:bike?1.24:1.48
+   const height=afloat?radius*.3:fly?radius*.46:bike?1.24:1.48*long
    camera.position.set(p.x+Math.sin(az)*radius,p.y+height,p.z+Math.cos(az)*radius)
-   camera.lookAt(p.x,p.y+(fly?0:bike?.88:.72),p.z)
+   camera.lookAt(p.x,p.y+(afloat?ship.len*.04:fly?0:bike?.88:.72*long),p.z)
    camera.setViewOffset(innerWidth,innerHeight,-innerWidth*(fly?.14:.13),innerHeight*(fly?.09:.13),innerWidth,innerHeight)
   }
   if(!home&&visit.view(camera,t))camera.clearViewOffset()
-  camera.near=fly?1.25:.12
+  camera.near=fly?1.25:afloat?.4:.12
   camera.fov=damp(camera.fov,(hood&&!fly?69:intro?52:56)+Math.min(hood?7:16,sp*(fly?.105:.355))+(p.boost?7:0)+settings.fov,4,dt);camera.updateProjectionMatrix()
   if(home){camera.fov=fly?43:44;camera.updateProjectionMatrix()}
   const air=weathers[weather.kind]
-  scene.fog.density=fly?.00055*air.aloft:(quality===2?.0026:.00172)*air.thicken
+  scene.fog.density=fly?.00055*air.aloft:afloat||p.trip?.00075*air.thicken:(quality===2?.0026:.00172)*air.thicken
+  const under=camera.position.y<SEA-.2
+  if(under){
+   if(!scene.userData.dry)scene.userData.dry=scene.fog.color.clone()
+   scene.fog.color.set(0x0b4a5c);scene.fog.density=.012
+  }else if(scene.userData.dry){scene.fog.color.copy(scene.userData.dry);scene.userData.dry=null}
   if(!home)sfx.run(p,traffic,t,dt,cam,surroundings(t))
   if(desktop&&sfx.peak>0)canvas.dataset.audio='active'
-  if(!home){avoidWalls(camera,p);particles(dt,p);tracks(p)}
+  if(!home){avoidWalls(camera,p,dt);particles(dt,p);tracks(p)}
   const detailed=quality!==2&&!fly
   if(shading!==detailed||Math.hypot(sx-p.x,sz-p.z)>34){
    shading=detailed;sx=p.x;sz=p.z
@@ -527,10 +591,10 @@ function run(){
    sun.castShadow=detailed
    renderer.shadowMap.needsUpdate=detailed
   }
-  landscape(camera,quality===2?(fly?1300:580):fly?1930:970)
+  landscape(camera,quality===2?(fly||afloat||p.trip?1300:580):fly||afloat||p.trip?1930:970)
   rain(camera,dt,weather.rain>0,light.night)
   coast(t,light.night,weather.rain>0)
-  sky(camera,t,light);renderer.render(scene,camera)
+  sea.time=t;reflect(model);sky(camera,t,light);renderer.render(scene,camera)
  }
  // Where the chosen quarter puts you down: [name, x, z, heading].
  const spawnQuarter=()=>data.quarters.find(q=>q[0]===settings.quarter)||data.quarters[0]
@@ -546,10 +610,16 @@ function run(){
   $('rrName').textContent=lineup[i][0]
   $('rrVersion').textContent='V'+GAME_VERSION
   $('startModes').hidden=p.type!==2
-  $('roadModes').hidden=p.type===2
+  const naval=p.type===2&&(isFighter(p)||isHeli(p))
+  for(const b of $('startModes').querySelectorAll('[data-navy]')){
+   b.hidden=!naval
+   if(!naval&&b.dataset.mode===startMode){startMode='air';for(const m of $('startModes').children)m.classList.toggle('picked',m.dataset.mode==='air')}
+  }
+  $('roadModes').hidden=p.type>=2
   $('rrInfo').textContent=lineup[i][2]
   $('rrStats').replaceChildren(...lineup[i].slice(3).map(t=>Object.assign(document.createElement('span'),{textContent:t})))
   $('rrKeys').innerHTML=p.type===2&&isHeli(p)?'<kbd>W</kbd><kbd>S</kbd> forward / back &nbsp; <kbd>A</kbd><kbd>D</kbd> turn &nbsp; <kbd>Space</kbd> up &nbsp; <kbd>Shift</kbd> down':p.type===2?'<kbd>←</kbd><kbd>→</kbd> roll &amp; hold bank &nbsp; <kbd>↓</kbd> pull &nbsp; <kbd>X</kbd> level &nbsp; <kbd>W</kbd><kbd>S</kbd> power'
+   :p.type===3?'<kbd>W</kbd><kbd>S</kbd> power &nbsp; <kbd>A</kbd><kbd>D</kbd> helm &nbsp; <kbd>Shift</kbd> full power &nbsp; <kbd>C</kbd> camera'
    :'<kbd>W</kbd> gas &nbsp; <kbd>A</kbd><kbd>D</kbd> steer &nbsp; <kbd>Space</kbd> drift &nbsp; <kbd>Shift</kbd> nitro &nbsp; <kbd>R</kbd> reset'
   playLabel()
   document.activeElement?.blur()
@@ -558,7 +628,7 @@ function run(){
  // Say what Play will do, under the button.
  function playLabel(){
   const picked=$(p.type===2?'startModes':'roadModes').querySelector('.picked')
-  $('playInfo').textContent=lineup[vehicleIndex(p)][0]+'  ·  '+picked.textContent
+  $('playInfo').textContent=lineup[vehicleIndex(p)][0]+'  ·  '+(p.type===3?'On the water':picked.textContent)
  }
  function cycle(step){
   const i=(vehicleIndex(p)+step+lineup.length)%lineup.length
@@ -577,7 +647,10 @@ function run(){
   if(p.type===2&&startMode!=='air')flyFrom(startMode)
   else {
    // Ground start: where you stopped, the quarter, the Drift Park or anywhere.
-   if(p.type!==2){
+   if(p.type===3)reset()
+   else if(p.type!==2&&roadMode==='trip'){roadTrip();toast('Road trip   ·   Follow the coast to Casablanca')}
+   else if(p.type!==2){
+    p.trip=null
     if(roadMode==='last')reset(['Last spot',...settings.last])
     else if(roadMode==='corniche')reset(spawnQuarter().slice(1))
     else{
@@ -660,7 +733,7 @@ function run(){
  drawMap();size();buttons[0].classList.add('on');hints(false,p)
  // Remember where the car is, to carry on from there next time.
  const remember=()=>{
-  if(home||p.type===2||p.air)return
+  if(home||p.type>=2||p.air||p.trip)return
   settings.last=[Math.round(p.x*10)/10,Math.round(p.z*10)/10,Math.round(p.yaw*1000)/1000];save()
  }
  setInterval(remember,3000);window.addEventListener('beforeunload',remember)

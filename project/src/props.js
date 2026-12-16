@@ -119,7 +119,7 @@ export function props(scene){
  const all=()=>[special||[],...[...cells.values()].map(c=>c.list)]
  // The car is three circles along its length, as it is for walls.
  function strike(p){
-  if(p.type===2||Math.abs(p.speed)<.6)return
+  if(p.type>=2||Math.abs(p.speed)<.6)return
   const bike=p.type===1,r=bike?.47:1.01,along=bike?.58:halfLength(p)
   const s=Math.sin(p.yaw),c=Math.cos(p.yaw)
   const forward=Math.sign(p.speed)*Math.sqrt(Math.max(0,p.speed**2-p.side**2))

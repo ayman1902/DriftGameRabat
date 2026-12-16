@@ -74,8 +74,14 @@ for(const [code,sign] of [['ArrowLeft',1],['ArrowRight',-1]]){
  assert(sign*(p.yaw-heading)>.55&&sign*p.bank>.6,'Lost bank or heading change while climbing')
  assert(p.y>altitude+30&&p.climb>20)
  reset(places[0])
+ hold(code);run(.3);hold(code,'ArrowUp');run(1.3)
+ assert(sign*(p.yaw-heading)>.045&&p.climb< -4,'Descending turn reversed or did not descend '+[p.yaw-heading,p.climb,p.bank])
+ // A push on its own dives steeply even when the wings are banked.
+ reset(places[0])
  hold(code);run(.5);hold('ArrowUp');run(1.3)
- assert(sign*(p.yaw-heading)>.045&&p.climb< -4,'Descending turn reversed or did not descend')
+ assert(p.climb< -25,'Banked push did not dive: '+p.climb)
+ // Released, the jet holds the dive instead of levelling out.
+ hold();run(1);assert(p.climb< -25,'Dive levelled out by itself: '+p.climb)
  reset(places[0])
  hold(code);run(.45);hold();run(.25);const banked=p.bank
  run(3)

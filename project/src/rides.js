@@ -1,6 +1,8 @@
 import {desert} from './livery.js'
 import {fleet} from './fleet.js'
-import {aircraft} from './vehicles.js'
+import {boatModels} from './boatmodels.js'
+import {aircraft,slots} from './vehicles.js'
+import {formula,hypercar,cityBus,hauler} from './newcars.js'
 import {solo,jumbo} from './aircraft.js'
 import {body} from './coachwork.js'
 import {streetCar} from './streetcars.js'
@@ -137,6 +139,10 @@ export function rides(){
  const cars=[0,1,2].map(i=>assemble(kit=>body(kit,materials,i,lamps)))
  for(const i of [0,1,2])cars.push(assemble(kit=>streetCar(kit,materials,i,lamps)))
  cars.push(assemble(kit=>body(kit,materials,3,lamps)))
+ // v2: the racer, the hypercar, hatchback, pickup, van, bus and lorry.
+ cars.push(assemble(kit=>formula(kit,materials,lamps)),assemble(kit=>hypercar(kit,materials,lamps)))
+ for(const i of [3,4,5])cars.push(assemble(kit=>streetCar(kit,materials,i,lamps)))
+ cars.push(assemble(kit=>cityBus(kit,materials,lamps)),assemble(kit=>hauler(kit,materials,lamps)))
  const bike=assemble(({box,cyl,ball,hull,wheel,root})=>{
   wheel(0,.36,-.83,.36,.146,0,true);wheel(0,.38,.79,.38,.234,0,true)
   hull(cyan,[[-1.08,.18,.86,.21],[-.63,.385,.27,.868],[-.1,.37,.19,.755],[.39,.229,.412,.432],[1.066,.21,1,.126]])
@@ -208,7 +214,8 @@ export function rides(){
  const airbus=assemble(kit=>jumbo(kit,materials))
  const ready={'Raptor 22':jet,'Concorde':liner,'F-35 Sport':single,'Maghreb 800':airbus}
  const build=fleet(assemble,materials,jets)
- return {models:[...cars,bike,...aircraft.map(a=>ready[a.name]||build(a.name))],lamps,jets}
+ const planes=aircraft.map(a=>ready[a.name]||build(a.name)),ships=boatModels(assemble,materials)
+ return {models:slots.map(([type,v])=>type===0?cars[v]:type===1?bike:type===2?planes[v]:ships[v]),lamps,jets}
 }
 export function trafficModel(col){
  return assemble(({box,cyl,hull})=>{

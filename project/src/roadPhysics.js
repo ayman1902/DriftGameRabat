@@ -34,8 +34,32 @@ const d1={...gt,mass:1240,radius:.368,front:1.25,rear:1.31,inertia:1.5,mu:1.14,
 const moto={mass:274,radius:.326,front:.78,rear:.73,height:.55,inertia:.64,mu:1.28,
  ratios:[14.6,11.28,9.18,7.71,6.72,5.95],torque:[52,67,78,91,103,110,103,90],
  idle:1260,red:12600,shift:.092,cda:.41,roll:.016,lock:.5,downforce:0,rearGrip:1,steerRate:1.1}
+// v2. Real-world figures: mass, wheelbase split, drag area, gearing.
+// A single-seater: slicks (mu 1.7), ~2.8 m2 of downforce coefficient-area.
+const formula={...gt,mass:798,radius:.33,front:1.6,rear:1.98,height:.3,inertia:1.55,mu:1.7,
+ ratios:[14.3,11,9,7.5,6.3,5.4,4.75,4.2],torque:[380,470,560,620,660,680,660,600],idle:3800,red:12000,shift:.05,
+ cda:1.15,lock:.4,downforce:2.8,rearGrip:1,steerRate:1.25,flex:.45,along:2.8}
+const hyper={...gt,mass:1520,radius:.36,front:1.27,rear:1.43,height:.45,inertia:1.75,mu:1.3,
+ ratios:[11.2,7.9,6.1,4.95,4.05,3.4,2.85],torque:[700,860,1000,1100,1100,1050,980,900],red:8500,shift:.09,
+ cda:.72,lock:.58,downforce:.95,rearGrip:1.08,steerRate:1.05,flex:.8,along:2.25}
+const hatch={...gt,mass:1240,radius:.315,front:1.05,rear:1.5,height:.55,inertia:1.55,mu:1.1,
+ ratios:[13.6,8.8,6.3,4.9,4,3.35],torque:[220,280,320,320,315,300,280,240],idle:850,red:6800,shift:.16,
+ cda:.9,lock:.64,downforce:.05,rearGrip:1.08,steerRate:1.12,flex:1.1,along:2.05}
+const pickup={...gt,mass:2050,radius:.4,front:1.6,rear:1.5,height:.75,inertia:2.9,mu:1.02,
+ ratios:[14,8.9,6.3,4.8,3.9,3.2],torque:[330,400,450,450,440,410,370,320],idle:750,red:4800,shift:.24,
+ cda:1.3,lock:.56,downforce:0,rearGrip:.96,steerRate:.85,flex:1.55,along:2.65,offGrip:.9,offDrag:.3}
+const van={...gt,mass:2300,radius:.36,front:1.7,rear:1.6,height:.9,inertia:3.2,mu:.98,
+ ratios:[14.5,9,6.3,4.8,3.8,3.1],torque:[300,360,400,400,390,370,340,300],idle:750,red:4600,shift:.25,
+ cda:1.3,lock:.56,downforce:0,rearGrip:1.02,steerRate:.8,flex:1.6,along:2.7}
+// Commercial vehicles: inertia is the squared yaw radius of gyration.
+const bus={...gt,mass:11500,radius:.52,front:2.9,rear:3,height:1.2,inertia:10,mu:.85,
+ ratios:[16,10.5,7.6,5.9,4.9,4.2],torque:[560,700,800,850,850,820,760,650],idle:600,red:2400,shift:.35,
+ cda:6.5,lock:.62,downforce:0,rearGrip:1.05,steerRate:.7,flex:2,along:6,heavy:true}
+const lorry={...gt,mass:18000,radius:.52,front:2.2,rear:6,height:1.5,inertia:18,mu:.8,
+ ratios:[9,7.6,6.4,5.4,4.6,3.9,3.3,2.8,2.4,2.05,1.75,1.5],torque:[1000,1300,1500,1600,1600,1550,1450,1250],idle:600,red:2100,shift:.3,
+ cda:9,lock:.6,downforce:0,rearGrip:1.05,steerRate:.65,flex:2,along:7.5,heavy:true}
 // Indexed by p.car, in the order of the garage.
-const cars=[gt,azur,atlas,taxi,police,rover,d1]
+const cars=[gt,azur,atlas,taxi,police,rover,d1,formula,hyper,hatch,pickup,van,bus,lorry]
 // The garage setup: grip tyres and wing, or a looser rear with more lock.
 const setups={
  grip:c=>({...c,mu:c.mu*1.06,rearGrip:c.rearGrip*1.05,downforce:c.downforce+.14,lock:c.lock*.96,loose:false}),
@@ -57,7 +81,7 @@ export const massOf=p=>chassis(p).mass
 export const inertiaOf=p=>chassis(p).inertia
 
 export function neutral(p){
- Object.assign(p,{ax:0,ay:0,rollV:0,pitchV:0,wheel:0,lever:.42,steer:0,slip:0,side:0,rate:0,lean:0,heave:0,brake:0,brakeHold:false,
+ Object.assign(p,{ax:0,ay:0,rollV:0,pitchV:0,wheel:0,lever:.42,steer:0,slip:0,side:0,rate:0,lean:0,heave:0,brake:0,brakeHold:false,harsh:0,handsOff:0,
   slide:0,drift:0,driftSide:0,combo:0,points:0,grace:0,chain:0,throttle:p.type===2?.42:0,rollRate:0,pitchRate:0,flightPath:0,frame:null,climb:0,returning:false,
   gearDown:false,grounded:false,crashed:false,warning:"",runwayStart:"",
   lift:0,vy:0,air:false,nose:0,stun:0,damage:0,ground:null,onKerb:0,
@@ -142,18 +166,22 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  const beta=Math.atan2(v-lr*r,Math.max(Math.abs(u),2))*Math.sign(u||1)*curve(Math.abs(u),2,5)
  p.betaRate=approach(p.betaRate,(beta-(p.beta||0))/dt,30,dt);p.beta=beta
 
- // Drift state. A handbrake flick or power in a slide starts it; lifting off
- // or straightening up ends it. It relaxes traction control so the rear tyres
- // can spin, and adds a gentle angle-hold so slides are controllable on keys.
+ // Drift state. Only two things start one: the handbrake in a turn, or a very
+ // harsh turn (full lock and full throttle, held at high speed). Ordinary
+ // cornering stays on the tyres. Once sideways, throttle and steering keep it
+ // going; lifting off or letting go of the wheel ends it.
  const sliding=Math.abs(beta)>.11
- const active=!bike&&u>6&&!braking&&(
-   (locked&&turn!==0)||
-   (p.drift>.15&&gas>0&&(turn!==0||sliding))||
-   (sliding&&gas>.5&&turn!==0)||
-   // Clutch kick / power-over: a full-lock flick on full throttle breaks
-   // the rear loose once the chassis has started to rotate.
-   (gas>.9&&Math.abs(p.steer)>.85&&a0>13&&a0<40&&Math.abs(beta)>.045&&p.steer*p.rate>0)||
-   (c.loose&&gas>.9&&Math.abs(p.steer)>.9&&a0>11&&a0<34))
+ p.handsOff=turn?0:(p.handsOff||0)+dt
+ const harsh=gas>.9&&Math.abs(p.steer)>.97&&p.steer*p.rate>0&&a0>(c.loose?22:27)
+ p.harsh=harsh?(p.harsh||0)+dt:Math.max(0,(p.harsh||0)-dt*4)
+ // Brake-tap entry: a firm brake at speed, released into a turn with the
+ // throttle back on, throws the weight forward and lets the rear go.
+ p.tap=braking&&u>14?.45:Math.max(0,(p.tap||0)-dt)
+ const tap=p.tap>0&&gas>0&&Math.abs(p.steer)>.6&&u>12
+ const active=!bike&&!c.heavy&&u>6&&!braking&&(
+   (locked&&turn!==0)||tap||
+   (p.drift>.15&&gas>0&&(turn!==0||sliding&&p.handsOff<.3))||
+   p.harsh>(c.loose?.6:.85))
  p.drift=approach(p.drift,active?1:0,active?10:gas>0?2.4:4.5,dt)
  if(Math.abs(beta)>.06)p.driftSide=-Math.sign(beta)
  else if(turn)p.driftSide=Math.sign(turn)
@@ -161,9 +189,12 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  // Road-wheel angle. Full input asks for roughly the limit of front grip at
  // the current speed rather than a fixed angle, so a held key turns as hard
  // as the tyres allow without ploughing into understeer.
- // Arcade cornering: tyres hold ~20% more sideways than a road car, which
- // gives Forza Horizon-style turn-in without longer braking distances.
- const corner=bike?1:real?1.07-.07*p.drift:1.2-.2*p.drift
+ // Arcade cornering: the tyres hold more sideways than a road car's, most of
+ // all at town speeds, so a street corner takes about a second and a half.
+ // It tapers off with speed and never lengthens a braking distance.
+ const town=1-curve(a0,14,42)
+ const held=(real?1.3+.5*town:1.26+.48*town)
+ const corner=bike?1:held+(1-held)*p.drift
  const aMax=g*c.mu*p.grip*corner
  const limit=Math.atan(L*aMax/Math.max(1,u*u))+frontPeak*.7
  // Progressive response: partial input gives fine corrections at speed, and
@@ -187,7 +218,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  // Drive and engine braking at the rear wheel.
  let engine=transmission(p,c,dt,locked)
  // Light stability control: trims power when the car slides unintentionally.
- if(!bike&&u>0)engine*=1-(real?.3:.65)*curve(Math.abs(beta),.08,.24)*(1-p.drift)
+ if(!bike&&u>0)engine*=1-(real?.75:.85)*curve(Math.abs(beta),.05,.15)*(1-p.drift)
  const engineBrake=(.35+.94*p.rpm/c.red)*Math.tanh(u/4)
  const reverse=-4.05*pedal*(1-curve(-u,7,10))
  const drive=gas<0?reverse:engine-engineBrake*(1-p.throttle)
@@ -220,10 +251,10 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
 
  // Integrate the chassis in substeps so stiff tyre forces stay stable.
  const n=Math.ceil(dt*600),h=dt/n,inv=bike?14:18
- const slipLimit=.06+.77*p.drift
+ const slipLimit=.06-.032*Math.abs(p.steer)*(1-p.drift)+.77*p.drift
  // Reversing follows the wheels like a parking manoeuvre up to ~25 km/h.
  const travel=u<0?curve(-u,7,12):curve(Math.abs(u),1.2,3.5)
- const stability=(u<0?0:real?.8:2.2)*(1-p.drift)*curve(Math.abs(u),4,9)
+ const stability=(u<0?0:real?3.4:4.2)*(1-p.drift)*curve(Math.abs(u),4,9)
  let rim=p.rearSpeed,sumX=0,sumY=0,frontLat=0
  const cs=Math.cos(p.wheel),sn=Math.sin(p.wheel)
  for(let i=0;i<n;i++){
@@ -248,7 +279,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
   const sy=Math.atan2(vr,Math.max(Math.abs(u),.5))/rearPeak
   const mag=Math.hypot(sx,sy)
   const force=mag>1e-7?rMax*tyre(mag)/mag:0
-  let rx=force*sx,ry=-force*sy*corner
+  let rx=force*sx,ry=-force*sy*corner*(1+.22*(1-p.drift))
   ry=clamp(ry,-Math.abs(vr)/(2*h),Math.abs(vr)/(2*h))
   if(!locked&&!braking){
    // Traction control trims positive torque to a slip ceiling, never adds.
@@ -262,9 +293,20 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
   // Drift momentum: a held slide on throttle keeps its speed, as a drift
   // build's power and wheelspin would, instead of scrubbing to a stop.
   const spd=Math.hypot(u,v)
-  const carry=bike||spd<3?0:(real?1.5:2.4)*p.drift*Math.max(0,gas)*curve(Math.abs(beta),.08,.45)/spd
-  const fxTotal=fbx+rx+nitro-drag-g*Math.sin(p.pitch||0)+carry*u
-  const fyTotal=fby+ry+carry*v
+  const carry=bike||spd<3?0:(real?3.1:3.6)*p.drift*Math.max(0,gas)*curve(Math.abs(beta),.08,.45)/spd
+  let fxTotal=fbx+rx+nitro-drag-g*Math.sin(p.pitch||0)+carry*u
+  let fyTotal=fby+ry+carry*v
+  // In a drift the steering also bends the car's path: held into the slide it
+  // carries a whole corner sideways, eased off it opens the line up.
+  let swing=0
+  if(p.drift>.01&&!bike&&spd>3){
+   const k=turn*p.driftSide
+   const want=p.driftSide*(k>=0?.9+.62*k:.9+.78*k)
+   const path=(fyTotal*u-fxTotal*v)/(spd*spd)
+   const extra=clamp(want-path,-1.8,1.8)*p.drift*curve(spd,4,9)*(1-(p.stun||0))
+   fxTotal-=extra*v;fyTotal+=extra*u
+   swing=extra*3.2
+  }
   // Sideslip damper (a mild ESC yaw controller): resists the body rotating
   // faster or slower than its path. Off while drifting and at walking pace.
   const pathRate=fyTotal/Math.max(Math.abs(u),3)
@@ -272,7 +314,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
   const damper=bike?0:stability*(pathRate-r)*(1-(p.stun||0))
   // Spin recovery: an unintended slide straightens itself unless drifting.
   const recover=bike||u<0?0:(real?1.9:5)*beta*(1-p.drift)*(1-(p.stun||0))*curve(Math.abs(beta),.1,.3)*curve(Math.abs(u),4,9)
-  const yaw=(fby*lf-ry*lr)/c.inertia+assist+damper+recover-.3*r
+  const yaw=(fby*lf-ry*lr)/c.inertia+assist+swing+damper+recover-.3*r
   const oldU=u
   u+=(fxTotal+r*v)*h
   v+=(fyTotal-r*u)*h
@@ -321,14 +363,14 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  if(bike){
   ;[p.lean,p.rollV]=spring(p.lean,p.rollV,Math.atan(p.ay/g)*.97,11.6,.65)
  }else{
-  ;[p.lean,p.rollV]=spring(p.lean,p.rollV,clamp(-p.ay*.0064*flex,-.1,.1)+(fr+rr-fl-rl)/3.2,11.2*stiff,.48)
+  ;[p.lean,p.rollV]=spring(p.lean,p.rollV,clamp(-p.ay*.0085*flex,-.12,.12)+(fr+rr-fl-rl)/3.2,11.2*stiff,.48)
  }
- ;[p.heave,p.pitchV]=spring(p.heave,p.pitchV,clamp(p.ax*(bike?.005:.0047)*flex,-.065,.05)+(bike?0:(fl+fr-rl-rr)/2/L),10.4*stiff,.46)
+ ;[p.heave,p.pitchV]=spring(p.heave,p.pitchV,clamp(p.ax*(bike?.005:.006)*flex,-.075,.055)+(bike?0:(fl+fr-rl-rr)/2/L),10.4*stiff,.46)
  ;[p.roadLift,p.suspensionV]=spring(p.roadLift,p.suspensionV,(fl+fr+rl+rr)/4,12*stiff,.54)
  p.roadLift=clamp(p.roadLift,-.1,.12)
  const a=Math.abs(p.speed)
  p.scrub=curve(Math.hypot(p.side-lr*p.rate,p.rearSpeed-u),1.8,8.7)*curve(a,2,9)
- p.slide=!bike&&u>5&&Math.abs(p.slip)>.137?Math.sign(p.slip):0
+ p.slide=!bike&&u>5&&Math.abs(p.slip)>.137&&(p.drift>.15||Math.abs(beta)>.3)?Math.sign(p.slip):0
  // World motion: forward is -z at zero yaw, left is -x.
  const s=Math.sin(p.yaw),co=Math.cos(p.yaw)
  return {x:p.x+(-s*u-co*v)*dt,z:p.z+(-co*u+s*v)*dt}

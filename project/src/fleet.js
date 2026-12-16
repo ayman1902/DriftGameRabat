@@ -33,6 +33,13 @@ const designs={
  'MiG-29 Fulcrum':{len:17,w:1.1,droop:.2,
   wing:[[1.1,-.9],[5.7,2.2],[5.7,3.4],[1.1,4]],lerx:[[.4,-5.2],[1.45,-2.3],[1.1,-.8]],stab:[[1.3,5],[3.9,6.8],[3.9,7.8],[1.3,7.6]],
   fin:{x:1.4,h:2.9,z:[2.9,5.3,6.6,6.4],cant:.12},engines:{x:.9,r:.56},intake:'under'},
+ // Canard deltas: no tailplane, small foreplanes ahead of the wing.
+ 'Rafale':{len:15.3,w:.92,
+  wing:[[.9,-1.6],[5.45,3.2],[5.45,4.3],[.9,4.7]],canard:[[.7,-3.9],[2.1,-2.6],[2.1,-2.05],[.7,-2.3]],
+  fin:{x:0,h:3.2,z:[2.6,5.3,6.5,6.1],cant:0},engines:{x:.5,r:.5},intake:'side'},
+ 'Eurofighter Typhoon':{len:16,w:.86,
+  wing:[[.85,-1.4],[5.5,3.4],[5.5,4.3],[.85,4.7]],canard:[[.55,-5.7],[1.85,-4.75],[1.85,-4.25],[.55,-4.45]],
+  fin:{x:0,h:3.3,z:[2.4,5.4,6.6,6.2],cant:0},engines:{x:.52,r:.5},intake:'chin'},
  'Mitsubishi F-2':{len:15.5,w:.9,
   wing:[[.85,-1.6],[5.6,2.2],[5.6,3.7],[.85,4.1]],lerx:[[.45,-4.4],[1.6,-1.4],[.8,0]],stab:[[.9,4.7],[3.1,6.5],[3.1,7.4],[.9,7.2]],
   fin:{x:0,h:3.3,z:[2.9,5.7,7,6.6],cant:0},engines:{x:0,r:.74},intake:'chin'}
@@ -46,7 +53,8 @@ function fighter(d,{box,cyl,ball,hull,faces,root},{gloss,carbon,chrome,sprite},j
  hull(coat,[[-h+5.4,.34,.5,.55],[-h*.1,.5,.5,.45],[h*.55,.2,.5,.2]])
  for(const t of [-1,1]){
   const flat=(pts,y,thick)=>foil(faces,coat,pts.map(([x,z])=>[x*t,y,z]),thick)
-  flat(d.wing,.1,.085);flat(d.stab,.02,.06)
+  flat(d.wing,.1,.085);if(d.stab)flat(d.stab,.02,.06)
+  if(d.canard)flat(d.canard,.32,.05)
   if(d.lerx)flat(d.lerx,.2,.09)
   // Darker flap line along the trailing edge.
   const [,b,c,a]=d.wing
@@ -122,6 +130,41 @@ function liner(d,{box,cyl,ball,faces,root},{gloss,carbon,chrome,glass,sprite}){
  foil(faces,tail,[[0,R*.6,L*.31],[0,R*3.3,L*.47],[0,R*3.3,L*.525],[0,R*.6,L*.47]],.12)
 }
 
+// The B-2: a 52 m flying wing with a saw-tooth trailing edge.
+function flyingWing({box,cyl,ball,hull,faces,root},{gloss,carbon,glass,sprite},jets){
+ const coat=gloss(0x2d3036,.05),edge=gloss(0x1b1d22,.04)
+ for(const t of [-1,1]){
+  const half=[[0,0,-10.5],[26,0,4.6],[25.4,0,5.4],[17.2,0,1.2],[12,0,5.8],[6.4,0,1.8],[0,0,6.4]]
+  foil(faces,coat,half.map(([x,y,z])=>[x*t,y,z]),.32)
+  foil(faces,edge,[[1.5,.33,-9.4],[25.6,.12,4.55],[25.4,.12,4.9],[1.5,.33,-8.9]].map(([x,y,z])=>[x*t,y,z]),.02)
+  // Engine humps with their intakes on top.
+  ball(coat,t*4.2,.3,.2,2.1,.75,5.4)
+  for(const x of [3.2,5.2]){box(carbon,t*x,1.02,-2.2,1.3,.35,.25,-.5);jets.push(sprite(root,t*x,.25,6.2,2.4,1.6,0xff7444))}
+  sprite(root,t*26,.1,4.8,1,.8,t>0?0x51ffd2:0xff273c)
+ }
+ hull(coat,[[-10.6,.3,-.1,.4],[-8,2,-.45,1.3],[-4,3.2,-.75,1.9],[1,3.4,-.75,1.95],[5,2.2,-.5,1.2],[6.4,.6,-.2,.5]])
+ for(const t of [-1,1])box(glass,t*.55,1.12,-6.9,.85,.32,.7,-.55,t*.25)
+ root.userData.coat=coat
+}
+// A high-wing two-seat trainer with a spinning propeller.
+function trainer({box,cyl,ball,hull,faces,root,spin},{gloss,carbon,chrome,glass,sprite}){
+ const white=gloss(0xf3f3ef,.15),red=gloss(0xc1121f,.15)
+ hull(white,[[-3.6,.35,-.35,.7],[-2.9,.55,-.55,1.15],[-1.2,.6,-.6,1.45],[.6,.55,-.5,1.3],[2.5,.3,-.15,.75],[4.4,.12,.15,.35]])
+ hull(red,[[-3.65,.32,-.2,.18],[-1.2,.61,-.2,.16],[2.5,.31,0,.14]])
+ for(const t of [-1,1]){
+  box(glass,t*.56,.55,-1.4,.03,.55,1.2)
+  foil(faces,white,[[.4,.95,-1.6],[5.5,.98,-1.4],[5.5,.98,-.1],[.4,.95,-.1]].map(([x,y,z])=>[x*t,y,z]),.07)
+  foil(faces,red,[[4.6,.99,-1.45],[5.5,1,-1.42],[5.5,1,-.12],[4.6,.99,-.14]].map(([x,y,z])=>[x*t,y,z]),.075)
+  foil(faces,white,[[.1,.3,3.6],[1.75,.3,3.9],[1.75,.3,4.5],[.1,.3,4.6]].map(([x,y,z])=>[x*t,y,z]),.04)
+  box(chrome,t*.9,.25,-1,.04,1.2,.06,0,0,t*.55)
+  sprite(root,t*5.5,.98,-.8,.6,.5,t>0?0x51ffd2:0xff273c)
+ }
+ box(glass,0,.55,-2.15,1,.55,.04,-.5)
+ foil(faces,red,[[0,.6,3.3],[0,1.95,3.95],[0,1.95,4.5],[0,.6,4.6]],.04)
+ ball(chrome,0,0,-3.75,.2,.2,.3)
+ spin(0,0,-3.9,'z',38,()=>{for(const a of [0,Math.PI])box(carbon,0,0,-3.9,.12,1.8,.05,0,0,a)})
+ root.userData.coat=white
+}
 // One mesh builder per entry of the aircraft table that this file provides.
 export function fleet(assemble,materials,jets){
  return name=>{
@@ -131,7 +174,10 @@ export function fleet(assemble,materials,jets){
    return model
   }
   if(liners[name])return assemble(kit=>liner(liners[name],kit,materials))
+  if(name==='B-2 Spirit'){const m=assemble(kit=>flyingWing(kit,materials,jets));delete m.userData.coat;return m}
+  if(name==='Atlas Trainer'){const m=assemble(kit=>trainer(kit,materials));delete m.userData.coat;return m}
   const model=assemble(kit=>helicopter(name,kit,materials))
+  if(name==='Rescue Hawk'){model.userData.coat.color.set(0xd42a2a);delete model.userData.coat;return model}
   camo(model,model.userData.coat,morocco);delete model.userData.coat
   return model
  }

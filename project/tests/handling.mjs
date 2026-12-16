@@ -140,3 +140,65 @@ for(let car=0;car<7;car++){
  assert(dive< -.015&&s.speed===0&&-s.z<34,'Braking weight of car '+car+': '+dive+' '+s.z)
  console.log('Car',car,'realistic: slide',(angle*57.3).toFixed(0),'deg, held corner slip',(worst*57.3).toFixed(0),'deg, brake dive',(-dive*57.3).toFixed(1),'deg')
 }
+
+// Cornering stays on the tyres. Only the handbrake or a very harsh turn (full
+// lock and full throttle held at high speed) starts a drift, and letting go
+// of the steering ends one even with the throttle down.
+for(let car=0;car<7;car++)for(const real of [true,false]){
+ for(const kmh of [40,60]){
+  const p=start(car);p.real=real;p.speed=kmh/3.6;syncRoadSpeed(p)
+  let drift=0,worst=0
+  for(let i=0;i<300;i++){drive(p,1/120,1,1);drift=Math.max(drift,p.drift);worst=Math.max(worst,Math.abs(p.beta))}
+  assert(drift<.1&&worst<.3,'Car '+car+' drifted in an ordinary turn from '+kmh+' km/h')
+ }
+ const h=start(car);h.real=real;h.speed=130/3.6;syncRoadSpeed(h)
+ let broke=false
+ for(let i=0;i<300&&!broke;i++){drive(h,1/120,1,1);broke=h.drift>.5}
+ assert(broke,'Car '+car+' never drifted in a very harsh turn')
+ const q=start(car);q.real=real;q.speed=75/3.6;syncRoadSpeed(q)
+ drive(q,.35,1,1,true);drive(q,1,1,1)
+ assert(Math.abs(q.slip)>.4,'Car '+car+' did not drift from the handbrake')
+ drive(q,2,1,0)
+ assert(q.drift<.15&&Math.abs(q.slip)<.06,'Car '+car+' kept drifting after the steering was released')
+}
+console.log('Drift only from the handbrake or a very harsh turn: OK')
+
+// Town corners are quick, and a held drift comes all the way round at speed.
+for(let car=0;car<7;car++){
+ const p=start(car);p.real=true;p.speed=50/3.6;syncRoadSpeed(p)
+ let t=0
+ while(Math.abs(p.yaw)<Math.PI/2&&t<5){drive(p,1/120,1,1);t+=1/120}
+ assert(t<1.95,'Car '+car+' took '+t.toFixed(1)+' s to turn a street corner')
+ const q=start(car);q.real=true;q.speed=70/3.6;syncRoadSpeed(q)
+ drive(q,.35,1,1,true);drive(q,3.15,1,1)
+ assert(q.yaw>Math.PI*1.35&&q.drift>.5,'Car '+car+' could not hold a drift round: '+Math.round(q.yaw*57.3)+' deg')
+}
+console.log('Quick corners and full drifts: OK')
+
+// Brake-tap entry: brake hard at speed, then turn in on the throttle.
+for(const car of [0,1,4,6,8]){
+ const p=start(car);p.speed=95/3.6;syncRoadSpeed(p)
+ drive(p,.35,-2,0);drive(p,.6,1,1)
+ assert(p.drift>.5,'Car '+car+' ignored a brake tap: '+p.drift)
+}
+// v2 road vehicles: each drives off, turns a corner and stops. Heavy
+// vehicles never enter the drift mode, even on the handbrake.
+const tops=[]
+for(let car=7;car<14;car++){
+ const p=start(car);let t=0
+ while(p.speed<60/3.6&&t<30){drive(p,1/60,1,0,false,60);t+=1/60}
+ assert(t<([3,2.5,6,8,10,30,30][car-7]),'Car '+car+' 0-60 took '+t.toFixed(1)+' s')
+ drive(p,40,1,0,false,60);tops.push(Math.round(p.speed*3.6))
+ const q=start(car);q.speed=40/3.6;syncRoadSpeed(q);t=0
+ while(Math.abs(q.yaw)<Math.PI/2&&t<8){drive(q,1/60,.5,1,false,60);t+=1/60}
+ assert(t<([2,2,2.2,2.6,2.8,4.5,5.5][car-7]),'Car '+car+' took '+t.toFixed(1)+' s to turn')
+ const s=start(car);s.speed=80/3.6;syncRoadSpeed(s)
+ drive(s,8,-2,0)
+ assert(s.speed===0&&-s.z<([22,24,30,30,32,45,50][car-7]),'Car '+car+' stop from 80 was '+(-s.z).toFixed(1)+' m')
+ if(car>=12){
+  const h=start(car);h.speed=60/3.6;syncRoadSpeed(h)
+  drive(h,.4,1,1,true);drive(h,1,1,1)
+  assert(h.drift===0,'Heavy vehicle '+car+' drifted')
+ }
+}
+console.log('v2 road vehicles OK · top speeds',tops.join('/'),'km/h')

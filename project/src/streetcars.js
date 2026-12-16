@@ -9,7 +9,14 @@ const specs=[
  {front:-2.3,end:2.3,base:-.98,roofStart:-.36,roofEnd:.8,back:1.45,height:1.46,width:.92,nose:.71,belt:.95,
   radius:.355,axle:1.43,clear:.17,color:0xeef1f4,rim:0x3a3f4c,tyre:.27},
  {front:-2.18,end:2.2,base:-1.02,roofStart:-.66,roofEnd:1.9,back:2.12,height:2.02,width:.98,nose:1.13,belt:1.31,
-  radius:.44,axle:1.42,clear:.37,color:0x4d5f3c,rim:0xaab0b8,tyre:.34}
+  radius:.44,axle:1.42,clear:.37,color:0x4d5f3c,rim:0xaab0b8,tyre:.34},
+ // v2: a hot hatchback, a double-cab pickup and a delivery van.
+ {front:-2.05,end:2.05,base:-.9,roofStart:-.3,roofEnd:1.45,back:1.92,height:1.45,width:.88,nose:.72,belt:.95,
+  radius:.315,axle:1.27,clear:.15,color:0xd61f2c,rim:0x2a2d34,tyre:.23},
+ {front:-2.65,end:2.65,base:-1.15,roofStart:-.85,roofEnd:.5,back:.62,height:1.85,width:.95,nose:1.1,belt:1.15,
+  radius:.4,axle:1.55,clear:.3,color:0xe8e6df,rim:0x8c9198,tyre:.3},
+ {front:-2.7,end:2.7,base:-1.7,roofStart:-1.2,roofEnd:2.5,back:2.68,height:2.45,width:1,nose:1.05,belt:1.25,
+  radius:.36,axle:1.65,clear:.2,color:0xf2f2ee,rim:0x9aa0a8,tyre:.27}
 ]
 const bell=(x,w)=>Math.exp(-((x/w)**2))
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
@@ -142,6 +149,22 @@ export function streetCar(kit,materials,kind,lamps){
   }
   for(const x of [-.55,.55])box(carbon,x,.5,front-.1,.08,.56,.09)
   box(carbon,0,.62,front-.12,1.3,.08,.08)
+ }
+ if(kind===4){
+  // The load bed behind the cab: floor, side walls and tailgate.
+  const z0=back+.08,len=end-z0-.05,mid=z0+len/2
+  box(carbon,0,belt+.02,mid,width*1.78,.04,len)
+  for(const side of [-1,1])box(body,side*width*.92,belt+.2,mid,.08,.4,len)
+  box(body,0,belt+.2,end-.06,width*1.84,.4,.08)
+  box(carbon,0,belt+.42,z0+.02,width*1.8,.04,.06)
+ }
+ if(kind===5){
+  // Panel sides over the cargo area, a roof spoiler and the brand stripe.
+  for(const side of [-1,1]){
+   box(body,side*width*.9,(belt+height)/2,1.15,.05,height-belt-.08,2.9)
+   lettering(root,'ATLAS EXPRESS',side*width*.93,(belt+height)/2,1.1,side*Math.PI/2,2.2,.42,'#0d4a8a')
+  }
+  box(body,0,height-.02,1.2,width*1.75,.06,3)
  }
  if(offroad){
   // Roof rack with luggage, bull bar, side steps and the spare on the door.

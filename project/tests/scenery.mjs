@@ -20,7 +20,7 @@ for(const key of ['guide','cockpit','cityView']){
  const mod=await import('../src/'+key+'.js')
  mod[key](scene)
 }
-assert.equal(models.length,26)
+assert.equal(models.length,48)
 for(const root of [scene,...models]){
  root.traverse(obj=>{
   const pos=obj.geometry?.attributes.position

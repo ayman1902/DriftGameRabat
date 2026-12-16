@@ -4,13 +4,15 @@ import {startRun,taxi,contactAir} from './runway.js'
 import {alignJet} from './aerobatics.js'
 import {cityStep,traffic} from './city.js'
 import {tramContact} from './tram.js'
+import {launch,sail} from './boats.js'
+import * as coast from './trip.js'
 export {traffic}
 import {syncRoadSpeed,halfLength,inertiaOf} from './roadPhysics.js'
 import {heightAt} from './ramps.js'
 import {places,clamp,mix,at,nearest,nearby,inside,onLand,bounds,pad,clearance,data,clips} from './island.js'
 import {neutral,wheels,wings,scoreSlide,contact} from './physics.js'
 import {toast,fadeHelp,hints} from './hud.js'
-export const p={type:0,aircraftPitch:true,car:0,plane:0,speed:0,cruise:false,fuel:1,hit:0,impact:0,off:false,waterfront:false}
+export const p={type:0,aircraftPitch:true,car:0,plane:0,boat:0,speed:0,cruise:false,fuel:1,hit:0,impact:0,off:false,waterfront:false}
 export const keys=new Set()
 const padInput={gas:0,brake:0,turn:0,lock:false,stickY:0,roll:0,up:0,down:0}
 export function readController(pad){
@@ -26,7 +28,7 @@ export const damp=(a,b,d,t)=>mix(a,b,1-Math.exp(-d*t))
 export const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 function takeoff(){
  if(isHeli(p)){
-  Object.assign(p,{y:Math.max(clearance(p.x,p.z)+28,60),speed:0,side:0,climb:0,rate:0,bank:0,pitch:0,flightPath:0,
+  Object.assign(p,{y:Math.max(clearance(p.x,p.z)+28,60),speed:0,side:0,vx:0,vz:0,climb:0,rate:0,bank:0,pitch:0,flightPath:0,
    frame:null,grounded:false,crashed:false,gearDown:false,cruise:false,off:false,warning:'',throttle:.55,lever:.55,rotor:1})
   return
  }
@@ -47,6 +49,13 @@ export function airportStart(mode){
  neutral(p);startRun(p,mode);hints(true,p)
 }
 export function reset(place){
+ if(p.type===3){p.trip=null;neutral(p);launch(p);return}
+ if(p.trip){
+  if(!place&&p.type<2){
+   neutral(p);Object.assign(p,coast.pose(p.trip.d,3.6),{speed:0,cruise:false,bank:0,pitch:0,y:.107,fuel:1,boost:false});return
+  }
+  p.trip=null
+ }
  if(!place&&p.type===2&&p.runwayStart)return airportStart(p.runwayStart)
  if(!place&&p.type!==2&&pad(p.x,p.z))place=places.at(-1)
  const r=place?{x:place[1],z:place[2],yaw:place[3]}:nearest(p.x,p.z)
@@ -57,14 +66,19 @@ export function reset(place){
  else clearSpawn()
 }
 reset(places[0])
+export function roadTrip(){
+ p.trip=null;neutral(p);coast.begin(p);neutral(p);p.fuel=1;p.bank=p.pitch=0;hints(false,p)
+}
 export function change(id,variant){
- const from=p.type,key=id===2?'plane':'car'
+ const from=p.type,key=id===2?'plane':id===3?'boat':'car'
  if(id===from&&(variant==null||id===1||p[key]===variant))return
  if(id!==1&&variant!=null)p[key]=variant
  p.type=id
+ if(id>=2)p.trip=null
  neutral(p)
  if(id===2)takeoff()
- else if(from===2)reset()
+ else if(id===3)launch(p)
+ else if(from===2||from===3)reset()
  else syncRoadSpeed(p)
  hints(id===2,p)
 }
@@ -76,7 +90,7 @@ function follow(d,offset,road=at){
  return point
 }
 export function cruise(){
- if(p.type===2){toast('Switch to car or bike to cruise');return}
+ if(p.type>=2||p.trip){toast(p.trip?'No autopilot on the road trip':'Switch to car or bike to cruise');return}
  if(p.cruise){p.cruise=false;return}
  neutral(p);p.cruise=true;p.tour=null;p.off=false
  p.distance=nearest(p.x,p.z,true).d
@@ -261,6 +275,39 @@ function drive(dt,go,turn,drift){
  if(points>15)toast('Drift   +'+points+'    /    Best  '+p.best)
  if(p.off&&!onLand(x,z)){reset();toast('Back on the road')}
 }
+// The road trip: same car, but the road, the rails and the traffic are the coast's.
+function tour(dt,go,turn,drift){
+ const t=p.trip,before=coast.locate(p.x,p.z,t.d)
+ p.off=Math.abs(before.side)>coast.ROAD_HALF+1
+ p.ground=[0,0,0,0]
+ let {x,z}=wheels(p,dt,go,turn,drift,p.off,keys.has("KeyX")||padInput.pull)
+ const here=coast.locate(x,z,t.d),limit=coast.RAIL-(p.type===1?.5:1.05)
+ if(Math.abs(here.side)>limit){
+  const out=Math.sign(here.side),nx=here.fz*out,nz=-here.fx*out
+  const corrected=scrape({nx,nz,depth:Math.abs(here.side)-limit},x,z)
+  x=corrected.x;z=corrected.z
+ }
+ coast.trafficStep(p,dt)
+ for(const a of t.cars){
+  if(Math.abs(a.d-here.d)>12)continue
+  const q=contact(p,a,x,z)
+  if(q){x=q.x;z=q.z}
+ }
+ p.x=x;p.z=z;t.d=here.d
+ p.y=.107;p.lift=0;p.air=false;p.nose=0
+ if(!t.done)t.time+=dt
+ const passed=coast.places.findLastIndex(q=>q.d<=t.d+60)
+ if(passed>t.town){
+  t.town=passed
+  if(passed<coast.places.length-1)toast(coast.places[passed].name+'   ·   '+coast.places[passed].arabic)
+ }
+ if(!t.done&&t.d>coast.length-260){
+  t.done=true
+  const m=Math.floor(t.time/60),s=Math.floor(t.time%60)
+  toast('Welcome to Casablanca   ·   Hassan II Mosque   ·   '+m+':'+String(s).padStart(2,'0'))
+ }
+ scoreSlide(p,dt,false)
+}
 function fly(dt,go,turn,up,roll,level){
  turn=turn||0
  if(sportJet(p)||p.gearDown||p.crashed){
@@ -304,7 +351,7 @@ export function step(dt){
  const turn=(sport?held('ArrowLeft')-held('ArrowRight'):held('KeyA','ArrowLeft')-held('KeyD','ArrowRight'))||padInput.turn
  const roll=sport?held('KeyQ','KeyA')-held('KeyE','KeyD')||padInput.roll:0
  const space=held('Space')||(p.type!==2&&padInput.lock), boost=held('ShiftLeft','ShiftRight')||padInput.nitro
- cityStep(p,dt)
+ if(!p.trip)cityStep(p,dt)
  if(go||turn||roll||space||boost||padInput.gas||keys.has("ArrowUp")||keys.has("ArrowDown")){p.cruise=false;fadeHelp()}
  const flying=p.type===2
  p.boost=boost&&!heli&&p.fuel>0&&(flying?!p.grounded&&!p.crashed:go>0&&!space&&p.speed>=0)
@@ -347,5 +394,7 @@ export function step(dt){
    const stick=(p.aircraftPitch?1:-1)*padInput.stickY
    fly(dt,go||padInput.gas-padInput.brake,turn,Math.max(-1,Math.min(1,pull-dive+stick+(padInput.up||0))),roll,keys.has('KeyX'))
  }
+ else if(p.type===3)sail(p,dt,go,turn,boost,held('Space')-held('KeyX'))
+ else if(p.trip)tour(dt,go,turn,space)
  else drive(dt,go,turn,space)
 }

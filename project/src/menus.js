@@ -9,6 +9,8 @@ export function controlSets(pullDown){
   fighter:['Fighter jets',[['← →','Bank and turn'],[pull+' / '+dive,'Pull up / dive'],['W / S','Throttle'],['A / D','Roll'],['X','Level the wings'],['V','Landing gear'],['Shift','Afterburner']]],
   liner:['Airliners',[['A / D','Bank and turn'],[pull+' / '+dive,'Climb / descend'],['W / S','Throttle'],['X','Level the wings'],['V','Landing gear'],['J / L','Take off / landing']]],
   heli:['Helicopters',[['W / S','Forward / back'],['A / D','Turn'],['Space / Shift','Climb / descend'],['Q / E','Slide sideways'],['R','Reset ride']]],
+  boat:['Boats',[['W / S','Power ahead / astern'],['A / D','Helm'],['Shift','Full power'],['C','Camera, on board'],['R','Back to the start']]],
+  sub:['Submarine',[['W / S','Power ahead / astern'],['A / D','Helm'],['Space','Dive'],['X','Surface'],['C','Camera and periscope'],['R','Back to the start']]],
   any:['Anywhere',[['C','Camera'],['M','Map'],['Esc','Pause or go back'],['H','Hide HUD'],['Y','Time of day'],['K','Weather'],['O','Photo mode'],['N','Mute'],['F','Fullscreen']]],
   pad:['Controller',[['Left stick','Steer or fly'],['RT / LT','Gas / brake'],['A','Drift or climb'],['B','Nitro / back'],['LB / RB','Roll'],['Back','Camera'],['D-pad right','Horn / siren'],['Start','Pause']]]
  }

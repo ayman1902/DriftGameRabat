@@ -125,6 +125,31 @@ export function facadeDetail(scene){
       }
      }
     }
+    if(!balcony&&(start>0||k>0)&&style!==4&&roll()<.16){
+     // An air conditioner on its bracket under the window.
+     const l=s-.06,r=l+.78,y0=bottom-.68,y1=bottom-.16,o=.34
+     face(l,r,o,y0,y1,0xe8eaeb);flat(l,r,0,o,y1,0xf6f7f7);flat(l,r,0,o,y0,0x9aa0a3)
+     for(const e of [l,r])end(e,0,o,y0,y1,0xc7cccf)
+     for(let y=y0+.1;y<y1-.06;y+=.09)face(l+.1,r-.26,o+.006,y,y+.035,0x4a5054)
+     for(const e of [l+.08,r-.14])face(e,e+.05,o*.7,y0-.2,y0,iron)
+    }else if(k>0&&!balcony&&roll()<.07){
+     // A satellite dish bolted to the wall.
+     const x=s+half+.42,y=(top+bottom)/2,rim=q=>at(x+.36*Math.cos(q),.5+.14*Math.sin(q),y+.36*Math.sin(q))
+     if(x<width-.5){
+      for(let q=0;q<8;q++)out.tri(at(x,.42,y),rim(q*Math.PI/4),rim((q+1)*Math.PI/4),q%2?0xf2f2ee:0xdcdcd6)
+      end(x,0,.44,y-.03,y+.03,iron);out.tri(at(x,.42,y-.02),at(x,.82,y+.03),at(x,.42,y+.04),0x33383c)
+     }
+    }
+    if(balcony&&roll()<.07){
+     // The flag, out on a pole from the balcony.
+     const y=base+fh*.19+1.02,o=style===3?.62:.9
+     out.quad(at(s,o,y),at(s+.04,o,y),at(s+.04,o+1.25,y+.75),at(s,o+1.25,y+.75),0xd9d9d9)
+     out.quad(at(s,o+.3,y+.16),at(s,o+1.25,y+.73),at(s,o+1.25,y+.05),at(s,o+.3,y-.5),0xc1121f)
+     for(const e of [-.015,.015]){
+      out.tri(at(s+e,o+.76,y+.28),at(s+e,o+.64,y-.04),at(s+e,o+.93,y+.04),0x0b6b31)
+      out.tri(at(s+e,o+.78,y-.12),at(s+e,o+.6,y+.16),at(s+e,o+.96,y+.21),0x0b6b31)
+     }
+    }
     if(style!==3&&roll()<.085){
      // A canvas awning, faded by the Atlantic sun.
      const tone=cloth[Math.floor(roll()*cloth.length)],l=s-half-.18,r=s+half+.18,y=top+.14

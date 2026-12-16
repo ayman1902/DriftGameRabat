@@ -1,4 +1,5 @@
 import {craft,vehicleIndex} from './vehicles.js'
+import {createMusic} from './music.js'
 // Local Web Audio synthesis. No files or network requests during play.
 // Three buses (engine, world, menu) run into one limiter. The driver's seat
 // muffles the first two, and buildings close by send them into an echo.
@@ -19,8 +20,8 @@ const engines=[
 const rand=(a,b)=>a+Math.random()*(b-a)
 
 export function audioSystem(){
- let ac,master,limiter,noise,engineBus,worldBus,uiBus,cabin,send,meter,samples
- let level=.26,muted=false,held=true,peak=0,mix={engine:1,world:1,clicks:true}
+ let ac,master,limiter,noise,engineBus,worldBus,uiBus,cabin,send,meter,samples,musicBus,music,musicTimer
+ let level=.26,muted=false,held=true,peak=0,mix={engine:1,world:1,clicks:true,music:.7}
  let v={},burble,throb,raspRate,raspDepth,chop,depth,beat
  let lastHit=0,voiced=-1,lastLoad=0,lastGear=1,spooled=0,lastKnock=0,lastThud=0,wasGrounded=true,next={bird:2,gull:5,thunder:12,bell:0,crackle:0}
  const set=(param,value,time=.052)=>param.setTargetAtTime(value,ac.currentTime,time)
@@ -80,6 +81,8 @@ export function audioSystem(){
   const on=held?0:1
   set(engineBus.gain,on*mix.engine,.06);set(worldBus.gain,on*mix.world,.06)
   set(uiBus.gain,mix.clicks?1:0,.02)
+  // Music plays in the menus and fades away when the ride starts.
+  set(musicBus.gain,held?mix.music*.5:0,held?.6:.9)
  }
  function build(){
   ac=new AudioContext()
@@ -92,6 +95,11 @@ export function audioSystem(){
   limiter.connect(master).connect(meter).connect(ac.destination)
   cabin=filterNode('lowpass',16000,.5);cabin.connect(limiter)
   engineBus=gain(0,cabin);worldBus=gain(0,cabin);uiBus=gain(1,limiter)
+  musicBus=gain(0,limiter);music=createMusic(ac,musicBus,noise)
+  clearInterval(musicTimer)
+  // Only write notes while the music can be heard.
+  musicTimer=setInterval(()=>{if(held&&mix.music>0&&!muted&&ac.state==='running')music.tick()},110)
+  musicTimer.unref?.()
   // Echo off nearby walls: a short decaying burst as the impulse.
   const impulse=ac.createBuffer(2,ac.sampleRate*1.3,ac.sampleRate)
   for(let c=0;c<2;c++){
@@ -163,7 +171,7 @@ export function audioSystem(){
   if(!muted&&level)build()
  }
  function road(p,t,dt){
-  const which=vehicleIndex(p),car=engines[which],bike=p.type===1
+  const which=vehicleIndex(p),car=engines[which]||engines[p.type===3&&p.boat===0?7:2],bike=p.type===1
   const speed=Math.abs(p.speed),load=Math.max(0,p.throttle),s=Math.min(1,speed/58),red=p.redline||7000,revs=p.rpm/red
   if(which!==voiced){voiced=which;v.motor.source.setPeriodicWave(periodic(car.wave))}
   const f=p.rpm/60*(1+.003*Math.sin(t*24)+.006*Math.sin(t*12.1))*car.pitch

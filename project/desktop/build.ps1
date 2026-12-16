@@ -47,5 +47,5 @@ if ($LASTEXITCODE -ne 0) { throw 'Rabat Rush.exe compilation failed' }
 Get-Item "Rabat Rush.exe" | Select-Object Name, Length
 
 # The installer carries the finished game inside it.
-& $compiler /nologo /optimize+ /target:winexe /platform:x64 "/out:output\Setup.exe" /win32icon:output\drift.ico /reference:System.Windows.Forms.dll "/resource:Rabat Rush.exe,Game" project\desktop\Setup.cs output\Version.cs
+& $compiler /nologo /optimize+ /target:winexe /platform:x64 "/out:output\Setup.exe" /win32icon:output\drift.ico /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/resource:Rabat Rush.exe,Game" project\desktop\Setup.cs output\Version.cs
 if ($LASTEXITCODE -ne 0) { throw 'Setup.exe compilation failed' }

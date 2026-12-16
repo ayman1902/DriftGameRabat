@@ -1,7 +1,7 @@
 import {craft} from './vehicles.js'
 import * as T from 'three'
 import {paint} from './art.js'
-import {nearby} from './island.js'
+import {nearby,inside} from './island.js'
 
 // Recycle the same small pool for tire smoke and wingtip vapor.
 export function effects(scene){
@@ -24,7 +24,7 @@ export function effects(scene){
  return (dt,p)=>{
   const fly=p.type===2,sliding=p.scrub>.44&&Math.abs(p.speed)>7
   // Wet roads throw spray off the back wheels at speed.
-  const spray=!fly&&p.wet&&!sliding&&Math.abs(p.speed)>13
+  const spray=!fly&&p.type!==3&&p.wet&&!sliding&&Math.abs(p.speed)>13
   elapsed+=dt
   if(elapsed>.019&&(fly&&(p.loadG>1.6||p.boost)||sliding||spray)){
    elapsed=0
@@ -63,20 +63,31 @@ export function effects(scene){
  }
 }
 // Shorten the chase camera when backing up to a city building.
-export function avoidWalls(camera,p){
- if(p.type===2)return
- let dx=camera.position.x-p.x,dz=camera.position.z-p.z
+// Keep the chase camera out of buildings. Only a wall that really stands
+// between the car and the camera (its outline, not its bounding box) pulls
+// the camera in; it eases back out instead of snapping.
+let pulled=1
+export function avoidWalls(camera,p,dt=1/60){
+ if(p.type>=2){pulled=1;return}
+ const dx=camera.position.x-p.x,dz=camera.position.z-p.z,top=camera.position.y
+ const lx=Math.min(p.x,p.x+dx),hx=Math.max(p.x,p.x+dx),lz=Math.min(p.z,p.z+dz),hz=Math.max(p.z,p.z+dz)
  let safe=1
  for(const b of nearby(p.x,p.z)){
-  if(p.x<b.l-14||p.x>b.r+14||p.z<b.k-14||p.z>b.f+14)continue
-  const a=(b.l-.54-p.x)/(dx||1e-8),c=(b.r+.54-p.x)/(dx||1e-8)
-  const d=(b.k-.54-p.z)/(dz||1e-8),e=(b.f+.54-p.z)/(dz||1e-8)
-  const near=Math.max(Math.min(a,c),Math.min(d,e))
-  if(near>0&&near<Math.min(safe,Math.max(a,c),Math.max(d,e)))safe=near
+  if(b.h<top-.3||b.r<lx-.6||b.l>hx+.6||b.f<lz-.6||b.k>hz+.6)continue
+  for(let i=1;i<=20;i++){
+   const f=i/20
+   if(f>=safe)break
+   if(inside(b.poly,p.x+dx*f,p.z+dz*f)){safe=f;break}
+  }
  }
- if(safe<1){
-  camera.position.x=p.x+safe*dx;camera.position.z=p.z+safe*dz
-  camera.rotation.x-=.9*(1-safe)
+ // Stop short of the wall, but never inside the car.
+ if(safe<1)safe=Math.max(.2,safe-.12)
+ pulled=pulled+(safe-pulled)*(1-Math.exp(-(safe<pulled?22:2.5)*dt))
+ if(pulled<.995){
+  camera.position.x=p.x+dx*pulled;camera.position.z=p.z+dz*pulled
+  // Rise a little when close, so the car stays in view over its roof.
+  camera.position.y+=(1-pulled)*1.1
+  camera.rotation.x-=.12*(1-pulled)
  }
 }
 

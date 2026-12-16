@@ -1,5 +1,5 @@
 import {airport,strip} from './runway.js'
-import {lineup,vehicleIndex,sportJet,isHeli} from './vehicles.js'
+import {lineup,vehicleIndex,sportJet,isHeli,boats} from './vehicles.js'
 import {settings,speedOf} from './settings.js'
 import {atlas,routeLine,miniTarget,guidance} from './navigation.js'
 import {roads,blocks,places,onLand,district,lands,bounds,data,lotX,lotZ,driveway,clips} from './island.js'
@@ -107,7 +107,7 @@ export function hud(p){
  $('num').textContent=String(v).padStart(3,'0')
  $('gear').textContent=fly?'✈':p.speed<-.3?'R':p.brakeHold?'B':v===0?'N':p.gear
  const name=lineup[vehicleIndex(p)][0].toUpperCase()
- $('stat').textContent=name+(heli?'   •   ALT '+Math.round(p.y)+' M':fly?'   •   THR '+Math.round(p.lever*100)+'%   •   ALT '+Math.round(p.y)+' M':'   •   '+(p.wheelie>.06?'WHEELIE  ·  '+Math.round(p.wheelie*57.3)+'°':p.brakeHold||p.type===1&&p.brake?'BRAKING':p.brake?'HANDBRAKE':p.off?'OFF ROAD':Math.round(p.rpm/10)*10+' RPM'))
+ $('stat').textContent=name+(heli?'   •   ALT '+Math.round(p.y)+' M':fly?'   •   THR '+Math.round(p.lever*100)+'%   •   ALT '+Math.round(p.y)+' M':'   •   '+(p.wheelie>.06?'WHEELIE  ·  '+Math.round(p.wheelie*57.3)+'°':p.type===3?(p.dive>2?'DEPTH '+Math.round(p.dive)+' M':Math.round(Math.abs(p.speed)*1.944)+' KNOTS'):p.brakeHold||p.type===1&&p.brake?'BRAKING':p.brake?'HANDBRAKE':p.off?'OFF ROAD':Math.round(p.rpm/10)*10+' RPM'))
  $('tach').hidden=fly
  $('tachbar').style.width=100*p.rpm/p.redline+'%'
  $('tachbar').style.background=p.rpm>p.redline*.9?'#ff4878':'#fff'
@@ -148,6 +148,10 @@ export function toast(s){
  timer=setTimeout(()=>$('toast').hidden=true,2600)
 }
 export function hints(fly,p){
+ if(p?.type===3){
+  $('hint').innerHTML='<kbd>W S</kbd> Power <kbd>A D</kbd> Helm'+(boats[p.boat]?.dives?' <kbd>Space</kbd> Dive <kbd>X</kbd> Surface':' <kbd>Shift</kbd> Full power')+' <kbd>C</kbd> Camera <kbd>M</kbd> Map'
+  $('hint').hidden=false;clearTimeout(timer2);timer2=null;return
+ }
  if(fly&&p&&isHeli(p)){
   $('hint').innerHTML='<kbd>W S</kbd> Forward / back <kbd>A D</kbd> Turn <kbd>Space</kbd> Up <kbd>Shift</kbd> Down <kbd>Q E</kbd> Slide <kbd>M</kbd> Map'
   $('hint').hidden=false;clearTimeout(timer2);timer2=null;return

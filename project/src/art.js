@@ -20,7 +20,7 @@ export const shade=paint(128,128,c=>{
  g.addColorStop(0,'#100c22ed');g.addColorStop(.54,'#100c22ba');g.addColorStop(1,'#100c2200')
  c.fillStyle=g;c.fillRect(0,0,128,128)
 })
-export function skyWater(scene){
+export function skyWater(scene,ocean){
  const noise=paint(256,256,(c,w,h)=>{
   let im=c.createImageData(w,h)
   for(let i=0;i<im.data.length;i+=4){im.data[i]=Math.random()*255;im.data[i+3]=255}
@@ -49,6 +49,11 @@ export function skyWater(scene){
   color+=vec3(.4,.222,.056)*pow(s,8.)+vec3(.405,.26,.104)*pow(s,105.)+vec3(.44,.305,.18)*pow(s,1080.);
   color=mix(min(color,vec3(1.,.986,.91)),vec3(1.,1.,.991),smoothstep(.99972,.9998,s));
   color=mix(color,mix(haze,vec3(.25,.19,.47),smoothstep(.01,.55,y)),dusk*.58*(1.-pow(s,65.)));
+  // Sunset: fire along the horizon towards the sun, rose higher up, lit cloud bellies.
+  float eve=dusk*(1.-night);
+  color=mix(color,vec3(1.,.45,.15),eve*exp(-y*5.5)*(.28+.62*pow(s,2.)));
+  color+=vec3(.32,.07,.17)*eve*exp(-abs(y-.24)*6.);
+  color+=vec3(.55,.2,.1)*eve*smoothstep(.5,.72,cloud)*(.3+.7*pow(s,3.))*smoothstep(.02,.2,y);
   float stars=step(.984,noise(floor(d.xz*680./(y+.24))))*smoothstep(.1,.38,y);
   vec3 dark=mix(haze,vec3(.018,.033,.107),smoothstep(.0,.47,y));
   dark+=vec3(.075,.094,.16)*cloud+stars*.46+vec3(.52,.65,.82)*pow(s,420.)+vec3(.9)*smoothstep(.99965,.99976,s);
@@ -66,23 +71,72 @@ export function skyWater(scene){
  }
  let sky=add(new T.SphereGeometry(4800,36,20),`void main(){gl_FragColor=vec4(sky(normalize(pos-cameraPosition)),1.);}`)
  sky.material.depthWrite=false;sky.renderOrder=95
- let water=add(new T.PlaneGeometry(12500,12500).rotateX(-Math.PI/2),`
- void main(){
-  vec3 d=normalize(pos-cameraPosition);
-  vec2 uv=pos.xz*vec2(.21,1.5);
-  float a=fb(uv+vec2(-time*.24,time*.18))-.5;
-  float b=fb(uv.yx+time*.12)-.5;
-  vec3 r=reflect(d,normalize(vec3(a*.30,1.,b*.37)));
-  vec3 c=mix(vec3(.04,.47,.55),vec3(.17,.22,.43),1.-abs(d.y));
-  c=mix(c,sky(r),.21+.58*pow(1.-abs(d.y),5.));
-  c+=vec3(1.,.7,.3)*pow(max(0.,dot(r,sun)),240.)*(1.-cover);
-  c=mix(c,vec3(dot(c,vec3(.3,.5,.2))),cover*.6);
-  gl_FragColor=vec4(mix(c*(1.-night*.5),haze,smoothstep(650.,3500.,distance(pos,cameraPosition))),1.);
- }`)
+ // The sea surface. A grid that is fine under the camera and coarse far away,
+ // lifted by the same swell the boats ride on: open Atlantic water heaves,
+ // the river and the harbour stay calm. Openness comes from a 64 x 64 texture
+ // of 100 m cells that follows the camera.
+ const N=200,span=6250,grid=new T.PlaneGeometry(1,1,N,N).rotateX(-Math.PI/2),gp=grid.attributes.position
+ const stretch=t=>Math.sign(t)*span*(.08*Math.abs(t)+.92*Math.abs(t)**3)
+ for(let i=0;i<gp.count;i++)gp.setXYZ(i,stretch(gp.getX(i)*2),0,stretch(gp.getZ(i)*2))
+ grid.computeBoundingSphere();grid.boundingSphere.radius=1e5
+ const CELLS=64,STEP=100,open=new Uint8Array(CELLS*CELLS)
+ const openTex=new T.DataTexture(open,CELLS,CELLS,T.RedFormat,T.UnsignedByteType)
+ openTex.magFilter=openTex.minFilter=T.LinearFilter;openTex.needsUpdate=true
+ Object.assign(u,{openTex:{value:openTex},openOrigin:{value:new T.Vector2(1e9,1e9)},state:{value:1}})
+ const water=new T.Mesh(grid,new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,
+  vertexShader:`
+  uniform sampler2D openTex;uniform vec2 openOrigin;uniform float time,state;
+  varying vec3 pos;varying vec2 slope;varying float crest,calm;
+  void main(){
+   vec3 w=(modelMatrix*vec4(position,1.)).xyz;
+   float dist=distance(w.xz,cameraPosition.xz);
+   float o=texture2D(openTex,(w.xz-openOrigin)/${CELLS*STEP}.).r;
+   float amp=state*(.04+.51*o)*(1.-smoothstep(1800.,3200.,dist));
+   float fine=1.-smoothstep(160.,420.,dist);
+   vec2 p=w.xz;float t=time;
+   float A=.045*p.x+.071*p.y+t*1.25,B=.103*p.x-.038*p.y+t*1.9,C=.19*p.x+.15*p.y+t*2.7;
+   float h=sin(A)+.55*sin(B)+.25*fine*sin(C);
+   w.y+=amp*h;
+   slope=amp*vec2(.045*cos(A)+.103*.55*cos(B)+.19*.25*fine*cos(C),.071*cos(A)-.038*.55*cos(B)+.15*.25*fine*cos(C));
+   crest=smoothstep(.9,1.6,h)*o;calm=o;
+   pos=w;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
+  }`,
+  fragmentShader:header.replace('varying vec3 pos;','varying vec3 pos;varying vec2 slope;varying float crest,calm;')+`
+  void main(){
+   vec3 d=normalize(pos-cameraPosition);
+   vec2 uv=pos.xz*vec2(.21,1.5);
+   float a=fb(uv+vec2(-time*.24,time*.18))-.5;
+   float b=fb(uv.yx+time*.12)-.5;
+   vec3 n=normalize(vec3(a*.30-slope.x,1.,b*.37-slope.y));
+   vec3 r=reflect(d,n);
+   float facing=abs(dot(d,n));
+   vec3 c=mix(vec3(.04,.47,.55),vec3(.17,.22,.43),1.-facing);
+   c=mix(c,vec3(.03,.27,.4),calm*.45);
+   c=mix(c,sky(r),.21+.58*pow(1.-facing,5.));
+   c+=vec3(1.,.7,.3)*pow(max(0.,dot(r,sun)),240.)*(1.-cover);
+   c=mix(c,vec3(.86,.9,.92)*(1.-night*.6),crest*.35*smoothstep(.45,.75,fb(pos.xz*.9+time*.3)));
+   c=mix(c,vec3(dot(c,vec3(.3,.5,.2))),cover*.6);
+   gl_FragColor=vec4(mix(c*(1.-night*.5),haze,smoothstep(650.,3500.,distance(pos,cameraPosition))),1.);
+  }`}))
+ scene.add(water)
+ // Refill the openness texture when the camera moves to another cell.
+ let ci=null,cj=null
+ function follow(x,z){
+  const i=Math.round(x/STEP)-CELLS/2,j=Math.round(z/STEP)-CELLS/2
+  if(i===ci&&j===cj||!ocean)return
+  ci=i;cj=j
+  for(let b=0;b<CELLS;b++)for(let a=0;a<CELLS;a++)
+   open[b*CELLS+a]=Math.round(255*ocean.openness((i+a+.5)*STEP,(j+b+.5)*STEP))
+  openTex.needsUpdate=true
+  u.openOrigin.value.set(i*STEP,j*STEP)
+ }
  water.position.y=-3.4;water.renderOrder=92
  return (camera,t,light)=>{
   sky.position.copy(camera.position);u.time.value=t
-  water.position.x=camera.position.x;water.position.z=camera.position.z
+  // Snap to the finest grid step so the waves do not swim under the camera.
+  water.position.x=Math.round(camera.position.x/5)*5;water.position.z=Math.round(camera.position.z/5)*5
+  follow(camera.position.x,camera.position.z)
+  if(ocean)u.state.value=ocean.sea.state
   u.sun.value.copy(light.dir);u.haze.value.fromArray(light.haze)
   u.night.value=light.night;u.dusk.value=light.dusk;u.cover.value=light.cover||0
  }
