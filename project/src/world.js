@@ -1,7 +1,7 @@
-import {strip} from './runway.js'
+import {infill,outskirts} from './streetscape.js'
 import {planting} from './planting.js'
 import * as T from 'three'
-import {data,pad,bounds,lands,roads,rand,pick,reseed,obstacle,nearest,nearby,inside,onLand} from './island.js'
+import {data,pad,lands,roads,rand,pick,reseed,obstacle,nearest,nearby,inside} from './island.js'
 import {Batch,paint,glow} from './art.js'
 import {facade,storefront,entrances,streetSurface,masonry} from './textures.js'
 import {monuments,reserved,covers} from './monuments.js'
@@ -125,20 +125,13 @@ export function world(scene){
  }
  // The surrounding blocks are scenery only. Keep the detailed street
  // network, collision queries and traffic inside the playable district.
- const [west,north,east,south]=bounds
  for(const q of data.fringe){
   for(let j=2;j<q.length;j+=2){
    const x=q[j-2],z=q[j-1],dx=q[j]-x,dz=q[j+1]-z,len=Math.hypot(dx,dz)
    if(len<1)continue
    const point=(d,r)=>[x+(d*dx-r*dz)/len,.044,z+(d*dz+r*dx)/len]
    get(x,z,flat).quad(point(0,-4),point(0,4),point(len,4),point(len,-4),0x716e69)
-   for(let d=14;d<len;d+=42){
-    const [u,,v]=point(d,d%3===0?23:-23)
-    const field=strip(u,v)
-    if(Math.abs(field.along)<1270&&Math.abs(field.side)<260)continue
-    if((u<west-26||u>east+26||v<north-26||v>south+26)&&onLand(u,v))
-     box(u,0,v,rand(12,24),rand(6,21),rand(12,24),pick([0xdeccbc,0xd3c2a7,0xeae0cf]),flat)
-   }
+
   }
  }
  for(const q of data.parks)tile(q,.016,pick([0x6f8a4c,0x63804e,0x7a8c56]))
@@ -331,6 +324,28 @@ export function world(scene){
        }
       }
      }
+     // Deep street-facing stair bays with coloured glazing and a
+     // projecting roof. Different buildings alternate fins and sun screens.
+     if(!old&&!mosque&&floors>=3&&width>10&&width<44&&reach<16&&seed%3!==0){
+      const shell=get(a,b,detail),mid=width*(seed%2?.31:.67)
+      const face=(u,v,out,y,t,col)=>shell.quad(pt(u,out,y),pt(v,out,y),pt(v,out,t),pt(u,out,t),col)
+      const sky=seed%5<2?0x38626b:0x314b5d
+      const low=Math.max(start,3.5),high=h+1.3
+      face(mid-1.42,mid+1.42,1.12,low,high,sky)
+      for(const side of [-1,1]){
+       const u=mid+side*1.42
+       shell.quad(pt(u,0,low),pt(u,1.3,low),pt(u,1.3,high),pt(u,0,high),0xd5bc9c)
+       face(u-.12,u+.12,1.3,low,high,0xf9eedb)
+      }
+      for(let y=low;y<h;y+=fh)face(mid-1.42,mid+1.42,1.15,y,y+.21,band)
+      if(seed%2){
+       for(let u=mid-1;u<=mid+1;u+=.5)face(u-.05,u+.05,1.22,low,high,0xdfb67b)
+      }else{
+       for(let y=low+.4;y<high;y+=.53)face(mid-1.42,mid+1.42,1.23,y,y+.12,0xe2d4bb)
+      }
+      shell.quad(pt(mid-1.6,0,high),pt(mid+1.6,0,high),pt(mid+1.6,1.55,high),pt(mid-1.6,1.55,high),0xf9edd7)
+      face(mid-1.6,mid+1.6,1.55,high-.3,high,band)
+     }
      // Air conditioners bolted to street-facing walls.
      if(!old&&!mosque&&width>5&&reach<13){
       const unit=get(a,b,detail)
@@ -405,9 +420,21 @@ export function world(scene){
    }
   }
  }
+ let downtown=0,outer=0
  data.buildings.length&&(()=>{
   target=skyline;cellSize=SKYLINE
   data.buildings.forEach(raise)
+  downtown=infill(raise)
+  // Reuse the skyline batches and existing lit window atlas. Each outer
+  // house still takes just four wall quads and a roof.
+  const colours=[0xf6dfc8,0xffffff,0xf5e7db,0xf3c9a4,0xeee8de]
+  outer=outskirts((q,floors,seed)=>{
+   const x=q[0],z=q[1],h=floors*STOREY+BASE
+   const wall=get(x,z,windows[3]),tint=colours[seed%colours.length]
+   edge(q,(a,b,c,d)=>wall.quad([a,0,b],[c,0,d],[c,h,d],[a,h,b],tint,wallWidth(Math.hypot(c-a,d-b)),floors/4,8*(seed%61)+1))
+   const corner=i=>[q[i],h,q[i+1]]
+   get(x,z,solid).quad(corner(0),corner(2),corner(4),corner(6),0xd8cdbc)
+  })
   target=groups;cellSize=0
  })()
  data.trees.forEach(([x,z,k],i)=>{if(!pad(x,z)&&!reserved(x,z))sector(x,z).trees.push([x,z,k,i])})
@@ -482,6 +509,7 @@ export function world(scene){
   chunks.forEach(cull)
   for(const s of sectors.values())s.meshes?.forEach(cull)
  }
+ update.housing={downtown,outer}
  update.lighting=lighting
  update.wet=(amount,sky)=>{wet.value=amount;wetSky.value.fromArray(sky)}
  return update
