@@ -303,14 +303,14 @@ internal sealed class GameWindow : Form {
             await core.ExecuteScriptAsync("key('KeyA');key('Space')");
             await HoldFor(340);
             await core.ExecuteScriptAsync("key('Space','keyup')");
-            await HoldFor(1100);
+            // In Realistic mode a reversal near peak slip can straighten
+            // the car. Let the slide settle under power before changing lock.
+            await HoldFor(2450);
             string drift = await core.ExecuteScriptAsync("document.getElementById('trip').textContent");
             using (var shot = File.Create(Path.Combine(Program.Output,"drift.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
             await core.ExecuteScriptAsync("key('KeyA','keyup');key('KeyD')");
-            // Let the rear tyres cross through zero slip and take a set on
-            // the other side before sampling the linked drift on the HUD.
-            await HoldFor(2100);
+            await HoldFor(1750);
             string combo = await core.ExecuteScriptAsync("document.getElementById('trip').textContent");
             await core.ExecuteScriptAsync("key('KeyD','keyup');key('KeyW','keyup');key('KeyN');document.getElementById('pause').click()");
             string driftFps = await core.ExecuteScriptAsync("document.getElementById('performance').textContent");

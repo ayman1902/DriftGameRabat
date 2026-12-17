@@ -145,6 +145,21 @@ reset();p.gearDown=false;hold('ArrowUp');run(4);assert(p.crashed,'Gear-up touchd
 reset();assert(!p.crashed&&p.gearDown&&p.y>40)
 console.log('Free rolls, terrain warning, impact, takeoff, landing and braking passed')
 
+// The native test samples input on frame boundaries. A settled slide
+// should link on either side of those timings in Realistic mode.
+change(0,0)
+const wasReal=p.real
+p.real=true
+for(const delay of [-.04,0,.1,.2]){
+ reset(practice)
+ hold('KeyW');run(2.65+delay)
+ hold('KeyW','KeyA','Space');run(.34+delay)
+ hold('KeyW','KeyA');run(2.45+delay)
+ assert.equal(p.combo,1,'Expected a sustained first slide')
+ hold('KeyW','KeyD');run(1.75+delay)
+ assert.equal(p.combo,2,'The second slide should link without another handbrake tap')
+}
+p.real=wasReal
 change(0,0);reset(practice);hold()
 const controller=(axis,gas,brake)=>readController({axes:[axis],buttons:{6:{value:brake},7:{value:gas}}})
 controller(.06,.42,0);run(1.6);assert(p.speed>2&&p.steer===0&&p.throttle<.45)
