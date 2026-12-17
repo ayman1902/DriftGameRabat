@@ -635,7 +635,8 @@ function run(){
   $('roadModes').hidden=p.type>=2
   $('rrInfo').textContent=lineup[i][2]
   $('rrStats').replaceChildren(...lineup[i].slice(3).map(t=>Object.assign(document.createElement('span'),{textContent:t})))
-  $('rrKeys').innerHTML=p.type===2&&isHeli(p)?'<kbd>W</kbd><kbd>S</kbd> forward / back &nbsp; <kbd>A</kbd><kbd>D</kbd> turn &nbsp; <kbd>Space</kbd> up &nbsp; <kbd>Shift</kbd> down':p.type===2?'<kbd>←</kbd><kbd>→</kbd> roll &amp; hold bank &nbsp; <kbd>↓</kbd> pull &nbsp; <kbd>X</kbd> level &nbsp; <kbd>W</kbd><kbd>S</kbd> power'
+  $('rrKeys').innerHTML=p.type===2&&isHeli(p)?'<kbd>W</kbd><kbd>S</kbd> forward / back &nbsp; <kbd>A</kbd><kbd>D</kbd> turn &nbsp; <kbd>Space</kbd> up &nbsp; <kbd>Shift</kbd> down'
+   :p.type===2?'<kbd>← →</kbd> bank &nbsp; <kbd>'+(p.aircraftPitch?'↓':'↑')+'</kbd> pull &nbsp; '+(isFighter(p)?'<kbd>A D</kbd> roll &nbsp; <kbd>, .</kbd> yaw &nbsp; ':'')+'<kbd>X</kbd> level &nbsp; <kbd>W S</kbd> power'
    :p.type===3?'<kbd>W</kbd><kbd>S</kbd> power &nbsp; <kbd>A</kbd><kbd>D</kbd> helm &nbsp; <kbd>Shift</kbd> full power &nbsp; <kbd>C</kbd> camera'
    :'<kbd>W</kbd> gas &nbsp; <kbd>A</kbd><kbd>D</kbd> steer &nbsp; <kbd>Space</kbd> drift &nbsp; <kbd>Shift</kbd> nitro &nbsp; <kbd>R</kbd> reset'
   playLabel()

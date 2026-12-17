@@ -86,7 +86,7 @@ Built it yourself from source? `npm run build:laptop` writes **Rabat Rush.exe** 
 
 **Driving:** **W** gas, **S** brake and reverse, **A/D** steer, **Space** handbrake/drift, **Shift** nitro, **C** camera, **E** police siren, **R** reset. Stuck after a crash or a glitch? Press **R** or the **↻** button in the top bar. **Esc → Restart game** reloads everything.
 
-**Drifting:** build speed, turn in and tap **Space**, brake hard and turn in on the gas (a brake tap), or hold a very hard turn on full throttle at speed, then keep the gas on and steer into the slide to widen it or out of it to straighten. Switch sides within 1.7 s to raise the multiplier. In the Drift Park (**B**), pass through the yellow-ringed clipping zones while sideways. All six in one chain is a **full run**.
+**Drifting** starts only when you tap **Space** in a turn at speed. Keep the gas on and steer into the slide to widen it or countersteer to straighten. Switch sides within 1.7 s to raise the multiplier. In the Drift Park (**B**), pass through the yellow-ringed clipping zones while sideways. All six in one chain is a **full run**.
 
 **Helicopters:** **W/S** forward and back, **A/D** turn, **Space** up, **Shift** down, **Q/E** slide sideways.
 
@@ -109,7 +109,7 @@ The [route tests](project/tests/city.mjs) exercise all 42 ordered trips between 
 
 Auto mode starts at up to 1920 × 1080 and adjusts rendering resolution as load changes. Native holds the initial resolution. Use Eco for a lower fixed resolution.
 
-The [driving model](project/src/roadPhysics.js) is a two-axle tyre model: a Pacejka-shaped grip curve that peaks and then falls away, one friction budget per tyre shared between drive, braking and cornering, smoothed weight transfer, and caster that turns the wheels toward the direction of travel when the rear steps out. A sideslip damper keeps long corners steady, and a separate drift assist holds the slide angle you ask for with the steering: about 26° neutral and up to 47° steering into the slide. Like a drift build, the car has an angle kit (up to 58° of countersteer), looser rear tyres while sliding and enough power to hold speed sideways. Ordinary cornering stays on the tyres. Three things start a slide: the handbrake, a brake tap (brake hard, then turn in on the throttle within half a second), or full lock on full throttle held for about a second at speed. Letting go of the steering ends it. The bus and the lorry never drift. The [handling tests](project/tests/handling.mjs) measure how long chassis rotation takes to reverse after a half-second coasting turn: 158–208 ms for the Veloce GT between 35 and 180 km/h. Steering builds up more slowly at highway speed, so a short tap makes a lane correction rather than a swerve. These timings measure simulated rotation and exclude display and keyboard latency.
+The [driving model](project/src/roadPhysics.js) is a two-axle tyre model: a Pacejka-shaped grip curve that peaks and then falls away, one friction budget per tyre shared between drive, braking and cornering, smoothed weight transfer, and caster that turns the wheels toward the direction of travel when the rear steps out. A sideslip damper keeps long corners steady, and a separate drift assist holds the slide angle you ask for with the steering: about 26° neutral and up to 47° steering into the slide. Like a drift build, the car has an angle kit (up to 58° of countersteer), looser rear tyres while sliding and enough power to hold speed sideways. Ordinary cornering stays on the tyres. Only the handbrake starts a drift. Letting go of the steering ends it. The bus and the lorry never drift. The [handling tests](project/tests/handling.mjs) measure how long chassis rotation takes to reverse after a half-second coasting turn: 117–142 ms for the Veloce GT between 35 and 180 km/h. Steering builds up more slowly at highway speed, so a short tap makes a lane correction rather than a swerve. These timings measure simulated rotation and exclude display and keyboard latency.
 
 ## One map of Rabat
 
@@ -124,7 +124,7 @@ Press **G**. Browse with **← / →** or click a model. Drag to turn the previe
 | Vehicle | How it handles |
 | --- | --- |
 | Veloce GT | Seven-speed sports coupe with the most grip of the three cars. |
-| Azur RS | Light drift coupe. Turn and add power to break rear traction. |
+| Azur RS | Light drift coupe. Tap the handbrake and add power to hold a slide. |
 | Atlas V8 | Heavier six-speed muscle car. Brake before the corner and use the low-end torque on exit. |
 | Petit Taxi | Light, soft city taxi. Gentle to drive and nippy in traffic. |
 | Police Patrol | Firm, quick police sedan with a siren and flashing lights. |
@@ -181,7 +181,8 @@ Airspeed drops during sustained climbs. Increase power with **W** or ease off th
 | Space | Handbrake on the ground |
 | Jet ↓ / ↑ | Pull up / dive. Space also pulls up. |
 | Jet ← / → | Roll into a bank, up to about 63°. Release and the jet holds the bank and keeps turning, like a fly-by-wire fighter. **X** levels the wings. Combine with ↓ or ↑ to climb or descend. |
-| A / D or Q / E | Continuous sport jet roll |
+| A / D or Q / E | Continuous sport jet roll. Combine with pull for a climbing roll. |
+| Comma / Period or Numpad 1 / 3 | Fighter rudder left / right |
 | J / L / V | Runway start / landing practice / toggle landing gear |
 | Y | Cycle sunset, night, morning and noon |
 | K | Cycle clear, rain and fog |

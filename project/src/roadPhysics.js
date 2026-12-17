@@ -15,7 +15,7 @@ const gt={mass:1480,radius:.365,front:1.32,rear:1.4,height:.51,inertia:1.91,mu:1
  flex:1,along:1.19}
 const azur={...gt,mass:1270,front:1.23,rear:1.34,inertia:1.58,mu:1.105,radius:.337,
  ratios:[12.45,8.65,6.17,4.57,3.78,3.14],torque:[218,272,375,423,480,460,415,332],red:8120,shift:.18,
- lock:.68,downforce:.26,rearGrip:.97,steerRate:1.12,flex:.93,loose:true}
+ lock:.68,downforce:.26,rearGrip:.97,steerRate:1.12,flex:.93}
 const atlas={...gt,mass:1770,front:1.39,rear:1.49,inertia:2.35,height:.565,mu:1.115,cda:.825,
  ratios:[11.4,7.52,5.51,4.33,3.63,2.92],torque:[477,535,660,703,712,648,561,421],red:6750,shift:.218,
  lock:.58,downforce:.16,rearGrip:1,steerRate:.88,flex:1.27,along:1.34}
@@ -30,16 +30,15 @@ const rover={...gt,mass:2150,radius:.44,front:1.4,rear:1.44,height:.68,inertia:2
  lock:.57,downforce:0,rearGrip:1.03,steerRate:.82,flex:1.4,along:1.3,offGrip:.94,offDrag:.25}
 const d1={...gt,mass:1240,radius:.368,front:1.25,rear:1.31,inertia:1.5,mu:1.14,
  ratios:[12.6,8.9,6.6,5.2,4.25,3.55,3.05],torque:[292,385,478,545,600,604,566,462],red:8400,shift:.12,
- lock:.74,downforce:.4,rearGrip:.95,steerRate:1.18,flex:.82,along:1.17,loose:true}
+ lock:.74,downforce:.4,rearGrip:.95,steerRate:1.18,flex:.82,along:1.17}
 const moto={mass:274,radius:.326,front:.78,rear:.73,height:.55,inertia:.64,mu:1.28,
  ratios:[14.6,11.28,9.18,7.71,6.72,5.95],torque:[52,67,78,91,103,110,103,90],
  idle:1260,red:12600,shift:.092,cda:.41,roll:.016,lock:.5,downforce:0,rearGrip:1,steerRate:1.1}
 // v2. Real-world figures: mass, wheelbase split, drag area, gearing.
 // A single-seater: slicks (mu 1.7), ~2.8 m2 of downforce coefficient-area.
-// noDrift: no harsh-turn or brake-tap drift entry; only the handbrake slides it.
 const formula={...gt,mass:798,radius:.33,front:1.6,rear:1.98,height:.3,inertia:1.55,mu:1.7,
  ratios:[14.3,11,9,7.5,6.3,5.4,4.75,4.2],torque:[380,470,560,620,660,680,660,600],idle:3800,red:12000,shift:.05,
- cda:1.15,lock:.4,downforce:2.8,rearGrip:1,steerRate:1.25,flex:.45,along:2.8,noDrift:true}
+ cda:1.15,lock:.4,downforce:2.8,rearGrip:1,steerRate:1.25,flex:.45,along:2.8}
 const hyper={...gt,mass:1520,radius:.36,front:1.27,rear:1.43,height:.45,inertia:1.75,mu:1.3,
  ratios:[11.2,7.9,6.1,4.95,4.05,3.4,2.85],torque:[700,860,1000,1100,1100,1050,980,900],red:8500,shift:.09,
  cda:.72,lock:.58,downforce:.95,rearGrip:1.08,steerRate:1.05,flex:.8,along:2.25}
@@ -63,8 +62,8 @@ const lorry={...gt,mass:18000,radius:.52,front:2.2,rear:6,height:1.5,inertia:18,
 const cars=[gt,azur,atlas,taxi,police,rover,d1,formula,hyper,hatch,pickup,van,bus,lorry]
 // The garage setup: grip tyres and wing, or a looser rear with more lock.
 const setups={
- grip:c=>({...c,mu:c.mu*1.06,rearGrip:c.rearGrip*1.05,downforce:c.downforce+.14,lock:c.lock*.96,loose:false}),
- drift:c=>({...c,rearGrip:c.rearGrip*.94,lock:Math.min(.8,c.lock*1.12),steerRate:c.steerRate*1.08,loose:true})
+ grip:c=>({...c,mu:c.mu*1.06,rearGrip:c.rearGrip*1.05,downforce:c.downforce+.14,lock:c.lock*.96}),
+ drift:c=>({...c,rearGrip:c.rearGrip*.94,lock:Math.min(.8,c.lock*1.12),steerRate:c.steerRate*1.08})
 }
 const built=new Map()
 function chassis(p){
@@ -82,11 +81,11 @@ export const massOf=p=>chassis(p).mass
 export const inertiaOf=p=>chassis(p).inertia
 
 export function neutral(p){
- Object.assign(p,{ax:0,ay:0,rollV:0,pitchV:0,wheel:0,lever:.42,steer:0,slip:0,side:0,rate:0,lean:0,heave:0,brake:0,brakeHold:false,harsh:0,handsOff:0,
+ Object.assign(p,{ax:0,ay:0,rollV:0,pitchV:0,wheel:0,lever:.42,steer:0,slip:0,side:0,rate:0,lean:0,heave:0,brake:0,brakeHold:false,driftActive:false,handsOff:0,
   slide:0,drift:0,driftSide:0,combo:0,points:0,grace:0,chain:0,throttle:p.type===2?.42:0,rollRate:0,pitchRate:0,flightPath:0,frame:null,climb:0,returning:false,
-  descendingTurn:false,gearDown:false,grounded:false,crashed:false,warning:"",runwayStart:"",
+  rudder:0,descendingTurn:false,gearDown:false,grounded:false,crashed:false,warning:"",runwayStart:"",
   lift:0,vy:0,air:false,nose:0,stun:0,damage:0,ground:null,onKerb:0,
-  wheelie:0,wheelieRate:0,pressure:0,tap:0,beta:0,roadLift:0,suspensionV:0,betaRate:0,
+  wheelie:0,wheelieRate:0,pressure:0,beta:0,roadLift:0,suspensionV:0,betaRate:0,
   gear:1,shift:0,shiftLock:0,rpm:chassis(p).idle,redline:chassis(p).red,
   rearSpeed:0,frontSpeed:0,spin:0,scrub:0,grip:1,loadG:1,alpha:0,stall:false,recovery:false,brakeAir:0,boost:false})
 }
@@ -168,21 +167,12 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  const beta=Math.atan2(v-lr*r,Math.max(Math.abs(u),2))*Math.sign(u||1)*curve(Math.abs(u),2,5)
  p.betaRate=approach(p.betaRate,(beta-(p.beta||0))/dt,30,dt);p.beta=beta
 
- // Drift entry needs a handbrake turn, a firm brake tap or sustained full
- // lock and throttle. Once sideways, throttle and steering keep it
- // going; lifting off or letting go of the wheel ends it.
- const sliding=Math.abs(beta)>.11
- p.handsOff=turn?0:(p.handsOff||0)+dt
- const harsh=gas>.9&&Math.abs(p.steer)>.97&&p.steer*p.rate>0&&a0>(c.loose?22:27)
- p.harsh=harsh?(p.harsh||0)+dt:Math.max(0,(p.harsh||0)-dt*4)
- // Brake-tap entry: a firm brake at speed, released into a turn with the
- // throttle back on, throws the weight forward and lets the rear go.
- p.tap=braking&&p.pressure>.67&&u>14?.45:Math.max(0,p.tap-dt)
- const tap=p.tap>0&&gas>.4&&Math.abs(p.steer)>.6&&u>12
+ // Only the handbrake can initiate a drift. The latch survives a quick
+ // steering transition, but a decaying assist cannot restart a slide.
+ p.handsOff=turn?0:p.handsOff+dt
  const active=!bike&&!c.heavy&&u>6&&!braking&&(
-   (locked&&turn!==0)||tap&&!c.noDrift||
-   (p.drift>.15&&gas>0&&(turn!==0||sliding&&p.handsOff<.3))||
-   !c.noDrift&&p.harsh>(c.loose?.6:.85))
+   (locked&&turn!==0)||(p.driftActive&&p.drift>0&&gas>0&&p.handsOff<.3))
+ p.driftActive=active
  p.drift=approach(p.drift,active?1:0,active?10:gas>0?2.4:4.5,dt)
  if(Math.abs(beta)>.06)p.driftSide=-Math.sign(beta)
  else if(turn)p.driftSide=Math.sign(turn)
@@ -376,7 +366,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  p.roadLift=clamp(p.roadLift,-.1,.12)
  const a=Math.abs(p.speed)
  p.scrub=curve(Math.hypot(p.side-lr*p.rate,p.rearSpeed-u),1.8,8.7)*curve(a,2,9)
- p.slide=!bike&&u>5&&Math.abs(p.slip)>.137&&(p.drift>.15||Math.abs(beta)>.3)?Math.sign(p.slip):0
+ p.slide=!bike&&u>5&&Math.abs(p.slip)>.137&&p.drift>.15?Math.sign(p.slip):0
  // World motion: forward is -z at zero yaw, left is -x.
  const s=Math.sin(p.yaw),co=Math.cos(p.yaw)
  return {x:p.x+(-s*u-co*v)*dt,z:p.z+(-co*u+s*v)*dt}

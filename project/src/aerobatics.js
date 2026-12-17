@@ -17,10 +17,10 @@ export function alignJet(p){
  p.climb=p.speed*Math.sin(p.flightPath)
 }
 
-export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false){
+export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false,rudder=0){
  if(!p.frame)alignJet(p)
  const q=p.frame,v=Math.max(1,p.speed)
- const jet=craft(p).perf,loading=jet.loading
+ const plane=craft(p),jet=plane.perf,loading=jet.loading,fighter=plane.kind==="fighter"
  normal.set(0,1,0).applyQuaternion(q)
  right.set(1,0,0).applyQuaternion(q)
  forward.set(0,0,-1).applyQuaternion(q)
@@ -50,7 +50,7 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false){
  const bankGoal=turn*(p.returning?1.22:p.gearDown?.48:1.04)*(.55+.45*authority)*(1-recover)
  let rollGoal=0
  const holding=!assisted&&!p.gearDown
- if(roll&&!assisted)rollGoal=roll*jet.roll
+ if(roll&&!assisted)rollGoal=roll*jet.roll*(fighter&&!p.gearDown?1.16:1)
  // Holding an arrow settles at a ~63 degree turning bank; the roll keys do
  // full rolls. Either way the bank stays where it is once released.
  else if(turn&&holding)rollGoal=turn*jet.turn*clamp((1.1-turn*p.bank)/.22,-1,1)*smooth(horizontal,.06,.32)
@@ -61,7 +61,7 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false){
  }
  // Fly-by-wire stops the roll crisply when the stick is centred.
  const stop=holding&&!turn&&!roll
- p.rollRate=damp(p.rollRate,rollGoal*(.36+.64*authority),stop?24:jet.agility,dt)
+ p.rollRate=damp(p.rollRate,rollGoal*(.36+.64*authority),stop?(fighter?40:24):jet.agility,dt)
 
  // A bank redirects lift into the turn. Compensate for the lost vertical
  // component in ordinary turns, without dividing by zero at knife edge.
@@ -93,11 +93,16 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false){
  // Resolve gravity in all three local axes. A pull at 90 degrees of bank
  // bends the path sideways. Inverted, the same pull bends it downwards.
  p.pitchRate=(p.loadG-normal.y)*g/v
- const yawRate=right.y*g/v
+ // Rudder force acts along the aircraft's lateral axis. At knife edge it
+ // can support the aircraft against gravity. Sideslip also costs energy.
+ const pedal=fighter&&!assisted?rudder:0
+ p.rudder=damp(p.rudder||0,pedal,10,dt)
+ const lateral=p.rudder*Math.min(1.18,pressure*.32)
+ const yawRate=(right.y+lateral)*g/v
  rotation.setFromEuler(angles.set(p.pitchRate*dt,yawRate*dt,p.rollRate*dt))
  q.multiply(rotation).normalize()
  const cl=p.loadG/pressure
- const drag=g*pressure*(.045+.055*cl*cl+.17*separation+.13*p.brakeAir+(p.gearDown?.039:0))
+ const drag=g*pressure*(.045+.055*cl*cl+.018*p.rudder**2+.17*separation+.13*p.brakeAir+(p.gearDown?.039:0))
  const thrust=(jet.thrust*p.throttle**2+(p.boost?7:0))*(1-.72*smooth(v,...jet.fade))*rho/1.225
  p.ax=thrust-drag-g*forward.y
  p.speed=Math.max(1,v+p.ax*dt)

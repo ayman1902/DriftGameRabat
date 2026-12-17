@@ -141,9 +141,7 @@ for(let car=0;car<7;car++){
  console.log('Car',car,'realistic: slide',(angle*57.3).toFixed(0),'deg, held corner slip',(worst*57.3).toFixed(0),'deg, brake dive',(-dive*57.3).toFixed(1),'deg')
 }
 
-// Cornering stays on the tyres. Only the handbrake or a very harsh turn (full
-// lock and full throttle held at high speed) starts a drift, and letting go
-// of the steering ends one even with the throttle down.
+// Full throttle and steering alone cannot initiate a drift.
 for(let car=0;car<7;car++)for(const real of [true,false]){
  for(const kmh of [40,60]){
   const p=start(car);p.real=real;p.speed=kmh/3.6;syncRoadSpeed(p)
@@ -152,16 +150,16 @@ for(let car=0;car<7;car++)for(const real of [true,false]){
   assert(drift<.1&&worst<.3,'Car '+car+' drifted in an ordinary turn from '+kmh+' km/h')
  }
  const h=start(car);h.real=real;h.speed=130/3.6;syncRoadSpeed(h)
- let broke=false
- for(let i=0;i<300&&!broke;i++){drive(h,1/120,1,1);broke=h.drift>.5}
- assert(broke,'Car '+car+' never drifted in a very harsh turn')
+ drive(h,3,1,1)
+ assert.equal(h.drift,0)
+ assert.equal(h.points,0)
  const q=start(car);q.real=real;q.speed=75/3.6;syncRoadSpeed(q)
  drive(q,.35,1,1,true);drive(q,1,1,1)
  assert(Math.abs(q.slip)>.4,'Car '+car+' did not drift from the handbrake')
  drive(q,2,1,0)
  assert(q.drift<.15&&Math.abs(q.slip)<.06,'Car '+car+' kept drifting after the steering was released')
 }
-console.log('Drift only from the handbrake or a very harsh turn: OK')
+console.log('Drift only from the handbrake: OK')
 
 // Town corners are quick, and a held drift comes all the way round at speed.
 for(let car=0;car<7;car++){
@@ -175,17 +173,14 @@ for(let car=0;car<7;car++){
 }
 console.log('Quick corners and full drifts: OK')
 
-// A light trail brake on an analogue controller must not arm a drift.
-for(const car of [0,1,4,6,8]){
- const p=start(car);p.speed=95/3.6;syncRoadSpeed(p)
- drive(p,.35,-.15,.6);drive(p,.5,.8,1)
- assert(p.drift<.01,'Light braking triggered a drift on car '+car)
-}
-// Brake-tap entry: brake hard at speed, then turn in on the throttle.
-for(const car of [0,1,4,6,8]){
- const p=start(car);p.speed=95/3.6;syncRoadSpeed(p)
- drive(p,.35,-2,0);drive(p,.6,1,1)
- assert(p.drift>.5,'Car '+car+' ignored a brake tap: '+p.drift)
+// Both hard stops and gentle trail braking leave grip mode engaged.
+for(let car=0;car<14;car++)for(const setup of ['stock','grip','drift']){
+ for(const brake of [-.15,-2]){
+  const p=start(car);p.setup=setup;p.speed=95/3.6;syncRoadSpeed(p)
+  drive(p,.35,brake,.6);drive(p,2,1,1)
+  assert.equal(p.drift,0)
+  assert.equal(p.points,0)
+ }
 }
 // v2 road vehicles: each drives off, turns a corner and stops. Heavy
 // vehicles never enter the drift mode, even on the handbrake.

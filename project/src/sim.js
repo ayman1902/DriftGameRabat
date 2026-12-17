@@ -308,12 +308,12 @@ function tour(dt,go,turn,drift){
  }
  scoreSlide(p,dt,false)
 }
-function fly(dt,go,turn,up,roll,level){
+function fly(dt,go,turn,up,roll,level,rudder){
  turn=turn||0
  if(sportJet(p)||p.gearDown||p.crashed){
   if(p.crashed){p.boost=false;return}
   if(p.grounded){taxi(p,dt,go,turn,up);return}
-  wings(p,dt,go,turn,up,0,roll,level)
+  wings(p,dt,go,turn,up,0,roll,level,rudder)
   contactAir(p)
   return
  }
@@ -393,7 +393,7 @@ export function step(dt){
    const pull=held('Space',p.aircraftPitch?'ArrowDown':'ArrowUp')
    const dive=held(p.aircraftPitch?'ArrowUp':'ArrowDown')||(!sport&&held('KeyE','KeyQ'))
    const stick=(p.aircraftPitch?1:-1)*padInput.stickY
-   fly(dt,go||padInput.gas-padInput.brake,turn,Math.max(-1,Math.min(1,pull-dive+stick+(padInput.up||0))),roll,keys.has('KeyX'))
+   fly(dt,go||padInput.gas-padInput.brake,turn,Math.max(-1,Math.min(1,pull-dive+stick+(padInput.up||0))),roll,keys.has('KeyX'),held('Comma','Numpad1')-held('Period','Numpad3'))
  }
  else if(p.type===3)sail(p,dt,go,turn,boost,held('Space')-held('KeyX'))
  else if(p.trip)tour(dt,go,turn,space)

@@ -3,7 +3,7 @@
 // versions.
 const road=[
  ['Veloce GT','Sport coupe','A planted, quick-shifting coupe. Tap the handbrake as you turn to kick the rear out.', '627 Nm','7 gears','1,480 kg'],
- ['Azur RS','Drift coupe','Short wheelbase and a loose rear axle. Steer into a bend with power on to start a slide.', '480 Nm','6 gears','1,270 kg'],
+ ['Azur RS','Drift coupe','Short wheelbase and a loose rear axle. Tap the handbrake in a turn, then feed in power to hold the slide.', '480 Nm','6 gears','1,270 kg'],
  ['Atlas V8','Muscle car','Strong low-end torque with a slower transfer of weight. Brake early and carry the throttle through the exit.', '712 Nm','6 gears','1,770 kg'],
  ['Petit Taxi','Rabat city taxi','The little blue taxi from every Rabat street. Light, soft and nippy in traffic.', '200 Nm','5 gears','1,050 kg'],
  ['Police Patrol','Police sedan','Firm, quick and steady at speed. Press E for the siren.', '540 Nm','6 gears','1,560 kg'],

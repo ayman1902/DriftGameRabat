@@ -53,6 +53,21 @@ for(const roll of [false,true]){
  hold('KeyX');run(2);assert(Math.abs(p.bank)<.12)
 }
 
+// Rudder steers independently of bank. A pull through a continuous
+// roll bends the flight path while the pilot can still stop inverted.
+for(const [key,sign] of [['Comma',1],['Period',-1]]){
+ reset(places[0]);const start=p.yaw
+ hold(key);run(.85)
+ assert(sign*(p.yaw-start)>.04&&Math.abs(p.bank)<.02,'No independent rudder')
+ reset(places[0]);const y=p.y
+ hold('ArrowDown',sign>0?'KeyA':'KeyD')
+ let angle=0
+ for(let i=0;i<240&&angle<Math.PI-.08;i++){
+  step(1/120);angle+=sign*p.rollRate/120
+ }
+ hold();run(.2)
+ assert(Math.abs(p.bank)>2.8&&p.y>y+3&&!p.crashed,'Unable to pull and roll to inverted')
+}
 // With power held, the downhill half of the loop needs more vertical room.
 reset(places[0]);hold('KeyW','ArrowDown')
 let arcPowered=0
