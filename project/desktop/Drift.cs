@@ -174,7 +174,7 @@ internal sealed class GameWindow : Form {
             await Task.Delay(65);
             if(Int32.Parse(await core.ExecuteScriptAsync(time))-first>=milliseconds) return;
         }
-        string state = await core.ExecuteScriptAsync("document.getElementById('stat').textContent+' | paused menu '+!document.getElementById('menu').hidden+' | time '+document.getElementById('view').dataset.time");
+        string state = await core.ExecuteScriptAsync("(window.smokeError||'')+' '+document.getElementById('stat').textContent+' | paused menu '+!document.getElementById('menu').hidden+' | time '+document.getElementById('view').dataset.time");
         throw new Exception("Simulation stopped during a "+milliseconds+" ms input check: "+state);
     }
 
@@ -199,6 +199,7 @@ internal sealed class GameWindow : Form {
             var guided=await core.ExecuteScriptAsync("(()=>{const g=document.getElementById('guideCard');const open=g.open;if(open)g.close();return open})()");
             if(guided!="true") throw new Exception("First-time guide missing");
             string state = await core.ExecuteScriptAsync(@"(() => {
+              window.addEventListener('error',e=>{window.smokeError=e.message+' '+(e.error?.stack||'')});
               const canvas=document.querySelector('#view');
               if(!canvas)return {error:document.body.innerText.slice(0,256),url:location.href.slice(0,48)};
               const gl=canvas.getContext('webgl2');
