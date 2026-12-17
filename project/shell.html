@@ -79,6 +79,10 @@ p{color:#bfc0d9;line-height:1.5;margin:14px 0}
 .brand small{letter-spacing:1.4px}
 @media(max-width:1250px){#hint{font-size:11px;gap:5px;padding:9px 10px}#hint kbd{margin-left:3px}}
 #airInfo{position:absolute;left:50%;transform:translateX(-50%);top:25%;white-space:nowrap;padding:6px 10px;background:#09182abf;border-radius:5px;color:#b4ffeb;font:bold 13px monospace}
+#energy{position:absolute;left:50%;top:calc(50% + 32px);transform:translateX(-50%);padding:4px 9px;background:#091e27ce;color:var(--mint);border-radius:4px;white-space:nowrap;font:700 12px monospace;letter-spacing:.5px}
+#energy.loss{color:#ffc47c}
+@media(max-width:1400px){#flight:not([hidden]) ~ #hint{gap:5px;padding:8px 10px}#flight:not([hidden]) ~ #hint kbd{margin-left:1px;padding:3px 5px}}
+@media(max-width:1190px){#flight:not([hidden]) ~ #hint{bottom:2vh}#flight:not([hidden]) ~ #dash{bottom:12vh}}
 #flightState.critical{color:white!important;background:#b8203a;padding:7px 12px;font-size:16px}
 #nitro{font:italic 900 11px Arial;letter-spacing:.13em;color:var(--mint);margin:7px 0 0}#boost{margin:5px 0 10px}.boosting #nitro{color:#96e8ff}.boosting #fill{background:#80dfff}.boosting #num{text-shadow:0 0 30px #2a99ff}
 #lineup{grid-template-columns:repeat(8,1fr);gap:.55vw}#lineup button{font-size:clamp(11px,1.02vw,22px);padding:1.65vh .15em}
@@ -356,7 +360,7 @@ button.row:hover{background:#263255}
 <button title="3 · Raptor 22" aria-label="Jet">3<svg viewBox="0 0 34 28"><path d="M17 0l3 7 2 3 3 1 8 9-11-1 4 7-9-2-9 2 4-7-11 1 8-9 3-1 2-3z"/></svg></button>
 </div><button id="unstick" aria-label="Reset ride" title="Stuck? Reset ride · R">↻</button><button id="pause" aria-label="Pause and settings" title="Pause · Esc"></button></nav>
 <div id="guide" hidden><span id="symbol"></span><div><strong id="turn"></strong><span id="remaining"></span></div></div><div id="local"><canvas id="map" width="400" height="400"></canvas><div id="location"></div></div>
-<div id="flight" hidden><div id="horizon"></div><div id="vector"></div><div id="flightState"></div></div><div id="dash"><span id="gear">N</span><span id="num">000</span><span id="unit">KM/H</span><div id="nitro"></div><div id="boost"><div id="fill"></div></div><div id="stat"></div><div id="tach"><div id="tachbar"></div></div></div>
+<div id="flight" hidden><div id="horizon"></div><div id="vector"></div><div id="flightState"></div><div id="energy" hidden></div></div><div id="dash"><span id="gear">N</span><span id="num">000</span><span id="unit">KM/H</span><div id="nitro"></div><div id="boost"><div id="fill"></div></div><div id="stat"></div><div id="tach"><div id="tachbar"></div></div></div>
 <div id="airInfo" hidden></div><div id="hint"></div><div id="trip" hidden></div><div id="toast" hidden></div>
 </div>
 <div id="periscope" hidden></div>

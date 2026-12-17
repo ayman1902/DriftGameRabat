@@ -36,7 +36,7 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false,rudder
  if(!p.returning)p.lever=clamp(p.lever+power*dt*.55,0,1)
  const auto=p.returning?clamp(.41+(110-v)*.015,.05,1):p.lever
  p.throttle=damp(p.throttle,auto,2.35,dt)
- const braking=p.returning?v>134:power<0&&p.lever<.22
+ const braking=p.returning?v>134:p.speedBrake||power<0&&p.lever<.22
  p.brakeAir=damp(p.brakeAir,+braking,4,dt)
 
  // Like a fly-by-wire fighter, the arrows command a roll rate and the jet
@@ -102,16 +102,25 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false,rudder
  rotation.setFromEuler(angles.set(p.pitchRate*dt,yawRate*dt,p.rollRate*dt))
  q.multiply(rotation).normalize()
  const cl=p.loadG/pressure
- const drag=g*pressure*(.045+.055*cl*cl+.018*p.rudder**2+.17*separation+.13*p.brakeAir+(p.gearDown?.039:0))
+ // Induced drag rises with lift squared. Tight pulls cost more speed,
+ // particularly near the lift limit. Unloading lets the engine rebuild it.
+ const induced=fighter?.071+.011*smooth(Math.abs(cl),.82,peak):.055
+ const drag=g*pressure*(.045+induced*cl*cl+.018*p.rudder**2+.17*separation+.13*p.brakeAir+(p.gearDown?.039:0))
  const thrust=(jet.thrust*p.throttle**2+(p.boost?7:0))*(1-.72*smooth(v,...jet.fade))*rho/1.225
- p.ax=thrust-drag-g*forward.y
- p.speed=Math.max(1,v+p.ax*dt)
-
+ // Integrate the same midpoint path for gravity and altitude. In an
+ // unpowered glide v²/2 + g*h then falls by exactly the work of drag.
+ const oldVertical=forward.y
  forward.set(0,0,-1).applyQuaternion(q)
+ const rise=(oldVertical+forward.y)*.5
+ p.ax=thrust-drag-g*rise
+ p.speed=Math.max(1,v+p.ax*dt)
+ const meanSpeed=(v+p.speed)*.5
+ // Specific excess power, expressed as equivalent metres climbed per second.
+ p.energyRate=damp(p.energyRate||0,meanSpeed*(thrust-drag)/g,5,dt)
  angles.setFromQuaternion(q,'YXZ')
  const headingChange=wrap(angles.y-p.yaw)
  p.rate=headingChange/dt*horizontal
  p.yaw+=headingChange;p.bank=angles.z;p.flightPath=angles.x;p.pitch=angles.x
- p.x+=forward.x*p.speed*dt;p.z+=forward.z*p.speed*dt
- p.climb=forward.y*p.speed;p.y+=p.climb*dt
+ p.x+=forward.x*meanSpeed*dt;p.z+=forward.z*meanSpeed*dt
+ p.climb=forward.y*p.speed;p.y+=rise*meanSpeed*dt
 }

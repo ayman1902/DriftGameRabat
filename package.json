@@ -1,12 +1,12 @@
 {
   "name": "drift",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "An offline 3D driving and flight game set in Agdal, Rabat",
   "main": "project/game.js",
   "scripts": {
     "build": "node project/build.cjs",
     "verify": "npm test && npm run build && cd project && node tests/bundle.mjs",
-    "test": "cd project && node tests/route.mjs && node tests/city.mjs && node tests/impact.mjs && node tests/handling.mjs && node tests/controls.mjs && node tests/scenery.mjs && node tests/fleet.mjs && node tests/audio.mjs && node tests/boats.mjs && node tests/carrier.mjs && node tests/trip.mjs",
+    "test": "cd project && node tests/route.mjs && node tests/city.mjs && node tests/impact.mjs && node tests/handling.mjs && node tests/energy.mjs && node tests/controls.mjs && node tests/scenery.mjs && node tests/fleet.mjs && node tests/audio.mjs && node tests/boats.mjs && node tests/carrier.mjs && node tests/trip.mjs",
     "build:laptop": "node project/build.cjs && powershell.exe -NoProfile -File project/desktop/build.ps1",
     "release": "semantic-release"
   },

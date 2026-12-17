@@ -280,7 +280,12 @@ internal sealed class GameWindow : Form {
             var roll = await core.ExecuteScriptAsync("Math.round(Math.abs(Number(document.getElementById('view').dataset.roll))*57.3)");
             using(var shot=File.Create(Path.Combine(Program.Output,"acro.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
-            await core.ExecuteScriptAsync("key('KeyQ','keyup');key('KeyJ')");
+            await core.ExecuteScriptAsync("key('KeyQ','keyup');key('KeyZ')");
+            await HoldFor(680);
+            var energy = await core.ExecuteScriptAsync("document.getElementById('energy').hidden ? '' : document.getElementById('energy').textContent");
+            if(!energy.Contains("ENERGY -") || !(await core.ExecuteScriptAsync("document.getElementById('flightState').textContent")).Contains("AIR BRAKE"))
+                throw new Exception("Fighter airbrake or energy display failed: "+energy);
+            await core.ExecuteScriptAsync("key('KeyZ','keyup');key('KeyJ')");
             await HoldFor(260);
             using(var shot=File.Create(Path.Combine(Program.Output,"runway.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
@@ -303,7 +308,9 @@ internal sealed class GameWindow : Form {
             using (var shot = File.Create(Path.Combine(Program.Output,"drift.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
             await core.ExecuteScriptAsync("key('KeyA','keyup');key('KeyD')");
-            await HoldFor(1380);
+            // Let the rear tyres cross through zero slip and take a set on
+            // the other side before sampling the linked drift on the HUD.
+            await HoldFor(2100);
             string combo = await core.ExecuteScriptAsync("document.getElementById('trip').textContent");
             await core.ExecuteScriptAsync("key('KeyD','keyup');key('KeyW','keyup');key('KeyN');document.getElementById('pause').click()");
             string driftFps = await core.ExecuteScriptAsync("document.getElementById('performance').textContent");
@@ -324,7 +331,8 @@ internal sealed class GameWindow : Form {
             await Task.Delay(420);
             using (var shot = File.Create(Path.Combine(Program.Output,"menu.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
-            for (int i=0; i<6; i++) {
+            // Include the Médina and Agdal in the street previews.
+            for (int i=0; i<8; i++) {
                 await core.ExecuteScriptAsync("document.getElementById('places').children["+i+"].click();document.getElementById('jump').click()");
                 if(i==0)await core.ExecuteScriptAsync("document.querySelector('[aria-label=Jet]').click()");
                 if(i!=0)await core.ExecuteScriptAsync("document.querySelector('[aria-label=Car]').click()");
@@ -372,7 +380,7 @@ internal sealed class GameWindow : Form {
             for(int n=0;n<40&&!File.Exists(photo);n++)await Task.Delay(100);
             if(!File.Exists(photo)) throw new Exception("Photo was not saved");
             await core.ExecuteScriptAsync("key('Escape');key('Escape','keyup')");
-            File.WriteAllLines(Path.Combine(Program.Output,"test.txt"),new string[]{speed,bike,jet,fps,drift,combo,driftFps,sound,route,high,low,descent.ToString(),"Brake speed "+stopped,"Roll angle "+roll,"Street in rain "+streetFps});
+            File.WriteAllLines(Path.Combine(Program.Output,"test.txt"),new string[]{speed,bike,jet,fps,drift,combo,driftFps,sound,route,high,low,descent.ToString(),"Brake speed "+stopped,"Roll angle "+roll,"Airbrake "+energy,"Street in rain "+streetFps});
             if(Int32.Parse(stopped)>1 || Int32.Parse(roll)<84) throw new Exception("Service brake or aerobatic roll failed");
             if(route.IndexOf("Road route")==route.LastIndexOf("Road route")||!route.Contains("true")||state.Contains("\"cars\":0")||state.Contains("\"walkers\":0")||Int32.Parse(low)>=Int32.Parse(high)||descent>=0) throw new Exception("Route or flight input failed");
             if (!drift.Contains("DRIFT")||!combo.Contains("×2")||!sound.Contains("Muted")) throw new Exception("Drifting or effects test failed");

@@ -58,7 +58,8 @@ Bored? Pick a car, a jet or a boat and go. **Rabat Rush** is a free, offline 3D 
 - **Real crashes.** Cars push each other around by weight and spin when clipped. A wall hit on the nose or tail turns you, and hard knocks leave the engine smoking until you press **R**.
 - **Jump.** Three ramps in the Drift Park throw the car in the air and drop it back on its springs.
 - **Knock things over:** bins, café tables, fruit crates, road signs and cones fly and tumble when you hit them.
-- **Buildings with depth:** window ledges, iron grilles, shutters, balconies, awnings, roof mouldings and green tiles on the walls along the streets.
+- **Rabat architecture.** Look for blue and white Médina walls, green tiled roofs, horseshoe arches, stepped Art Deco stair towers and long balconies with cedar screens in Agdal.
+- **Street surfaces.** Worn lane paint, tyre tracks, tar repairs and terracotta borders on the pavement follow the bends in the road.
 - **A livelier Corniche:** surf rolling up the sand, parasols and bathers, surfers, gulls and café terraces in Yacoub El Mansour.
 - **A living city:** working traffic lights, petit taxis in traffic and the Rabat–Salé tramway on its real route through the Corniche, Agdal and the Médina.
 
@@ -183,6 +184,7 @@ Airspeed drops during sustained climbs. Increase power with **W** or ease off th
 | Jet ← / → | Roll into a bank, up to about 63°. Release and the jet holds the bank and keeps turning, like a fly-by-wire fighter. **X** levels the wings. Combine with ↓ or ↑ to climb or descend. |
 | A / D or Q / E | Continuous sport jet roll. Combine with pull for a climbing roll. |
 | Comma / Period or Numpad 1 / 3 | Fighter rudder left / right |
+| Z | Hold the fighter airbrake without changing the selected throttle. |
 | J / L / V | Runway start / landing practice / toggle landing gear |
 | Y | Cycle sunset, night, morning and noon |
 | K | Cycle clear, rain and fog |
@@ -213,6 +215,8 @@ The steering rack responds quickly to a direction change and becomes less sensit
 Gear changes interrupt torque briefly. The engine note, tachometer and driven wheels share a gearbox model. Rear tire speed changes independently of road speed, so locking or spinning the tires leaves less grip for cornering. The model uses the [force and slip relationship described by MathWorks](https://www.mathworks.com/help/sdl/ref/tireroadinteractionmagicformula.html) and ideas from [Stanford’s drift control research](https://ddl.stanford.edu/publications/journal/towards-automated-vehicle-control-beyond-stability-limits-drifting-along). Its tire curve, tuning and steering assistance are original game approximations.
 
 Watch the climb rate when reversing pitch. Changing the nose attitude takes effect before the climb reverses. Banking diverts some lift into the turn. A steep climb costs speed, and you can stall if you run out of lift. Release the climb key and increase power to recover. The game assists near terrain and the map edge.
+
+The fighter energy display shows the change in combined altitude and speed as equivalent metres of height per second. A negative value means the jet is losing energy. Ease out of a tight pull and add power to recover.
 
 The sport jet tracks its direction of travel with a quaternion. The simulation resolves gravity along the moving axes and tilts the lift vector as the plane banks. The same calculations drive turns, loops and inverted flight. The arrows and free roll both command a roll rate, and the jet holds its bank when you release them. Only Level (X), auto-return and the landing configuration fly the wings level. A coordinated descending turn reduces lift while keeping the turn in the requested direction.
 

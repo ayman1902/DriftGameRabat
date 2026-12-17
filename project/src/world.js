@@ -3,11 +3,12 @@ import {planting} from './planting.js'
 import * as T from 'three'
 import {data,pad,lands,roads,rand,pick,reseed,obstacle,nearest,nearby,inside} from './island.js'
 import {Batch,paint,glow} from './art.js'
-import {facade,storefront,entrances,streetSurface,masonry} from './textures.js'
+import {facade,storefront,entrances,streetSurface,roadRepeat,paving,masonry} from './textures.js'
 import {monuments,reserved,covers} from './monuments.js'
 import {ramparts} from './ramparts.js'
 import {riverside} from './riverside.js'
 import {facadeDetail} from './facades.js'
+import {columns,wallRepeat,fitsFrontage,frontage,pavilion} from './architecture.js'
 import {landmarks} from './landmarks.js'
 // Detail sectors: their size, when they load and when they are dropped, in metres.
 const SECTOR=450,SKYLINE=600,NOW=330,LOAD=600,DROP=900
@@ -61,12 +62,12 @@ export function world(scene){
  const solid=surface(), detail=surface(),leaves=surface(),stone=surface(masonry()),shops=surface(storefront())
  const {crown,frond}=planting(surface)
  const close=m=>m===leaves||m===detail||m===crown||m===frond
- const windows=[0,1,2,3,4,5].map(i=>surface(facade(i),{emissiveMap:facade(i,true),emissive:0xffffff,emissiveIntensity:0}))
- windows.forEach((m,i)=>weathered(mats[m],windowLights([5,5,5,6,4,4][i])))
+ const windows=columns.map((_,i)=>surface(facade(i),{emissiveMap:facade(i,true),emissive:0xffffff,emissiveIntensity:0}))
+ windows.forEach((m,i)=>weathered(mats[m],windowLights(columns[i])))
  const doors=surface(entrances())
  weathered(mats[doors]);weathered(mats[shops],shopLights)
  // The old town by the river mouth.
- const medina=(x,z)=>x>-1200&&x<1847&&z<-480
+ const medina=(x,z)=>x>-1200&&x<1847&&z<-480||x>-730&&x<160&&z< -215
  const pools=mats.push(new T.MeshBasicMaterial({map:glow,vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}))-1
  mats[shops].emissiveMap=mats[shops].map;mats[shops].emissive.set(0xffd49a)
  const lighting=night=>{
@@ -89,7 +90,7 @@ export function world(scene){
    }
    #include <fog_fragment>`)
  }
- const flat=surface()
+ const flat=surface(),walk=surface(paving())
  // The Mohammed VI Tower shows through the haze from all over the city.
  const tall=surface()
  mats[tall].onBeforeCompile=shader=>{
@@ -139,20 +140,29 @@ export function world(scene){
  for(const q of data.beaches||[])tile(q,.02,pick([0xe4cf9f,0xdfc897,0xe8d6aa]))
  for(const road of roads){
   const {w,poly:q,bridge}=road
-  const color=0xffffff,mat=asphalt[w>13?2:w>=8?1:0]
-  let prev,dist=0,y=.064+w*.0012+rand(.0001,.0027)
+  const mat=asphalt[w>13?2:w>=8?1:0]
+  const color=pick([0xf7f6f4,0xe9e8e5,0xffffff,0xf5f2ed,0xf6f8fc])
+  const path=bridge?0xc6c9ce:pick([0xf5ebdf,0xffffff,0xeee6d6])
+  const height=.046+rand(0,.003),y=.064+w*.0012+rand(.0001,.0027)
+  let prev,dist=rand(0,roadRepeat)
   for(let i=0;i<q.length;i+=2){
    let x=q[i],z=q[i+1],a=Math.max(0,i-2),c=Math.min(q.length-2,i+2)
    let yaw=Math.atan2(q[a]-q[c],q[a+1]-q[c+1]),cos=Math.cos(yaw),sin=Math.sin(yaw)
    const row=(d,h)=>[x+d*cos,h,z-d*sin]
-   const next=[row(-w/2-2.45,.046),row(-w/2,y),row(w/2,y),row(w/2+2.45,.046)]
+   const next=[row(-w/2-2.45,height),row(-w/2,y),row(w/2,y),row(w/2+2.45,height)]
    if(prev){
     const dx=x-q[a],dz=z-q[a+1],len=Math.hypot(dx,dz)
-    let b=get(x,z,flat)
-    b.quad(prev[0],prev[3],next[3],next[0],bridge?0xa39c89:0xcbc1ac)
-    get(x,z,mat).quad(prev[1],prev[2],next[2],next[1],color,1,len/10,dist/10%1)
+    const level=(p,h)=>[p[0],h,p[2]]
+    // Keep both sides below crossing roads. The first UV column always
+    // meets the kerb and the joints continue around bends.
+    const pavement=get(x,z,walk)
+    for(const s of [0,3]){
+      const inner=s===0?1:2
+      pavement.quad(level(prev[inner],height),prev[s],next[s],level(next[inner],height),path,1,len/2.45,dist/2.45%1)
+    }
+    get(x,z,mat).quad(prev[1],prev[2],next[2],next[1],color,1,len/roadRepeat,dist/roadRepeat%1)
     if(bridge)for(let s of [0,3]){
-      const level=(p,h)=>[p[0],h,p[2]]
+      const b=get(x,z,flat)
       b.quad(level(prev[s],-.76),level(next[s],-.76),level(next[s],.24),level(prev[s],.24),0xbebcb2)
       for(let h of [.54,.86])b.quad(level(prev[s],h),level(next[s],h),level(next[s],h+.068),level(prev[s],h+.068),0x56636a)
       for(let j=0;j<len;j+=5)box(prev[s][0]+dx*j/len,.14,prev[s][2]+dz*j/len,.09,.82,.1,0x41464b)
@@ -169,7 +179,6 @@ export function world(scene){
   if(!sectors.has(key))sectors.set(key,{x:(i+.5)*SECTOR,z:(j+.5)*SECTOR,blocks:[],trees:[],streets:[],meshes:null})
   return sectors.get(key)
  }
- const wallWidth=q=>Math.max(.25,Math.round(q/4.1)/4)
  function raise([floors,q,kind=0],index){
   if(covers(q))return
   reseed(index*7919+101)
@@ -182,21 +191,25 @@ export function world(scene){
   // OSM building types: 1 mosque, 2 school, 3 shops, 4 house, 0 flats.
   const mosque=kind===1,school=kind===2
   const old=medina(x,z)&&!mosque&&!school&&rand()<.78
-  const style=old?5:mosque?1:school?2:floors<3?pick([1,2,3,5]):pick([0,0,1,3,4,4])
+  // Bias neighbourhoods towards different silhouettes without assigning
+  // the same frontage to every block along a street.
+  const agdal=x> -2600&&x<0&&z>1700,centre=Math.abs(x)<1700&&z<1700
+  const style=old?5:mosque?1:school?2:floors<3?pick([1,2,3,5]):
+   agdal?pick([4,4,3,0,4,1]):centre?pick([0,0,1,3,0,4]):pick([0,1,2,3,4,4])
   const mat=windows[style]
   // Rabat palette: mostly white and cream, with ochre, sand and rose walls.
   const tint=old?pick([0xffffff,0xfdfaf3,0xf6efe0]):mosque?0xfbf7ee:school?pick([0xe9c9a1,0xf0d7b0,0xe8c39a]):rand()<(kind===4?.75:.62)?pick([0xffffff,0xfbeedc,0xf7eed9,0xf8efe5,0xfffbf3]):
     pick([0xf0d7b0,0xe9c9a1,0xf2dccb,0xe8d2c4,0xdfe3dc,0xf3e2bd])
-  const roof=pick([0xd8d3c8,0xe4e0d6,0xcfc8ba,0xc9bfae,0xdcd5c9])
-  const store=kind===3||!mosque&&!school&&floors>2&&rand()<(kind===4?.3:.73)
+  const roof=old?pick([0xfff9ea,0xefe4cc,0xe6daca]):pick([0xd8d3c8,0xe4e0d6,0xcfc8ba,0xc9bfae,0xdcd5c9,0xcf997a])
+  const store=kind===3||!mosque&&!school&&floors>2&&rand()<(kind===4?.24:old?.32:.65)
   const entry=!store&&!mosque&&floors>1
   const start=store?3.65:entry?3.35:0
   // Many medina walls are painted blue at street level.
-  const lower=old&&rand()<.45?0x8dbbe8:tint
+  const lower=old&&rand()<.73?pick([0x71abd9,0x91c8f3,0x729fd4]):tint
   // Whole-number texture offsets: invisible by day, they tell the shader
   // which building (and which shop) a lit window belongs to.
   const lightsAt=8*(index%61)+1,shopAt=2*(index%997),shopsAt=[]
-  const band=mosque?0x1f6f4a:school?0x905239:pick([0x236457,0x2f526a,0x905239,0xb5862f,0x3c6e8f])
+  const band=mosque?0x1f6f4a:school?0x905239:old?pick([0x20588e,0x236457]):pick([0x236457,0x2f526a,0x905239,0xb5862f,0x3c6e8f])
   edge(q,(a,b,c,d)=>{
    const width=Math.hypot(a-c,b-d)
    if(width<.2)return
@@ -210,11 +223,11 @@ export function world(scene){
     f.tri([c,0,d],[c,start,d],[a,start,b],paint,[r,v],[r,v+1],[offset,v+1])
     if(store)shopsAt.push(offset,r)
    }
-   get(x,z,mat).quad([a,start,b],[c,start,d],[c,h,d],[a,h,b],tint,wallWidth(width),(floors-(start?1:0))/4,lightsAt)
+   get(x,z,mat).quad([a,start,b],[c,start,d],[c,h,d],[a,h,b],tint,wallRepeat(width),(floors-(start?1:0))/4,lightsAt)
    get(x,z).quad([a,h,b],[c,h,d],[c,h+.57,d],[a,h+.57,b],0xf7eddd)
   })
   tile(q,h,roof,solid)
-  const cx=(bound.l+bound.r)/2,cz=(bound.k+bound.f)/2
+  const cx=(bound.l+bound.r)/2,cz=(bound.k+bound.f)/2,span=Math.min(bound.r-bound.l,bound.f-bound.k)
   // Tall blocks get a set-back penthouse storey, which breaks up the skyline.
   let top=null
   if(!mosque&&floors>=5&&rand()<.6){
@@ -231,11 +244,15 @@ export function world(scene){
    edge(top,(a,b,c,d)=>{
     const width=Math.hypot(a-c,b-d)
     if(width<.2)return
-    get(x,z,mat).quad([a,h,b],[c,h,d],[c,ph,d],[a,ph,b],tint,wallWidth(width),1/4,lightsAt+5)
+    get(x,z,mat).quad([a,h,b],[c,h,d],[c,ph,d],[a,ph,b],tint,wallRepeat(width),1/4,lightsAt+5)
     get(x,z).quad([a,ph,b],[c,ph,d],[c,ph+.4,d],[a,ph+.4,b],0xf7eddd)
    })
    tile(top,ph,roof,solid);obstacle(top,ph+.4)
-  }else if(mosque){
+  }else if(span>6&&inside(q,cx,cz)&&(mosque||(style===1||style===2||old)&&index%3===0)){
+   const cap=pavilion(get(x,z),q,h,cx,cz,span,inside,mosque)
+   if(cap){top=cap.poly;obstacle(top,cap.h)}
+  }
+  if(mosque){
    // Moroccan minaret: a square shaft with a green tile band, a lantern
    // and a gilded finial, at the corner of the prayer hall.
    const mx=q[0]+(cx-q[0])*Math.min(1,4/Math.max(1,Math.hypot(cx-q[0],cz-q[1]))),mz=q[1]+(cz-q[1])*Math.min(1,4/Math.max(1,Math.hypot(cx-q[0],cz-q[1])))
@@ -249,10 +266,11 @@ export function world(scene){
    box(mx,top+4.7,mz,.55,.55,.55,0xe8c25a)
    for(const k of [-1,1])box(mx+k*2.12,top-9,mz,.06,3.2,1.1,0x2a5a4a)
    obstacle([mx-2.2,mz-2.2,mx+2.2,mz-2.2,mx+2.2,mz+2.2,mx-2.2,mz+2.2],top+5)
-  }else if(rand()<.74&&inside(q,cx,cz))box(cx,h,cz,3.7,rand(.65,2.55),3,0xcbbeaa)
-  sector(x,z).blocks.push({q,kind,floors,h,old,store,start,band,top,cx,cz,span:Math.min(bound.r-bound.l,bound.f-bound.k),wide:bound.r-bound.l,deep:bound.f-bound.k,seed:index*104729+7,shopAt,shopsAt})
+  }else if(!top&&rand()<.74&&inside(q,cx,cz))box(cx,h,cz,3.7,rand(.65,2.55),3,0xcbbeaa)
+  sector(x,z).blocks.push({q,kind,style,floors,h,old,store,start,band,top,cx,cz,span,wide:bound.r-bound.l,deep:bound.f-bound.k,seed:index*104729+7,shopAt,shopsAt})
  }
- function dress({q,kind,floors,h,old,store,start,band,top,cx,cz,span,wide,deep,seed,shopAt,shopsAt}){
+ function dress(block){
+  const {q,kind,style,floors,h,old,store,start,band,top,cx,cz,span,wide,deep,seed,shopAt,shopsAt}=block
   reseed(seed)
   const mosque=kind===1,x=q[0],z=q[1],fh=(h-start)/Math.max(1,floors-(start?1:0))
   let wall=0
@@ -280,16 +298,23 @@ export function world(scene){
        }
       }
      }
-     if(store&&width>5&&width<61&&reach<13){
+     const streetFront=fitsFrontage(width)&&reach<17
+     if(streetFront)frontage(get(a,b,detail),pt,width,block)
+     if(store&&width>5&&width<61&&reach<13&&!(streetFront&&(style===1||style===2||old))){
       const rail=get(a,b,detail)
       const color=pick([0x203e3d,0xac4731,0x282f3e,0x245568,0xa67543])
-      for(let p=.16;p+1.8<width;p+=5.4){
-       const end=Math.min(p+5.12,width-.09)
+      const bay=width/((to-from)*8)
+      for(let p=.13;p<width;p+=bay){
+       const end=p+bay-.26
        rail.quad(pt(p,0,2.55),pt(end,0,2.55),pt(end,.96,2.26),pt(p,.96,2.26),color)
        rail.quad(pt(p,.96,2.26),pt(end,.96,2.26),pt(end,.96,2.08),pt(p,.96,2.08),color)
        rail.quad(pt(p,.96,2.14),pt(end,.96,2.14),pt(end,.96,2.11),pt(p,.96,2.11),0xf4dcac)
+       if(seed%3===1)for(let k=0;k<12;k+=2){
+        const l=p+(end-p)*k/12,r=l+(end-p)/12
+        rail.quad(pt(l,0,2.565),pt(r,0,2.565),pt(r,.965,2.275),pt(l,.965,2.275),0xffedce)
+       }
       }
-      for(let y=start+.07;y<h-1;y+=2*fh){
+      if(style!==4)for(let y=start+.07;y<h-1;y+=2*fh){
        rail.quad(pt(.02,0,y),pt(width-.02,0,y),pt(width-.02,.54,y),pt(.02,.54,y),0xd1bfab)
        rail.quad(pt(.02,.54,y),pt(width-.02,.54,y),pt(width-.02,.54,y+.18),pt(.02,.54,y+.18),0xf7e7d8)
       }
@@ -302,31 +327,9 @@ export function world(scene){
      // Roof terrace parapet: inner face and cap, so roofs read from the air.
      base.quad(pt(width,-.28,h),pt(0,-.28,h),pt(0,-.28,h+.57),pt(width,-.28,h+.57),0xd9cfbf)
      base.quad(pt(0,0,h+.57),pt(width,0,h+.57),pt(width,-.28,h+.57),pt(0,-.28,h+.57),0xfdf6ea)
-     // Tile ledges and shaded porticoes along street edges.
-     if(width>6&&width<55&&(Math.abs(a+c)%5<2||Math.hypot(a-data.places[0][1],b-data.places[0][2])<190)&&reach<12){
-      const bld=get(a,b,detail),bays=Math.min(5,Math.max(1,Math.floor(width/5.3))),span=width/bays
-      const trim=floors%3===0?0x236457:floors%3===1?0x2f526a:0x905239
-      function stripFace(l,r,out,y,t,col){
-       bld.quad(pt(l,out,y),pt(r,out,y),pt(r,out,y+t),pt(l,out,y+t),col)
-      }
-      stripFace(0,width,.08,h-.21,.22,trim)
-      for(let j=0;j<bays;j++){
-       const u=span*(j+.5),left=u-span*.36,right=u+span*.36
-       if(store&&floors%2===0){
-        const rad=span*.48
-        for(let n=0;n<8;n++){
-         const top=t=>pt(u+rad*Math.cos(t),1.04,1.82+1.17*Math.sin(t))
-         const from=n*Math.PI/8,to=(n+1)*Math.PI/8
-         bld.quad(top(from),top(to),pt(u+rad*Math.cos(to),1.04,3.19),pt(u+rad*Math.cos(from),1.04,3.19),0xf7e8ce)
-        }
-        stripFace(u-rad-.12,u-rad+.12,1.04,0,1.85,0xf9eccc)
-        stripFace(u-rad-.13,u-rad+.13,1.05,0,.78,trim)
-       }
-      }
-     }
      // Deep street-facing stair bays with coloured glazing and a
      // projecting roof. Different buildings alternate fins and sun screens.
-     if(!old&&!mosque&&floors>=3&&width>10&&width<44&&reach<16&&seed%3!==0){
+     if(style===3&&floors>=3&&width>10&&width<44&&reach<16&&seed%3!==0){
       const shell=get(a,b,detail),mid=width*(seed%2?.31:.67)
       const face=(u,v,out,y,t,col)=>shell.quad(pt(u,out,y),pt(v,out,y),pt(v,out,t),pt(u,out,t),col)
       const sky=seed%5<2?0x38626b:0x314b5d
@@ -431,7 +434,7 @@ export function world(scene){
   outer=outskirts((q,floors,seed)=>{
    const x=q[0],z=q[1],h=floors*STOREY+BASE
    const wall=get(x,z,windows[3]),tint=colours[seed%colours.length]
-   edge(q,(a,b,c,d)=>wall.quad([a,0,b],[c,0,d],[c,h,d],[a,h,b],tint,wallWidth(Math.hypot(c-a,d-b)),floors/4,8*(seed%61)+1))
+   edge(q,(a,b,c,d)=>wall.quad([a,0,b],[c,0,d],[c,h,d],[a,h,b],tint,wallRepeat(Math.hypot(c-a,d-b)),floors/4,8*(seed%61)+1))
    const corner=i=>[q[i],h,q[i+1]]
    get(x,z,solid).quad(corner(0),corner(2),corner(4),corner(6),0xd8cdbc)
   })
@@ -448,7 +451,7 @@ export function world(scene){
    if(!b.count)continue
    const mesh=b.mesh(mats[m])
    b.pos=b.rgb=b.uv=null
-   mesh.castShadow=m!==pools&&m!==flat&&m!==foot&&!asphalt.includes(m)
+   mesh.castShadow=m!==pools&&m!==flat&&m!==walk&&m!==foot&&!asphalt.includes(m)
    if(m===foot)mesh.renderOrder=1
    mesh.receiveShadow=m!==leaves&&m!==crown&&m!==frond
    mesh.userData.range=close(m)?355:0

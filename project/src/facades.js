@@ -4,16 +4,17 @@
 // around the camera, so the whole city never sits in memory at once.
 import * as T from 'three'
 import {Batch} from './art.js'
+import {columns,stairColumn,wallRepeat,fitsFrontage} from './architecture.js'
 
 const CELL=96,NEAR=150,FAR=230
 // Window layout of each painted facade, in pixels of its 1024 by 256 floor.
 const layouts=[
- {n:5,half:57.5,top:56,bottom:191},
- {n:5,half:44.5,top:40,bottom:191,shutter:0x295f75},
- {n:5,half:44.5,top:40,bottom:191},
- {n:6,half:44.5,top:56,bottom:212,shutter:0x3b5b50},
- {n:4,half:90,top:66,bottom:198},
- {n:4,half:34,top:88,bottom:190}
+ {half:57.5,top:56,bottom:191},
+ {half:44.5,top:40,bottom:191,shutter:0x295f75},
+ {half:44.5,top:40,bottom:191},
+ {half:44.5,top:56,bottom:212,shutter:0x3b5b50},
+ {half:90,top:66,bottom:198},
+ {half:34,top:88,bottom:190}
 ]
 const stone=0xf4ecdd,iron=0x2b3136,white=0xfdf8ee,pot=0x9c5f42
 const cloth=[0xb5433a,0x2f6f57,0x2d5b86,0xc08a2e,0xd9d2c3]
@@ -47,8 +48,9 @@ export function facadeDetail(scene){
   const bars=(s0,s1,o,y0,y1,step,col)=>{
    for(let s=s0;s<=s1+.001;s+=step)face(s-.016,s+.016,o,y0,y1,col)
   }
-  const layout=layouts[style],n=layout.n
-  const repeat=Math.max(.25,Math.round(width/4.1)/4),unit=width/repeat/1024
+  const layout=layouts[style],n=columns[style],stair=stairColumn(style,width,floors)
+  const terraces=style===4&&fitsFrontage(width)&&floors>=3
+  const repeat=wallRepeat(width),unit=width/repeat/1024
   const storeys=floors-(start?1:0),fh=(h-start)/storeys
   if(storeys<1)return
   const half=layout.half*unit
@@ -58,10 +60,10 @@ export function facadeDetail(scene){
    const top=base+fh*(1-layout.top/256),bottom=base+fh*(1-layout.bottom/256)
    for(let j=0;(j+.5)/n<repeat;j++){
     const s=(j+.5)*1024/n*unit,col=j%n
-    if(s-half<.1||s+half>width-.1)continue
+    if(s-half<.1||s+half>width-.1||j===stair)continue
     // The medina texture leaves some bays as plain wall.
     if(style===5&&(row*5+col*3)%7===6)continue
-    const balcony=(start>0||k>0)&&(style===0||style===3||(style===1||style===2)&&col===2||style===4&&col%2===0&&flats<.7)
+    const balcony=(start>0||k>0)&&(style===0||style===3||(style===1||style===2)&&col===2||style===4&&!terraces&&col%2===0&&flats<.7)
     // Head, sill and jambs give the window a real reveal.
     ledge(s-half-.09,s+half+.09,top,top+.13,style===4?.13:.1,style===4?0xd5d0c6:stone)
     if(!balcony){

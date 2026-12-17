@@ -128,6 +128,13 @@ export function hud(p){
  }
  if(fly){
   $('horizon').style.transform='translateY('+climbOffset(p)+'px) rotate('+p.bank+'rad)'
+  const energy=$('energy')
+  energy.hidden=craft(p).kind!=='fighter'||p.grounded||p.crashed||!!p.warning
+  if(!energy.hidden){
+   const rate=Math.round(p.energyRate)
+   energy.textContent='ENERGY '+(rate>0?'+':'')+rate+' M/S'
+   energy.classList.toggle('loss',rate< -2)
+  }
   $('flightState').classList.toggle('critical',!!p.warning&&!p.grounded)
   $('flightState').textContent=p.warning?p.warning:p.returning?'RETURNING':p.stall?'STALL  •  POWER UP':p.recovery?'RECOVERING':heli?(p.grounded?(p.rotor<.92?'ROTOR '+Math.round(p.rotor*100)+'%':'ON THE PAD'):Math.abs(p.speed)<4?'HOVER':speedOf(p.speed)+' '+$('unit').textContent):(p.loadG.toFixed(1)+' G   '+(p.brakeAir>.4?'AIR BRAKE':Math.round(p.bank*57.3)+'° BANK'))
   $('flightState').style.color=p.stall||p.recovery?'#ffbd71':''
@@ -161,7 +168,7 @@ export function hints(fly,p){
   $('hint').hidden=false;clearTimeout(timer2);timer2=null;return
  }
  const pitch=p?.aircraftPitch===false?'↑ Climb   ↓ Dive':'↓ Pull up   ↑ Dive'
- const plane='<kbd>'+pitch+'</kbd> <kbd>← →</kbd> Bank <kbd>W S</kbd> Power'+(p&&sportJet(p)?' <kbd>A D</kbd> Roll':'')+(p&&craft(p).kind==='fighter'?' <kbd>, .</kbd> Yaw':'')+' <kbd>V</kbd> Gear <kbd>J L</kbd> Runway'
+ const plane='<kbd>'+pitch+'</kbd> <kbd>← →</kbd> Bank <kbd>W S</kbd> Power'+(p&&sportJet(p)?' <kbd>A D</kbd> Roll':'')+(p&&craft(p).kind==='fighter'?' <kbd>, .</kbd> Yaw <kbd>Z</kbd> Airbrake':'')+' <kbd>V</kbd> Gear <kbd>J L</kbd> Runway'
  $('hint').innerHTML=(fly?plane:p?.type===1?'<kbd>W + X</kbd> Wheelie <kbd>S</kbd> Brake <kbd>A D</kbd> Steer':'<kbd>W</kbd> Gas <kbd>S</kbd> Brake <kbd>A D</kbd> Steer <kbd>Space</kbd> Drift <kbd>Shift</kbd> Nitro')+' <kbd>M</kbd> Map'
  $('hint').hidden=false;clearTimeout(timer2);timer2=null
 }

@@ -1,5 +1,6 @@
 import {paint} from './art.js'
 import {rand,pick} from './island.js'
+import {columns} from './architecture.js'
 // A four-storey repeating facade, with baked recesses, grilles and balcony shadows.
 function mosaic(c,y,size,width){
  for(let x=0,i=0;x<width;x+=size,i++){
@@ -12,6 +13,7 @@ function mosaic(c,y,size,width){
 }
 export function facade(style,lights=false){
  return paint(1024,1024,(c,w,h)=>{
+  const n=columns[style]
   let stone=style===2?'#e9ba88':'#f8f1df',frame=style===1?'#295f75':style===3?'#3b5b50':'#625549'
   function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
   // A lit room seen through the glass: brighter under the ceiling lamp, with
@@ -38,7 +40,7 @@ export function facade(style,lights=false){
   if(style===4){
    if(!lights){grain('#ece7dc');for(let f=0;f<4;f++){rect(0,f*256,w,20,'#cbc4b6');rect(0,f*256+20,w,5,'#3b2a1a30')}}
    else rect(0,0,w,h,'black')
-   for(let row=0;row<4;row++)for(let j=0;j<4;j++){
+   for(let row=0;row<4;row++)for(let j=0;j<n;j++){
     const x=j*256+38,y=row*256+66
     if(lights){room(x,y,180,132,j+row);rect(x+87,y,6,132,'black');continue}
     rect(x-8,y-10,196,152,'#8f969c')
@@ -54,7 +56,6 @@ export function facade(style,lights=false){
   }
   // Medina houses: whitewash, small barred windows and painted shutters.
   if(style===5){
-   const n=4
    if(!lights){
     grain('#f8f5ee')
     for(let i=0;i<60;i++)rect(rand(0,w),rand(0,h),rand(30,130),rand(14,70),i%2?'#d8cdb814':'#ffffff30')
@@ -77,7 +78,7 @@ export function facade(style,lights=false){
   }
   if(lights){
    rect(0,0,w,h,'black')
-   const n=style===3?6:5,wide=style===0?115:89,high=style===3?156:135
+   const wide=style===0?115:89,high=style===3?156:135
    for(let row=0;row<4;row++)for(let j=0;j<n;j++){
     const x=(j+.5)*w/n,top=row*256+56
     room(x-wide/2,top,wide,high,j+row*3)
@@ -88,7 +89,7 @@ export function facade(style,lights=false){
   }
   rect(0,0,w,h,stone)
   for(let i=0;i<145000;i++)rect(rand(0,w),rand(0,h),rand(1,2.3),rand(1,3.4),i%2?'#402b1412':'#ffffff29')
-  const n=style===3?6:5,d=w/n
+  const d=w/n
   for(let floor=0;floor<4;floor++){
    let y=floor*256
    rect(0,y,w,14,'#593d2720');rect(0,y,w,4,'#52321540')
@@ -176,7 +177,7 @@ export function storefront(){
    for(let i=0;i<8;i++){
     c.save();c.translate(i*256,0)
     c.fillStyle='#dfd6c4';c.fillRect(0,0,256,256)
-    const hue=['#244c43','#277465','#84382d','#2f5170'][i%4]
+    const hue=['#244c43','#17725b','#873728','#2f5170','#813d2f','#704562','#995525','#194c58'][i]
     c.fillStyle=hue;c.fillRect(9,27,238,55)
     c.textAlign='center';c.fillStyle='#fff1cb';c.font=i%2?'bold 34px Tahoma':'bold 24px Arial';c.fillText(labels[i],128,64,221)
     let g=c.createLinearGradient(0,77,0,256)
@@ -185,7 +186,20 @@ export function storefront(){
     for(let k=0;k<14;k++){c.fillStyle=k%2?hue:'#efdeb9';c.fillRect(9+17*k,82,17,23)}
     c.fillStyle='#16141896';c.fillRect(14,105,228,24)
     mosaic(c,4,16,256)
-    for(let row=0;row<3;row++){
+    const cafe=i===0||i===3||i===7
+    if(cafe){
+     // Two arched glazed doors with brass frames and a marble kick plate.
+     for(const x of [24,133]){
+      c.beginPath();c.arc(x+49,166,49,Math.PI,2*Math.PI)
+      c.lineTo(x+98,249);c.lineTo(x,249);c.closePath()
+      c.fillStyle='#172328';c.fill()
+      c.strokeStyle='#b78c53';c.lineWidth=5;c.stroke()
+      c.fillStyle='#493323';c.fillRect(x,209,98,40)
+      c.fillStyle='#b78c53';c.fillRect(x+47,118,4,132);c.fillRect(x,163,98,4)
+      c.fillStyle='#ffffff20';c.fillRect(x+6,168,36,38)
+     }
+     c.fillStyle='#b49b76';c.fillRect(11,249,234,7)
+    }else for(let row=0;row<3;row++){
      c.fillStyle='#907456';c.fillRect(18,164+row*28,216,4)
      for(let j=0;j<17;j++){
       c.fillStyle=['#b47c48','#ceaa72','#36595b','#c87849','#ded6a7'][(row*4+j+3*i)%5]
@@ -199,39 +213,102 @@ export function storefront(){
      c.fillStyle=warm;c.fillRect(x-46,107,92,90)
      c.fillStyle='#fff2ba';c.fillRect(x-8,126,16,4)
     }
-    c.fillStyle='#182d39a9';c.fillRect(72,117,53,139)
-    c.fillStyle='#fde0a5';c.fillRect(113,173,3,27)
-    for(let j=0;j<5;j++){c.fillStyle='#222526';c.fillRect(14+j*56,105,5,151)}
+    if(!cafe){
+     c.fillStyle='#182d39a9';c.fillRect(72,117,53,139)
+     c.fillStyle='#fde0a5';c.fillRect(113,173,3,27)
+     for(let j=0;j<5;j++){c.fillStyle='#222526';c.fillRect(14+j*56,105,5,151)}
+    }
+    if(i===1){
+     c.fillStyle='#ebfff0';c.fillRect(148,140,64,64)
+     c.fillStyle='#0d915b';c.fillRect(170,145,20,54);c.fillRect(153,162,54,20)
+    }
     c.restore()
    }
  })
 }
-export function streetSurface(kind){
- return paint(768,1024,(c,w,h)=>{
-  const im=c.createImageData(w,h)
-  const lanes=kind===2?4:kind===1?2:1
-  for(let x=0;x<w;x++){
-   let t=x/w,rut=Math.pow(Math.sin(t*lanes*Math.PI*2),6)
-   let grain=rand(-2,2)-rut*10+Math.max(0,.067-Math.min(t,1-t))*230+2*Math.sin(18*t)
-   for(let y=0;y<h;y++){
-    const i=4*(y*w+x),v=75+grain+rand(-23,22)+Math.sin(y*.041+x*.05)*2+Math.sin(x*.067-y*.01)*1.5
-    im.data[i]=v;im.data[i+1]=v+1;im.data[i+2]=v+3;im.data[i+3]=255
+// Interpolate a wrapping grid at several scales. Broad differences in the
+// aggregate stay visible even when the fine grain is lost to mipmapping.
+function weathering(w,h){
+ const field=new Float32Array(w*h)
+ for(const [step,amount] of [[128,10],[32,7],[8,6],[2,9]]){
+  const cols=w/step,rows=h/step
+  const noise=Float32Array.from({length:cols*rows},()=>rand(-amount,amount))
+  for(let y=0;y<h;y++){
+   const j=Math.floor(y/step),next=(j+1)%rows,t=y%step/step
+   const sample=x=>noise[j*cols+x]*(1-t)+noise[next*cols+x]*t
+   let a=sample(0)
+   for(let x=0;x<cols;x++){
+    const b=sample((x+1)%cols),slope=(b-a)/step,i=y*w+x*step
+    for(let k=0;k<step;k++)field[i+k]+=a+k*slope
+    a=b
    }
   }
+ }
+ return field
+}
+export const roadRepeat=30
+export function streetSurface(kind){
+ return paint(768,1536,(c,w,h)=>{
+  const im=c.createImageData(w,h),pixels=im.data,field=weathering(w,h)
+  const lanes=[2,2,4][kind],metres=[6.8,10.5,13.6][kind],scale=w/metres
+  const wear=new Float32Array(w),dust=new Float32Array(w)
+  const lines=new Uint8Array(w)
+  for(let x=0;x<w;x++){
+   const edge=Math.min(x,w-x)/scale,lane=Math.abs(x/w*lanes%1-.5)*metres/lanes
+   const track=(lane-.79)/.32
+   wear[x]=rand(-2,2)-14*Math.exp(-track*track)
+   dust[x]=Math.max(0,1-edge/.48)
+   if(!kind)continue
+   if(Math.abs(edge-.28)<.065||kind===2&&Math.abs(x-w/2)<.075*scale)lines[x]=1
+   else if(metres/lanes*.5-lane<.068&&edge>1)lines[x]=2
+  }
+  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){
+   const fleck=rand(-1,1),grit=field[i]+fleck*24,shoulder=dust[x]
+   let v=82-kind*3+wear[x]+grit+shoulder*(21+grit*.5)
+   // Chipped paint with asphalt showing through, three dashes per repeat.
+   const stripe=lines[x]
+   if(stripe&&(stripe===1||y%(h/3)<h*.12)){
+    const coverage=Math.max(0,Math.min(.95,.82+grit*.011))
+    v+=(228-v)*coverage
+   }
+   const k=i*4
+   pixels[k]=v+shoulder*9;pixels[k+1]=v+1;pixels[k+2]=v+3-shoulder*12-(stripe&&v>145?18:0);pixels[k+3]=255
+  }
   c.putImageData(im,0,0)
-  for(let i=0;i<30;i++){
-   c.beginPath();let x=rand(0,w),y=rand(0,h);c.moveTo(x,y)
-   for(let j=0;j<8;j++)c.lineTo(x+=rand(-7,13),y+=rand(1,13))
-   c.strokeStyle='#1c1a172f';c.lineWidth=rand(.6,2);c.stroke()
+  // Saw cuts and tar around small utility repairs, away from lane markings.
+  for(let j=0;j<3;j++){
+   const x=(j%lanes+.5)*w/lanes+rand(-.38,.38)*scale,y=(j+rand(.16,.65))*h/3
+   const a=rand(.36,.91)*scale,b=rand(.75,2.9)*h/roadRepeat
+   c.beginPath();c.moveTo(x-a,y);c.lineTo(x+a,y+3);c.lineTo(x+a-3,y+b);c.lineTo(x-a+2,y+b+1);c.closePath()
+   c.fillStyle=j===1?'#bca88a25':'#10151d52';c.fill()
+   c.strokeStyle='#18171488';c.lineWidth=2;c.stroke()
   }
-  if(kind>0){
-   c.fillStyle='#e3decbbb'
-   for(let x of [12,w-19])c.fillRect(x,0,7,h)
-   for(let j=1;j<lanes;j++)c.fillRect(w*j/lanes-4,0,8,kind===2&&j===2?h:h*.41)
-     for(let j=0;j<5300;j++){
-      c.fillStyle=j%2?'#2c272932':'#756d6b59';c.fillRect(rand(0,w),rand(0,h),rand(.5,4),rand(.5,4))
-     }
+  c.lineJoin='round'
+  for(let j=0;j<32;j++){
+   let x=rand(30,w-30),y=rand(80,h-170),drift=rand(-8,8)
+   c.beginPath();c.moveTo(x,y)
+   for(let k=0;k<15;k++){
+    x+=drift+rand(-6,6);y+=rand(1,10);c.lineTo(x,y)
+    if(k===7){c.lineTo(x-drift*2-7,y+8);c.lineTo(x-drift*4-10,y+24);c.moveTo(x,y)}
+   }
+   c.strokeStyle='#291e1838';c.lineWidth=4;c.stroke()
+   c.strokeStyle='#17181999';c.lineWidth=rand(.8,2.3);c.stroke()
   }
+ })
+}
+export function paving(){
+ return paint(512,512,(c,w,h)=>{
+  const im=c.createImageData(w,h),field=weathering(w,h)
+  // Staggered concrete pavers with a double terracotta border at the kerb.
+  const tones=Array.from({length:128},()=>rand(-12,12))
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const i=y*w+x,col=x>>5,row=y+32*(col%2),red=col===2||col===4
+   const joint=x%32<2||row%64<2,lip=x%32===2||row%64===2
+   const v=field[i]+tones[col*8+(row>>6)%8]+rand(-9,9)+(joint?-51:lip?22:0)
+   im.data[i*4]=(red?172:202)+v;im.data[i*4+1]=(red?98:189)+v
+   im.data[i*4+2]=(red?74:167)+v;im.data[i*4+3]=255
+  }
+  c.putImageData(im,0,0)
  })
 }
 export function masonry(){

@@ -68,6 +68,14 @@ for(const [key,sign] of [['Comma',1],['Period',-1]]){
  hold();run(.2)
  assert(Math.abs(p.bank)>2.8&&p.y>y+3&&!p.crashed,'Unable to pull and roll to inverted')
 }
+// A separate speed brake leaves the selected throttle intact.
+reset(places[0])
+const selectedPower=p.lever
+hold('KeyZ','ShiftLeft');run(.8)
+assert.equal(p.lever,selectedPower)
+assert(!p.boost&&p.brakeAir>.9&&p.energyRate< -10)
+hold();run(.9)
+assert(p.brakeAir<.04)
 // With power held, the downhill half of the loop needs more vertical room.
 reset(places[0]);hold('KeyW','ArrowDown')
 let arcPowered=0

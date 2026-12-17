@@ -87,7 +87,7 @@ export function neutral(p){
   lift:0,vy:0,air:false,nose:0,stun:0,damage:0,ground:null,onKerb:0,
   wheelie:0,wheelieRate:0,pressure:0,beta:0,roadLift:0,suspensionV:0,betaRate:0,
   gear:1,shift:0,shiftLock:0,rpm:chassis(p).idle,redline:chassis(p).red,
-  rearSpeed:0,frontSpeed:0,spin:0,scrub:0,grip:1,loadG:1,alpha:0,stall:false,recovery:false,brakeAir:0,boost:false})
+  rearSpeed:0,frontSpeed:0,spin:0,scrub:0,grip:1,loadG:1,alpha:0,stall:false,recovery:false,brakeAir:0,speedBrake:false,energyRate:0,boost:false})
 }
 
 // Automatic box with gear hysteresis and a short torque interruption.
