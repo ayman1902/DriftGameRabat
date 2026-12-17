@@ -14,6 +14,16 @@ export function facade(style,lights=false){
  return paint(1024,1024,(c,w,h)=>{
   let stone=style===2?'#e9ba88':'#f8f1df',frame=style===1?'#295f75':style===3?'#3b5b50':'#625549'
   function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
+  // A lit room seen through the glass: brighter under the ceiling lamp, with
+  // curtains or blinds that differ from window to window. The colour and
+  // which windows are on at all is chosen per building in the wall shader.
+  function room(x,y,w,h,k){
+   const g=c.createLinearGradient(0,y,0,y+h)
+   g.addColorStop(0,'#fff6e6');g.addColorStop(.55,'#e9d8bf');g.addColorStop(1,'#a8977f')
+   rect(x,y,w,h,g)
+   if(k%3===0)for(const e of [0,1])rect(e?x+w*.72:x,y,w*.28,h,'#5e4a36b0')
+   else if(k%3===1)for(let b=y;b<y+h*.6;b+=9)rect(x,b,w,3,'#00000059')
+  }
   // Plaster grain and the rain streaks every real wall collects.
   const grain=base=>{
    rect(0,0,w,h,base)
@@ -26,12 +36,11 @@ export function facade(style,lights=false){
   }
   // Modern apartments: wide sliding windows, roller shutters, AC units.
   if(style===4){
-   const lit=(row,j)=>(row*5+j*7)%9<3
    if(!lights){grain('#ece7dc');for(let f=0;f<4;f++){rect(0,f*256,w,20,'#cbc4b6');rect(0,f*256+20,w,5,'#3b2a1a30')}}
    else rect(0,0,w,h,'black')
    for(let row=0;row<4;row++)for(let j=0;j<4;j++){
     const x=j*256+38,y=row*256+66
-    if(lights){if(lit(row,j)){rect(x,y,180,132,row%2?'#ffc57e':'#ffe4ad');rect(x+87,y,6,132,'black')}continue}
+    if(lights){room(x,y,180,132,j+row);rect(x+87,y,6,132,'black');continue}
     rect(x-8,y-10,196,152,'#8f969c')
     const g=c.createLinearGradient(x,y,x+180,y+132)
     g.addColorStop(0,'#142634');g.addColorStop(.5,'#5d7f93');g.addColorStop(1,'#1b2d3b')
@@ -45,14 +54,14 @@ export function facade(style,lights=false){
   }
   // Medina houses: whitewash, small barred windows and painted shutters.
   if(style===5){
-   const n=4,lit=(row,j)=>(row*3+j*11)%7<2
+   const n=4
    if(!lights){
     grain('#f8f5ee')
     for(let i=0;i<60;i++)rect(rand(0,w),rand(0,h),rand(30,130),rand(14,70),i%2?'#d8cdb814':'#ffffff30')
    }else rect(0,0,w,h,'black')
    for(let row=0;row<4;row++)for(let j=0;j<n;j++){
     const x=(j+.5)*w/n-34,y=row*256+88
-    if(lights){if(lit(row,j))rect(x+6,y+6,56,86,'#ffd491');continue}
+    if(lights){if((row*5+j*3)%7!==6)room(x+6,y+6,56,86,j+row*2);continue}
     if((row*5+j*3)%7===6)continue
     rect(x-7,y-7,82,116,'#c9bda4');rect(x,y,68,102,'#1d2a33')
     if((row+j)%2){
@@ -68,13 +77,12 @@ export function facade(style,lights=false){
   }
   if(lights){
    rect(0,0,w,h,'black')
-   const n=style===3?6:5
+   const n=style===3?6:5,wide=style===0?115:89,high=style===3?156:135
    for(let row=0;row<4;row++)for(let j=0;j<n;j++){
-    if((row*7+j*13+style*2)%11>4)continue
-    const x=(j+.5)*w/n,y=row*256+82
-    for(let side of [-1,1])rect(x+side*18-14,y,28,91,row%2?'#ffbe72':'#ffe2a5')
-    rect(x-33,y+9,66,4,'black')
-    for(let k=-28;k<=28;k+=9)rect(x+k,y+68,2,23,'#341e19')
+    const x=(j+.5)*w/n,top=row*256+56
+    room(x-wide/2,top,wide,high,j+row*3)
+    rect(x-2,top-6,5,high+6,'black');rect(x-wide/2,top+36,wide,4,'black')
+    if(style===0||style===3||j===2)for(let k=-wide/2;k<wide/2;k+=10)rect(x+k,row*256+149,2.3,52,'#000000c0')
    }
    return
   }

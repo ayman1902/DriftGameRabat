@@ -201,4 +201,17 @@ for(let car=7;car<14;car++){
   assert(h.drift===0,'Heavy vehicle '+car+' drifted')
  }
 }
+// The single-seater holds a full-throttle, full-lock corner at 100 km/h on
+// its tyres in every setup; only the handbrake breaks the rear loose.
+for(const setup of ['stock','grip','drift'])for(const turn of [-1,1]){
+ const f=start(7);f.setup=setup;f.speed=100/3.6;syncRoadSpeed(f)
+ let slip=0,rate=0
+ for(let i=0;i<4*120;i++){drive(f,1/120,1,turn);slip=Math.max(slip,Math.abs(f.slip));rate=Math.max(rate,Math.abs(f.rate))}
+ assert(slip<.12&&rate<1.3&&f.drift<.05,'Formula Atlas ('+setup+') spun in a held corner: slip '+(slip*57.3).toFixed(0)+' deg, yaw rate '+rate.toFixed(2))
+}
+{
+ const f=start(7);f.speed=70/3.6;syncRoadSpeed(f)
+ drive(f,.3,1,1,true);drive(f,.8,1,1)
+ assert(Math.abs(f.slip)>.2,'Formula Atlas handbrake no longer slides it')
+}
 console.log('v2 road vehicles OK · top speeds',tops.join('/'),'km/h')

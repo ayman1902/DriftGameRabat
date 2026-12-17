@@ -1,5 +1,5 @@
 import {airport,strip} from './runway.js'
-import {lineup,vehicleIndex,sportJet,isHeli,boats} from './vehicles.js'
+import {lineup,vehicleIndex,sportJet,isHeli,boats,craft} from './vehicles.js'
 import {settings,speedOf} from './settings.js'
 import {atlas,routeLine,miniTarget,guidance} from './navigation.js'
 import {roads,blocks,places,onLand,district,lands,bounds,data,lotX,lotZ,driveway,clips} from './island.js'
@@ -100,14 +100,16 @@ export function map(p,full=false){
 function climbOffset(p){return Math.max(-53,Math.min(53,p.flightPath*126))}
 export function hud(p){
  let v=speedOf(p.speed),fly=p.type===2
- const heli=fly&&isHeli(p)
- $('unit').textContent=settings.units==='mph'?'MPH':'KM/H'
+ const heli=fly&&isHeli(p),afloat=p.type===3
+ // Boats read in knots; only cars, the bike and the fighters have a boost.
+ if(afloat)v=Math.round(Math.abs(p.speed)*1.944)
+ $('unit').textContent=afloat?'KN':settings.units==='mph'?'MPH':'KM/H'
  $('local').style.visibility=settings.minimap?'':'hidden'
  $('hud').dataset.big=settings.bigHud
  $('num').textContent=String(v).padStart(3,'0')
  $('gear').textContent=fly?'✈':p.speed<-.3?'R':p.brakeHold?'B':v===0?'N':p.gear
  const name=lineup[vehicleIndex(p)][0].toUpperCase()
- $('stat').textContent=name+(heli?'   •   ALT '+Math.round(p.y)+' M':fly?'   •   THR '+Math.round(p.lever*100)+'%   •   ALT '+Math.round(p.y)+' M':'   •   '+(p.wheelie>.06?'WHEELIE  ·  '+Math.round(p.wheelie*57.3)+'°':p.type===3?(p.dive>2?'DEPTH '+Math.round(p.dive)+' M':Math.round(Math.abs(p.speed)*1.944)+' KNOTS'):p.brakeHold||p.type===1&&p.brake?'BRAKING':p.brake?'HANDBRAKE':p.off?'OFF ROAD':Math.round(p.rpm/10)*10+' RPM'))
+ $('stat').textContent=name+(heli?'   •   ALT '+Math.round(p.y)+' M':fly?'   •   THR '+Math.round(p.lever*100)+'%   •   ALT '+Math.round(p.y)+' M':'   •   '+(p.wheelie>.06?'WHEELIE  ·  '+Math.round(p.wheelie*57.3)+'°':p.type===3?(p.dive>2?'DEPTH '+Math.round(p.dive)+' M':p.boost?'FULL POWER':'HDG '+String(Math.round(((-p.yaw*180/Math.PI)%360+360)%360)%360).padStart(3,'0')+'°'):p.brakeHold||p.type===1&&p.brake?'BRAKING':p.brake?'HANDBRAKE':p.off?'OFF ROAD':Math.round(p.rpm/10)*10+' RPM'))
  $('tach').hidden=fly
  $('tachbar').style.width=100*p.rpm/p.redline+'%'
  $('tachbar').style.background=p.rpm>p.redline*.9?'#ff4878':'#fff'
@@ -130,6 +132,8 @@ export function hud(p){
   $('flightState').textContent=p.warning?p.warning:p.returning?'RETURNING':p.stall?'STALL  •  POWER UP':p.recovery?'RECOVERING':heli?(p.grounded?(p.rotor<.92?'ROTOR '+Math.round(p.rotor*100)+'%':'ON THE PAD'):Math.abs(p.speed)<4?'HOVER':speedOf(p.speed)+' '+$('unit').textContent):(p.loadG.toFixed(1)+' G   '+(p.brakeAir>.4?'AIR BRAKE':Math.round(p.bank*57.3)+'° BANK'))
   $('flightState').style.color=p.stall||p.recovery?'#ffbd71':''
  }
+ const tank=!afloat&&!heli&&!(fly&&craft(p).kind==='bomber')
+ $('nitro').hidden=$('boost').hidden=!tank
  $('nitro').textContent=(fly?'BOOST':p.boost?'NITRO ACTIVE':'NITRO')+'  '+Math.ceil(p.fuel*100)+'%'
  $('dash').classList.toggle('boosting',!!p.boost)
  $('fill').style.width=p.fuel*100+'%'

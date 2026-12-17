@@ -139,7 +139,8 @@ function flyingWing({box,cyl,ball,hull,faces,root},{gloss,carbon,glass,sprite},j
   foil(faces,edge,[[1.5,.33,-9.4],[25.6,.12,4.55],[25.4,.12,4.9],[1.5,.33,-8.9]].map(([x,y,z])=>[x*t,y,z]),.02)
   // Engine humps with their intakes on top.
   ball(coat,t*4.2,.3,.2,2.1,.75,5.4)
-  for(const x of [3.2,5.2]){box(carbon,t*x,1.02,-2.2,1.3,.35,.25,-.5);jets.push(sprite(root,t*x,.25,6.2,2.4,1.6,0xff7444))}
+  // No afterburner: the exhausts are buried in the wing, so no glow either.
+  for(const x of [3.2,5.2])box(carbon,t*x,1.02,-2.2,1.3,.35,.25,-.5)
   sprite(root,t*26,.1,4.8,1,.8,t>0?0x51ffd2:0xff273c)
  }
  hull(coat,[[-10.6,.3,-.1,.4],[-8,2,-.45,1.3],[-4,3.2,-.75,1.9],[1,3.4,-.75,1.95],[5,2.2,-.5,1.2],[6.4,.6,-.2,.5]])

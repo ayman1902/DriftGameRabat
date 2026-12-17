@@ -11,6 +11,48 @@ import {facadeDetail} from './facades.js'
 import {landmarks} from './landmarks.js'
 // Detail sectors: their size, when they load and when they are dropped, in metres.
 const SECTOR=450,SKYLINE=600,NOW=330,LOAD=600,DROP=900
+// Storey heights: about 3 m floor to floor, with a taller ground floor.
+const STOREY=3.05,BASE=.85
+// The same integer hash as the wall shader, so the pavement glows only in
+// front of the shops that are open.
+const mix32=x=>{x>>>=0;x^=x>>>16;x=Math.imul(x,0x7feb352d)>>>0;x^=x>>>15;x=Math.imul(x,0x846ca68b)>>>0;x^=x>>>16;return x>>>0}
+const shopOpen=(cell,id)=>(mix32(cell+id*4099)&65535)/65535<.62
+// Walls darken towards the street, where less sky reaches them, and carry
+// broad weathering patches so neighbouring blocks never look identical.
+// Lit windows: each window is on or off, warm, neutral or blue (a TV),
+// by a hash of its column, its floor and its building, which the walls
+// carry in their texture coordinates as whole-number offsets.
+const HASH='uint mix32(uint x){x^=x>>16u;x*=0x7feb352du;x^=x>>15u;x*=0x846ca68bu;x^=x>>16u;return x;}\nfloat rnd(uint x){return float(mix32(x)&65535u)/65535.;}\n'
+function weathered(mat,lights){
+ mat.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec3 vWall;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWall=position;')
+  shader.fragmentShader='varying vec3 vWall;\n'+HASH+shader.fragmentShader
+   .replace('#include <color_fragment>',`#include <color_fragment>
+    float ao=mix(.7,1.,smoothstep(0.,11.,vWall.y))*mix(.88,1.,smoothstep(0.,1.1,vWall.y));
+    ao*=1.-.07*smoothstep(.25,1.,sin(vWall.x*.13+vWall.y*.07+1.7)*sin(vWall.z*.11-vWall.y*.05));
+    diffuseColor.rgb*=ao;`)
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+(lights||''))
+ }
+ mat.customProgramCacheKey=()=>'wall'+(lights||'')
+}
+const windowLights=n=>`{
+  vec2 cell=floor(vEmissiveMapUv*vec2(${n}.,4.));
+  uint building=uint(floor(vEmissiveMapUv.y/8.)),id=mix32(uint(cell.x)+uint(cell.y)*4099u);
+  float busy=.2+.5*rnd(building*31u+7u);
+  float tone=rnd(id^0x5bd1e995u);
+  vec3 tint=tone<.14?vec3(.55,.72,1.05):tone<.36?vec3(1.,.93,.8):vec3(1.,.74,.44);
+  // Roller shutters pulled down over some windows, day and night, in a
+  // colour of the building's own: the night texture marks where the glass is.
+  float shut=step(rnd(id^0x2545f491u),.1+.25*rnd(building*17u+3u))*smoothstep(.06,.2,dot(emissiveColor.rgb,vec3(.333)));
+  float pick=rnd(building*5u+11u);
+  vec3 slats=(pick<.4?vec3(.93,.9,.84):pick<.65?vec3(.8,.72,.6):pick<.85?vec3(.55,.42,.32):vec3(.36,.5,.44))*mix(.93,.86+.14*step(.45,fract(vEmissiveMapUv.y*72.)),1.-smoothstep(.25,.6,fwidth(vEmissiveMapUv.y*72.)));
+  diffuseColor.rgb=mix(diffuseColor.rgb,slats*vColor.rgb,shut);
+  totalEmissiveRadiance*=step(rnd(id),busy)*tint*(.5+.75*rnd(id*3u+1u))*(1.-shut);
+ }`
+const shopLights=`{
+  uint id=mix32(uint(floor(vEmissiveMapUv.x*8.))+uint(floor(vEmissiveMapUv.y*.5))*4099u);
+  totalEmissiveRadiance*=float(float(id&65535u)/65535.<.62)*(.75+.5*rnd(id^77u));
+ }`
 export function world(scene){
  const mats=[],groups=new Map(),skyline=new Map(),chunks=[],sectors=new Map()
  // Geometry is written to the map of batches being filled, in cells of a size.
@@ -20,14 +62,16 @@ export function world(scene){
  const {crown,frond}=planting(surface)
  const close=m=>m===leaves||m===detail||m===crown||m===frond
  const windows=[0,1,2,3,4,5].map(i=>surface(facade(i),{emissiveMap:facade(i,true),emissive:0xffffff,emissiveIntensity:0}))
+ windows.forEach((m,i)=>weathered(mats[m],windowLights([5,5,5,6,4,4][i])))
  const doors=surface(entrances())
+ weathered(mats[doors]);weathered(mats[shops],shopLights)
  // The old town by the river mouth.
  const medina=(x,z)=>x>-1200&&x<1847&&z<-480
  const pools=mats.push(new T.MeshBasicMaterial({map:glow,vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}))-1
  mats[shops].emissiveMap=mats[shops].map;mats[shops].emissive.set(0xffd49a)
  const lighting=night=>{
-  for(const i of windows)mats[i].emissiveIntensity=night*.92
-  mats[shops].emissiveIntensity=night*.64
+  for(const i of windows)mats[i].emissiveIntensity=night*1.15
+  mats[shops].emissiveIntensity=night*.72
   mats[pools].visible=night>0;mats[pools].opacity=night*.71
  }
  lighting(0)
@@ -139,7 +183,7 @@ export function world(scene){
   let winding=0
   edge(q,(a,b,c,d)=>winding+=a*d-b*c)
   if(winding>0)q=Array.from({length:q.length},(_,i)=>q[q.length-2-(i&~1)+(i&1)])
-  const x=q[0],z=q[1],h=floors*3.35+.7
+  const x=q[0],z=q[1],h=floors*STOREY+BASE
   obstacle(q,h)
   const bound=nearby(x,z).at(-1)
   // OSM building types: 1 mosque, 2 school, 3 shops, 4 house, 0 flats.
@@ -156,6 +200,9 @@ export function world(scene){
   const start=store?3.65:entry?3.35:0
   // Many medina walls are painted blue at street level.
   const lower=old&&rand()<.45?0x8dbbe8:tint
+  // Whole-number texture offsets: invisible by day, they tell the shader
+  // which building (and which shop) a lit window belongs to.
+  const lightsAt=8*(index%61)+1,shopAt=2*(index%997),shopsAt=[]
   const band=mosque?0x1f6f4a:school?0x905239:pick([0x236457,0x2f526a,0x905239,0xb5862f,0x3c6e8f])
   edge(q,(a,b,c,d)=>{
    const width=Math.hypot(a-c,b-d)
@@ -165,11 +212,12 @@ export function world(scene){
    if(width>=3&&nearest(midX,midZ,false,true).dist<17)details.add({a,b,c,d,h,start,floors,style,old,trim:mosque||school?band:0})
    const offset=Math.floor(rand(0,8))/8
    if(store||entry){
-    const f=get(x,z,store?shops:doors),r=offset+Math.max(1,Math.round(width/5.4))/8,paint=store?tint:lower
-    f.tri([a,0,b],[c,0,d],[a,start,b],paint,[offset,0],[r,0],[offset,1])
-    f.tri([c,0,d],[c,start,d],[a,start,b],paint,[r,0],[r,1],[offset,1])
+    const f=get(x,z,store?shops:doors),r=offset+Math.max(1,Math.round(width/5.4))/8,paint=store?tint:lower,v=store?shopAt:0
+    f.tri([a,0,b],[c,0,d],[a,start,b],paint,[offset,v],[r,v],[offset,v+1])
+    f.tri([c,0,d],[c,start,d],[a,start,b],paint,[r,v],[r,v+1],[offset,v+1])
+    if(store)shopsAt.push(offset,r)
    }
-   get(x,z,mat).quad([a,start,b],[c,start,d],[c,h,d],[a,h,b],tint,wallWidth(width),(floors-(start?1:0))/4)
+   get(x,z,mat).quad([a,start,b],[c,start,d],[c,h,d],[a,h,b],tint,wallWidth(width),(floors-(start?1:0))/4,lightsAt)
    get(x,z).quad([a,h,b],[c,h,d],[c,h+.57,d],[a,h+.57,b],0xf7eddd)
   })
   tile(q,h,roof,solid)
@@ -186,11 +234,11 @@ export function world(scene){
    if(fits)top=inset
   }
   if(top){
-   const ph=h+3.25
+   const ph=h+STOREY
    edge(top,(a,b,c,d)=>{
     const width=Math.hypot(a-c,b-d)
     if(width<.2)return
-    get(x,z,mat).quad([a,h,b],[c,h,d],[c,ph,d],[a,ph,b],tint,wallWidth(width),1/4)
+    get(x,z,mat).quad([a,h,b],[c,h,d],[c,ph,d],[a,ph,b],tint,wallWidth(width),1/4,lightsAt+5)
     get(x,z).quad([a,ph,b],[c,ph,d],[c,ph+.4,d],[a,ph+.4,b],0xf7eddd)
    })
    tile(top,ph,roof,solid);obstacle(top,ph+.4)
@@ -209,19 +257,36 @@ export function world(scene){
    for(const k of [-1,1])box(mx+k*2.12,top-9,mz,.06,3.2,1.1,0x2a5a4a)
    obstacle([mx-2.2,mz-2.2,mx+2.2,mz-2.2,mx+2.2,mz+2.2,mx-2.2,mz+2.2],top+5)
   }else if(rand()<.74&&inside(q,cx,cz))box(cx,h,cz,3.7,rand(.65,2.55),3,0xcbbeaa)
-  sector(x,z).blocks.push({q,kind,floors,h,old,store,start,band,top,cx,cz,span:Math.min(bound.r-bound.l,bound.f-bound.k),wide:bound.r-bound.l,deep:bound.f-bound.k,seed:index*104729+7})
+  sector(x,z).blocks.push({q,kind,floors,h,old,store,start,band,top,cx,cz,span:Math.min(bound.r-bound.l,bound.f-bound.k),wide:bound.r-bound.l,deep:bound.f-bound.k,seed:index*104729+7,shopAt,shopsAt})
  }
- function dress({q,kind,floors,h,old,store,start,band,top,cx,cz,span,wide,deep,seed}){
+ function dress({q,kind,floors,h,old,store,start,band,top,cx,cz,span,wide,deep,seed,shopAt,shopsAt}){
   reseed(seed)
-  const mosque=kind===1,x=q[0],z=q[1]
+  const mosque=kind===1,x=q[0],z=q[1],fh=(h-start)/Math.max(1,floors-(start?1:0))
+  let wall=0
   edge(q,(a,b,c,d)=>{
      const width=Math.hypot(a-c,b-d)
      if(width<.2)return
+     const [from,to]=store?shopsAt.slice(wall*2,wall*2+2):[0,0]
+     wall++
      // Shade and relief around the ground floor and shop canopies.
      const dx=(c-a)/width,dz=(d-b)/width
      const pt=(s,v,y)=>[a+s*dx-v*dz,y,b+s*dz+v*dx]
      const mid=pt(width*.5,.65,0)
      const reach=nearest(mid[0],mid[2],false,true).dist
+     if(store&&(reach<32||reach===Infinity)){
+      // Warm light spilling onto the pavement from each open shop.
+      const glowAt=get(a,b,pools)
+      for(let k=Math.ceil(from*8-.001);k+1<=to*8+.001;k++){
+       if(!shopOpen(k,shopAt/2))continue
+       const s0=(k/8-from)/(to-from)*width,s1=((k+1)/8-from)/(to-from)*width
+       // Half of the round glow: brightest on the shopfront, fading outwards
+       // and to the sides. A smaller copy on top makes the near pavement warmer.
+       for(const [grow,out] of [[1.6,6.5],[-.3,3]]){
+        const A=pt(s0-grow,0,.125),B=pt(s1+grow,0,.125),C=pt(s1+grow,out,.125),D=pt(s0-grow,out,.125)
+        glowAt.tri(A,B,D,0xffb36b,[0,.5],[1,.5],[0,1]);glowAt.tri(B,C,D,0xffb36b,[1,.5],[1,1],[0,1])
+       }
+      }
+     }
      if(store&&width>5&&width<61&&reach<13){
       const rail=get(a,b,detail)
       const color=pick([0x203e3d,0xac4731,0x282f3e,0x245568,0xa67543])
@@ -231,7 +296,7 @@ export function world(scene){
        rail.quad(pt(p,.96,2.26),pt(end,.96,2.26),pt(end,.96,2.08),pt(p,.96,2.08),color)
        rail.quad(pt(p,.96,2.14),pt(end,.96,2.14),pt(end,.96,2.11),pt(p,.96,2.11),0xf4dcac)
       }
-      for(let y=3.72;y<h-1;y+=6.7){
+      for(let y=start+.07;y<h-1;y+=2*fh){
        rail.quad(pt(.02,0,y),pt(width-.02,0,y),pt(width-.02,.54,y),pt(.02,.54,y),0xd1bfab)
        rail.quad(pt(.02,.54,y),pt(width-.02,.54,y),pt(width-.02,.54,y+.18),pt(.02,.54,y+.18),0xf7e7d8)
       }
@@ -269,7 +334,7 @@ export function world(scene){
      // Air conditioners bolted to street-facing walls.
      if(!old&&!mosque&&width>5&&reach<13){
       const unit=get(a,b,detail)
-      for(let y=start+.45;y<h-2;y+=3.35)for(let u=rand(.6,4);u<width-1.6;u+=rand(4,13)){
+      for(let y=start+.45;y<h-2;y+=fh)for(let u=rand(.6,4);u<width-1.6;u+=rand(4,13)){
        if(rand()<.6)continue
        unit.quad(pt(u,.34,y),pt(u+.95,.34,y),pt(u+.95,.34,y+.62),pt(u,.34,y+.62),0xe9e9e3)
        unit.quad(pt(u,.34,y+.62),pt(u+.95,.34,y+.62),pt(u+.95,0,y+.62),pt(u,0,y+.62),0xf8f8f4)

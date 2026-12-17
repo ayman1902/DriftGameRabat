@@ -354,7 +354,8 @@ export function step(dt){
  if(!p.trip)cityStep(p,dt)
  if(go||turn||roll||space||boost||padInput.gas||keys.has("ArrowUp")||keys.has("ArrowDown")){p.cruise=false;fadeHelp()}
  const flying=p.type===2
- p.boost=boost&&!heli&&p.fuel>0&&(flying?!p.grounded&&!p.crashed:go>0&&!space&&p.speed>=0)
+ // The B-2 has no afterburner, the helicopters and boats no boost tank.
+ p.boost=boost&&!heli&&!(flying&&craft(p).kind==='bomber')&&p.fuel>0&&(flying?!p.grounded&&!p.crashed:go>0&&!space&&p.speed>=0)
  const cleanSlide=!flying&&p.slide&&!p.off&&p.speed>7&&!p.brake
  if(!boost||p.boost)p.fuel=clamp(p.fuel+dt*(p.boost?(flying?-.19:-.24):cleanSlide?.32:.085),0,1)
  if(p.cruise){

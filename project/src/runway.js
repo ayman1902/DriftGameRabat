@@ -24,12 +24,12 @@ export function startRun(p,mode){
  const cfg=runwayData(p),land=mode==='approach'
  p.deck=p.catapult=p.arrest=false
  if(isHeli(p)&&(mode==='catapult'||mode==='trap'||mode==='skijump')){
-  // On a carrier's deck, or hovering off the helicopter carrier to practise
-  // landing on one of its spots.
+  // On a carrier's deck, or in a short approach just off the stern of the
+  // helicopter carrier, in line with its spots, to practise landing on one.
   const on=mode!=='trap',home=mode==='skijump'?skijump:on?carrier:lhd
-  const at=on?world(home,-9,60):world(lhd,0,lhd.half+60)
+  const at=on?world(home,-9,60):world(lhd,-2,lhd.half+18)
   Object.assign(p,at,{runwayStart:mode,gearDown:false,grounded:on,crashed:false,
-   speed:0,side:0,vx:0,vz:0,climb:0,rate:0,yaw:home.yaw,bank:0,pitch:0,flightPath:0,alpha:0,y:(on?home.deck:lhd.deck+22)+cfg.height,
+   speed:0,side:0,vx:0,vz:0,climb:0,rate:0,yaw:home.yaw,bank:0,pitch:0,flightPath:0,alpha:0,y:(on?home.deck:lhd.deck+12)+cfg.height,
    lever:0,throttle:0,cruise:false,off:false,warning:'',fuel:1,frame:null,rotor:on?.15:1})
   return
  }
@@ -90,6 +90,9 @@ function deckRun(p,dt,power,turn,pull,cfg){
  p.x-=p.speed*dt*Math.sin(p.yaw);p.z-=p.speed*dt*Math.cos(p.yaw)
  const [height,slope]=deckHeight(ship,local(ship,p.x,p.z)[1])
  p.y=height+cfg.height
+ // On the ski-jump ramp the nose follows the curve, so the climb angle at
+ // the lip is the one the jet already has.
+ p.flightPath=p.pitch=Math.atan(slope)
  align(p)
  p.warning=p.arrest?'WIRE CAUGHT':p.launch?'LAUNCH':p.speed<1?'W  ·  THROTTLE':ship.ramp?'SKI JUMP  ·  FULL POWER':'FLIGHT DECK'
  // Off the end of the deck the aeroplane is flying, if it is fast enough.

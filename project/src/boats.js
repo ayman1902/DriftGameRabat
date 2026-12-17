@@ -59,6 +59,9 @@ function surface(p,b,s,c){
  const left=waveAt(p.x-c*beam,p.z+s*beam),right=waveAt(p.x+c*beam,p.z-s*beam)
  return {mid:(bow+stern+left+right)/4,bow,stern,left,right}
 }
+// The most a hull leans in a turn, in radians: a jet ski about 23 degrees,
+// a planing boat about 11, a big ship 2 to 4.
+export const heelLimit=b=>b.len<6?.4:b.planing?.2:b.len>200?.04:b.len>100?.06:.07
 export function sail(p,dt,go,turn,boost,dive){
  const b=boatOf(p),half=b.len/2,ship=shipOf(p)
  p.clock=(p.clock||0)+dt
@@ -125,9 +128,12 @@ export function sail(p,dt,go,turn,boost,dive){
  // accelerating. Waves pitch and roll the hull along its length and beam.
  const trim=b.planing?.13*Math.exp(-(((x-.34)/.18)**2))+.03*clamp(x,0,1):0
  const waveP=Math.atan2(w.bow-w.stern,b.len*.8)*calm
- const waveR=Math.atan2(w.left-w.right,b.beam*2)*.7*calm
- // A turn leans planing hulls into it and heels ships a little out of it.
- const lean=-clamp(r*u/9.81,-1,1)*b.heel
+ // p.bank > 0 rolls the port (left) side down, as for the aircraft: the hull
+ // lies along the water, so higher water on the right lowers the left side.
+ const waveR=Math.atan2(w.right-w.left,b.beam*2)*.7*calm
+ // A turn (r > 0 is to the left) leans planing hulls into it (heel > 0) and
+ // heels ships a little out of it (heel < 0), up to a realistic angle.
+ const lean=clamp(clamp(r*u/9.81,-1,1)*b.heel,-heelLimit(b),heelLimit(b))
  const air=p.air?p.vy*.02:0
  p.pitch=damp(p.pitch||0,waveP+trim+(b.dives?-dive*.12:0)+air+clamp(du,-3,3)*.004,b.len>40?1.5:4,dt)
  p.bank=damp(p.bank||0,waveR+lean,b.len>40?1.2:3.5,dt)
@@ -141,34 +147,48 @@ export function sail(p,dt,go,turn,boost,dive){
  if(ship){ship.x=p.x;ship.z=p.z;ship.yaw=p.yaw}
 }
 
-// A fading ribbon of foam behind the stern.
+// A fading ribbon of foam behind the stern. Each row across it runs from
+// clear water at the edges to foam in the middle, rides the swell just above
+// the water the player sees, and the first row is always at the stern. It
+// fades with age and along its length, so it never ends in a hard edge.
 export function wake(scene){
- const N=70,pos=new Float32Array(N*6),col=new Float32Array(N*8),index=[]
- for(let i=0;i<N-1;i++)index.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)
+ const N=70,K=5,profile=[0,.9,.7,.9,0],across=[-1,-.5,0,.5,1]
+ const pos=new Float32Array(N*K*3),col=new Float32Array(N*K*4),index=[]
+ for(let i=0;i<N-1;i++)for(let k=0;k<K-1;k++){
+  const a=i*K+k,b=a+1,c=a+K,d=c+1
+  index.push(a,c,b,b,c,d)
+ }
  const geo=new T.BufferGeometry()
  geo.setIndex(index)
  geo.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage))
  geo.setAttribute('color',new T.BufferAttribute(col,4).setUsage(T.DynamicDrawUsage))
- const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide}))
+ const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,
+  polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8}))
  mesh.frustumCulled=false;mesh.visible=false;mesh.renderOrder=95;scene.add(mesh)
  let trail=[],owner=-1
  return (p,dt)=>{
   if(p.type!==3){mesh.visible=false;trail=[];return}
   if(owner!==p.boat){owner=p.boat;trail=[]}
   const b=boatOf(p),s=Math.sin(p.yaw),c=Math.cos(p.yaw),x=p.x+s*b.len*.45,z=p.z+c*b.len*.45
+  const force=p.dive<2?Math.min(1,Math.abs(p.speed)/b.vmax*1.5):0
   if(trail.length&&Math.hypot(trail[0].x-x,trail[0].z-z)>400)trail=[]
   for(const q of trail)q.age+=dt
   if(Math.abs(p.speed)>1.5&&p.dive<2&&(!trail.length||Math.hypot(trail[0].x-x,trail[0].z-z)>b.len*.22+1))
-   trail.unshift({x,z,c,s,age:0,force:Math.min(1,Math.abs(p.speed)/b.vmax*1.5)})
-  trail.length=Math.min(trail.length,N)
+   trail.unshift({x,z,c,s,age:0,force})
+  trail.length=Math.min(trail.length,N-1)
   while(trail.length&&trail.at(-1).age>14)trail.pop()
-  mesh.visible=trail.length>1
+  // The stern itself, then the points it has left behind.
+  const rows=trail.length?[{x,z,c,s,age:0,force},...trail]:[]
+  mesh.visible=rows.length>1
   for(let i=0;i<N;i++){
-   const q=trail[Math.min(i,trail.length-1)]
+   const q=rows[Math.min(i,rows.length-1)]
    if(!q)break
-   const w=b.beam*.7+q.age*(1.2+b.beam*.22),a=i<trail.length?.75*q.force*Math.max(0,1-q.age/14):0
-   pos.set([q.x-q.c*w,SEA+.12,q.z+q.s*w,q.x+q.c*w,SEA+.12,q.z-q.s*w],i*6)
-   col.set([.93,.97,1,a,.93,.97,1,a],i*8)
+   const w=b.beam*.7+q.age*(1.2+b.beam*.22),a=i<rows.length?.62*q.force*Math.max(0,1-q.age/14)**1.5*(1-i/(N-1))**1.3:0
+   for(let k=0;k<K;k++){
+    const px=q.x+q.c*w*across[k],pz=q.z-q.s*w*across[k]
+    pos.set([px,SEA+waveAt(px,pz)+.3,pz],(i*K+k)*3)
+    col.set([.93,.97,1,a*profile[k]],(i*K+k)*4)
+   }
   }
   geo.attributes.position.needsUpdate=geo.attributes.color.needsUpdate=true
  }

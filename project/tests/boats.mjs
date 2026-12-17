@@ -74,4 +74,38 @@ assert(Math.hypot(jet.x-carrier.x,jet.z-carrier.z)<200&&jet.grounded,'Jet did no
 let t=0;while(jet.grounded&&t<15){taxi(jet,1/120,1,0,0);t+=1/120}
 assert(!jet.crashed&&!jet.grounded,'Catapult launch from the moved carrier failed')
 anchorAll()
+// Leaning in a turn, on a flat sea: positive bank is the left side down, as
+// the model is drawn. Fast boats lean into a left turn, ships heel slightly
+// out of it, and nothing leans further than a real hull would.
+{
+ const state=sea.state;sea.state=0
+ const {heelLimit}=await import('../src/boats.js')
+ for(const [name,into,most] of [['Offshore 44',1,.27],['Atlas Wave',1,.44],['Frigate 701',-1,.09],['Supercarrier',-1,.09]]){
+  const q={type:3,boat:index(name),hit:0};launch(q)
+  Object.assign(q,{x:-6000,z:-6000})
+  const b=boats[q.boat]
+  run(q,b.len>40?120:8,1,0)
+  let peak=0,sum=0
+  for(let i=0;i<(b.len>40?60:3)*120;i++){sail(q,1/120,1,1,false,0);peak=Math.max(peak,Math.abs(q.bank));sum+=q.bank}
+  assert(Math.sign(sum)===into,name+' leans the wrong way in a turn: '+q.bank.toFixed(3))
+  assert(peak<=most&&peak<=heelLimit(b)+1e-9&&peak>.004,name+' leans '+peak.toFixed(3)+' rad in a turn')
+ }
+ sea.state=state;anchorAll()
+}
+// The wake starts at the stern, fades to clear water at its edges and rides
+// the swell instead of a flat sheet at sea level.
+{
+ const {wake}=await import('../src/boats.js')
+ const {waveAt}=await import('../src/sea.js')
+ let mesh;const foam=wake({add:m=>mesh=m})
+ const q={type:3,boat:5,hit:0};launch(q)
+ for(let i=0;i<6*60;i++){sail(q,1/60,1,0,false,0);foam(q,1/60)}
+ const pos=mesh.geometry.attributes.position.array,col=mesh.geometry.attributes.color.array,b=boats[5]
+ const K=pos.length/3/70,sx=q.x+Math.sin(q.yaw)*b.len*.45,sz=q.z+Math.cos(q.yaw)*b.len*.45,mid=(K-1)/2
+ assert(mesh.visible&&Math.hypot(pos[mid*3]-sx,pos[mid*3+2]-sz)<.01,'Wake does not start at the stern')
+ assert(col[3]===0&&col[(K-1)*4+3]===0&&col[mid*4+3]>.1,'Wake edges are not soft')
+ let tail=0;for(let i=0;i<70;i++)if(col[(i*K+mid)*4+3]>0)tail=i
+ assert(tail>20&&col[(tail*K+mid)*4+3]<.35*col[mid*4+3],'Wake does not fade along its length')
+ for(let i=0;i<pos.length;i+=3)if(col[i/3*4+3]>0)assert(Math.abs(pos[i+1]-(SEA+waveAt(pos[i],pos[i+2])+.3))<1e-6,'Wake does not follow the waves')
+}
 console.log('Boats OK  ·  jet ski swell',(high-low).toFixed(2),'m, air',airborne,'frames, hump trim',hump.toFixed(3),', carrier coasting',big.speed.toFixed(1),'m/s')

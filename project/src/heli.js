@@ -1,6 +1,7 @@
 import {craft} from './vehicles.js'
 import {roof,impact} from './runway.js'
-import {bounds} from './island.js'
+import {bounds,onLand} from './island.js'
+import {SEA} from './sea.js'
 
 const clamp=(a,l,h)=>Math.max(l,Math.min(h,a))
 const damp=(x,t,k,dt)=>x+(t-x)*(1-Math.exp(-k*dt))
@@ -58,7 +59,9 @@ export function heliFlight(p,dt,{ahead,turn,lift,strafe}){
  // Translational lift: the rotor climbs better once it moves into clean air.
  const bite=.82+.36*cruise
  // Flare and ground effect: the descent eases off close to the ground.
- const sink=Math.max(2.6,(p.y-roof(p.x,p.z)-h.height)*.6)
+ // Over open water there is nothing to stand on: the surface is the sea.
+ const surface=(x,z)=>{const top=roof(x,z);return top>0||onLand(x,z)?top:SEA}
+ const sink=Math.max(2.6,(p.y-surface(p.x,p.z)-h.height)*.6)
  p.climb=damp(p.climb,Math.max(lift*h.climb*bite,-sink),1.7,dt)
  const accel=au
  let x=p.x+p.vx*dt,z=p.z+p.vz*dt
@@ -72,9 +75,10 @@ export function heliFlight(p,dt,{ahead,turn,lift,strafe}){
  if(r>7500){x=cx+(x-cx)*7500/r;z=cz+(z-cz)*7500/r;p.vx*=.96;p.vz*=.96}
  p.x=x;p.z=z
  p.y=Math.min(900,p.y+p.climb*dt)
- const floor=roof(p.x,p.z)+h.height
+ const base=surface(p.x,p.z),floor=base+h.height
  if(p.y<=floor){
-  if(p.climb<-9||!p.grounded&&flat>26){impact(p);return}
+  // Coming down on the water is a ditching, not a landing.
+  if(base===SEA||p.climb<-9||!p.grounded&&flat>26){p.y=Math.max(p.y,floor);impact(p);if(base===SEA)p.warning='DITCHED  ·  R  RETRY';return}
   p.y=floor;p.climb=Math.max(0,p.climb);p.grounded=lift<=0
  }else p.grounded=false
  p.throttle=damp(p.throttle,p.grounded?.2+.1*p.rotor:.55+lift*.3+(Math.abs(p.pitch)+Math.abs(p.bank))*.35,1.6,dt)

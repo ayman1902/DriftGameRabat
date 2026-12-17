@@ -36,9 +36,10 @@ const moto={mass:274,radius:.326,front:.78,rear:.73,height:.55,inertia:.64,mu:1.
  idle:1260,red:12600,shift:.092,cda:.41,roll:.016,lock:.5,downforce:0,rearGrip:1,steerRate:1.1}
 // v2. Real-world figures: mass, wheelbase split, drag area, gearing.
 // A single-seater: slicks (mu 1.7), ~2.8 m2 of downforce coefficient-area.
+// noDrift: no harsh-turn or brake-tap drift entry; only the handbrake slides it.
 const formula={...gt,mass:798,radius:.33,front:1.6,rear:1.98,height:.3,inertia:1.55,mu:1.7,
  ratios:[14.3,11,9,7.5,6.3,5.4,4.75,4.2],torque:[380,470,560,620,660,680,660,600],idle:3800,red:12000,shift:.05,
- cda:1.15,lock:.4,downforce:2.8,rearGrip:1,steerRate:1.25,flex:.45,along:2.8}
+ cda:1.15,lock:.4,downforce:2.8,rearGrip:1,steerRate:1.25,flex:.45,along:2.8,noDrift:true}
 const hyper={...gt,mass:1520,radius:.36,front:1.27,rear:1.43,height:.45,inertia:1.75,mu:1.3,
  ratios:[11.2,7.9,6.1,4.95,4.05,3.4,2.85],torque:[700,860,1000,1100,1100,1050,980,900],red:8500,shift:.09,
  cda:.72,lock:.58,downforce:.95,rearGrip:1.08,steerRate:1.05,flex:.8,along:2.25}
@@ -179,9 +180,9 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  p.tap=braking&&u>14?.45:Math.max(0,(p.tap||0)-dt)
  const tap=p.tap>0&&gas>0&&Math.abs(p.steer)>.6&&u>12
  const active=!bike&&!c.heavy&&u>6&&!braking&&(
-   (locked&&turn!==0)||tap||
+   (locked&&turn!==0)||tap&&!c.noDrift||
    (p.drift>.15&&gas>0&&(turn!==0||sliding&&p.handsOff<.3))||
-   p.harsh>(c.loose?.6:.85))
+   !c.noDrift&&p.harsh>(c.loose?.6:.85))
  p.drift=approach(p.drift,active?1:0,active?10:gas>0?2.4:4.5,dt)
  if(Math.abs(beta)>.06)p.driftSide=-Math.sign(beta)
  else if(turn)p.driftSide=Math.sign(turn)

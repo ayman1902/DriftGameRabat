@@ -86,7 +86,8 @@ export const aircraft=[
 // full rudder, answer: how quickly the hull follows the rudder (1/s),
 // planing: the hull climbs onto the water after a drag hump, grip: how hard
 // the hull resists sliding sideways, heel: lean into (+) or out of (-) a turn.
-// view and chase are the camera's distance and height, eye the bridge [up, aft].
+// view and chase are the camera's distance and height (follow, if set, is the
+// chase distance; view stays the garage's), eye the bridge [up, aft, starboard].
 // ship names a carrier in carrier.js that this entry sails.
 export const boats=[
  {name:'Atlas Wave',model:'jetski',tab:'boat',category:'Jet ski',note:'Light and wild. Open it up and it jumps off the waves; lean on the jet to spin it round.',stats:['112 km/h','3.4 m','Very agile'],
@@ -105,11 +106,11 @@ export const boats=[
  {name:'Destroyer 802',model:'destroyer',tab:'navy',category:'Navy destroyer',note:'A 155 m guided-missile destroyer. Faster than the frigate, just as slow to turn.',stats:['57 km/h','155 m','Heavy'],
   len:155,beam:10,accel:.6,vmax:16,turn:.07,answer:.26,grip:1.1,heel:-.12,home:[-2600,-3700],view:240,chase:72,eye:[19,-22]},
  {name:'Supercarrier',model:'carrier',ship:'carrier',tab:'navy',category:'Aircraft carrier',note:'333 m, four catapults and the wires. Sail it anywhere, then pick a fighter and take off from its deck.',stats:['57 km/h','333 m','Huge'],
-  len:333,beam:20.5,accel:.42,vmax:16,turn:.04,answer:.14,grip:1.25,heel:-.1,view:470,chase:140,eye:[52,-30]},
+  len:333,beam:20.5,accel:.42,vmax:16,turn:.04,answer:.14,grip:1.25,heel:-.1,view:470,follow:300,chase:80,eye:[39,16,30]},
  {name:'Ski-jump carrier',model:'skijump',ship:'skijump',tab:'navy',category:'Ski-jump carrier',note:'284 m with a ramp at the bow. Fighters launch under their own power, no catapult.',stats:['54 km/h','284 m','Huge'],
-  len:284,beam:18,accel:.44,vmax:15,turn:.045,answer:.15,grip:1.25,heel:-.1,view:420,chase:125,eye:[48,-26]},
+  len:284,beam:18,accel:.44,vmax:15,turn:.045,answer:.15,grip:1.25,heel:-.1,view:420,follow:262,chase:72,eye:[38,6,26]},
  {name:'Helicopter carrier',model:'lhd',ship:'lhd',tab:'navy',category:'Helicopter carrier',note:'A 199 m flat-top with six landing spots. Bring a helicopter home to it.',stats:['35 km/h','199 m','Heavy'],
-  len:199,beam:14,accel:.5,vmax:9.8,turn:.06,answer:.2,grip:1.2,heel:-.1,view:300,chase:92,eye:[36,-14]}
+  len:199,beam:14,accel:.5,vmax:9.8,turn:.06,answer:.2,grip:1.2,heel:-.1,view:300,follow:190,chase:54,eye:[31.5,-24,12]}
 ]
 // The garage order. Each slot is [type, variant]: type 0 car (p.car), 1 bike,
 // 2 aircraft (p.plane), 3 boat (p.boat). The v1 order comes first and never

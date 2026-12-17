@@ -19,21 +19,7 @@ $loader = Join-Path $pkg 'runtimes\win-x64\native\WebView2Loader.dll'
 Copy-Item -LiteralPath "$pkg\LICENSE.txt" -Destination 'project\desktop\WebView2-LICENSE.txt'
 Copy-Item -LiteralPath "$pkg\NOTICE.txt" -Destination 'project\desktop\WebView2-NOTICE.txt'
 
-Add-Type -AssemblyName System.Drawing
-$bmp = [Drawing.Bitmap]::new(64,64)
-$g = [Drawing.Graphics]::FromImage($bmp)
-$g.SmoothingMode = 'AntiAlias'
-$g.FillEllipse([Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(26,23,49)),0,0,63,63)
-$grad = [Drawing.Drawing2D.LinearGradientBrush]::new([Drawing.Point]::new(0,6),[Drawing.Point]::new(0,58),[Drawing.Color]::FromArgb(255,142,56),[Drawing.Color]::FromArgb(255,65,38))
-$g.FillEllipse($grad,7,7,50,50)
-foreach ($y in 30,38,45,51) {$g.FillRectangle([Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(26,23,49)),5,$y,54,3)}
-$ico = [Drawing.Icon]::FromHandle($bmp.GetHicon())
-$stream = [IO.File]::Create((Join-Path $PWD 'output\drift.ico'))
-$ico.Save($stream)
-$stream.Close()
-$ico.Dispose()
-$g.Dispose()
-$bmp.Dispose()
+Copy-Item -LiteralPath 'project\desktop\icon.ico' -Destination 'output\drift.ico' -Force
 
 $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $gameVersion = (Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json).version

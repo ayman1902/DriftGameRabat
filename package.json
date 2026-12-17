@@ -1,6 +1,6 @@
 {
   "name": "drift",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "An offline 3D driving and flight game set in Agdal, Rabat",
   "main": "project/game.js",
   "scripts": {

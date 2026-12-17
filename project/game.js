@@ -5,7 +5,7 @@ import {guide} from './src/guide.js'
 import {showroom} from './src/garage.js'
 import {dress,tuneOf} from './src/tune.js'
 import {value,controlSets,keyList,howToPlay} from './src/menus.js'
-import {vehicleIndex,choice,lineup,aircraft,boats,craft,isHeli,sportJet,isFighter,planeSlot,boatSlot} from './src/vehicles.js'
+import {vehicleIndex,choice,lineup,aircraft,boats,craft,isHeli,sportJet,isFighter,planeSlot,boatSlot,isRoadSlot} from './src/vehicles.js'
 import {sea,openness} from './src/sea.js'
 import {wake,boatOf,isSub,SEA} from './src/boats.js'
 import {navy} from './src/carriermodel.js'
@@ -68,7 +68,7 @@ function run(){
  // Live reflections in the paint of the cars and the bike: one face of a small
  // cube map is redrawn each frame, and only while there is frame rate to spare.
  const mirror=new T.WebGLCubeRenderTarget(128),probe=new T.CubeCamera(.6,320,mirror)
- let face=-1,shiny=null
+ let face=-1,shiny=null,shared=[]
  function reflect(model){
   if(quality===2||p.type>1||home||fps&&fps<38)return
   probe.position.set(p.x,p.y+1.1,p.z)
@@ -76,12 +76,23 @@ function run(){
   model.visible=false
   if(face<0){
    probe.update(renderer,scene);face=0
+   // Every road vehicle reflects the live cube.
    shiny=new Set()
-   for(const m of models.slice(0,8))m.traverse(o=>{for(const k of [o.material].flat())if(k?.envMap)shiny.add(k)})
+   models.forEach((m,i)=>{if(isRoadSlot(i))m.traverse(o=>{for(const k of [o.material].flat())if(k?.envMap)shiny.add(k)})})
    for(const k of shiny){k.envMap=mirror.texture;k.needsUpdate=true}
   }else{
+   // Glass, chrome and paint are shared with traffic and parked cars. They
+   // must not be drawn into the cube they sample (a feedback loop), so they
+   // are hidden while the probe draws. The list is refreshed once per cycle.
+   if(face===0){
+    shared=[]
+    scene.traverse(o=>{if(o.isMesh&&[o.material].flat().some(k=>shiny.has(k)))shared.push(o)})
+   }
    probe.updateMatrixWorld()
+   const shown=shared.map(o=>o.visible)
+   for(const o of shared)o.visible=false
    renderer.setRenderTarget(mirror,face);renderer.render(scene,probe.children[face]);renderer.setRenderTarget(null)
+   shared.forEach((o,i)=>o.visible=shown[i])
    face=(face+1)%6
   }
   model.visible=seen
@@ -392,6 +403,8 @@ function run(){
  const eyes=[1.18,1.18,1.2,1.3,1.27,1.72,1.14,.82,1.02,1.22,1.72,1.95,2.6,2.9]
  // The chase camera sits further back and higher behind long vehicles.
  const reach=[1,1,1,1,1,1,1,1.05,1,1,1.15,1.25,2.1,2.6]
+ // Chase only: further back and higher still, to see over a long trailer.
+ const over={13:[1.4,1.5]}
  // Photo mode freezes the world and renders it from a free camera.
  const focus=new T.Vector3()
  let photoTime=0
@@ -512,7 +525,9 @@ function run(){
   let pitch=fly?p.flightPath*(hood?1:.89):p.pitch*.72+clamp(camAx*.0036,-.042,.032)
   let height=hood?(fly?1.5:bike?1.45:eyes[p.car]):liner?ride.chase*(wide?27:18):heli?(wide?10:6.4):fly?(wide?11:6.7):wide?4.45:intro?2.05:2.47
   if(!fly&&!bike&&!hood&&p.car===5)height+=.45
-  if(!fly&&!bike&&!hood&&p.type===0){const k=reach[p.car]||1;back*=k;height*=k}
+  if(!fly&&!bike&&!hood&&p.type===0){const k=reach[p.car]||1,[far,up]=over[p.car]||[1,1];back*=k*far;height*=k*up}
+  // A 52 m flying wing needs the camera much further back than a fighter.
+  if(fly&&!hood&&ride.kind==='bomber'){back*=2.3;height*=2}
   if(bike){height+=p.wheelie*(hood?.78:.47);pitch+=p.wheelie*(hood?.27:.057)}
   if(!fly&&!hood&&!intro&&settings.shake)back+=clamp(camAx*.067,-.55,.47)+Math.min(.74,sp*.017)
   let elev=lift-pitch
@@ -550,12 +565,14 @@ function run(){
   if(afloat&&!home){
    if(hood){
     // From the bridge, or through the periscope, which stays above the water.
-    const [up,aft]=ship.eye,s=Math.sin(p.yaw),c=Math.cos(p.yaw)
-    model.visible=false
-    camera.position.set(p.x+s*aft,ship.dives?Math.max(p.y+up,SEA+1.7):p.y+up,p.z+c*aft)
-    camera.rotation.set(-lift,p.yaw+orbit,ship.dives?0:p.bank*.6,'YXZ')
+    // Big ships stay drawn so the deck is in view below the bridge windows;
+    // side moves the eye to starboard, beside a carrier's island.
+    const [up,aft,side=0]=ship.eye,s=Math.sin(p.yaw),c=Math.cos(p.yaw),deck=ship.len>100&&!ship.dives
+    model.visible=deck
+    camera.position.set(p.x+s*aft+c*side,ship.dives?Math.max(p.y+up,SEA+1.7):p.y+up,p.z+c*aft-s*side)
+    camera.rotation.set(-lift-(deck?.1:0),p.yaw+orbit,ship.dives?0:p.bank*.6,'YXZ')
    }else{
-    const az=yaw+orbit,back=ship.view*(wide?1.55:1)
+    const az=yaw+orbit,back=(ship.follow||ship.view)*(wide?1.55:1)
     camera.position.set(p.x+Math.sin(az)*back,Math.max(p.y+ship.chase*(wide?1.45:1)+back*Math.sin(lift),p.dive>6?p.y+4:SEA+1.2),p.z+Math.cos(az)*back)
     camera.lookAt(p.x,p.y+ship.len*.03,p.z)
    }
@@ -672,7 +689,8 @@ function run(){
   pitchLabel()
   value('clicks',settings.clicks?'On':'Off')
   $('prefFov').value=settings.fov
-  $('fovValue').textContent=(settings.fov>0?'+':'')+settings.fov+'°'
+  // The chase camera's angle at rest; the setting is an offset from 56°.
+  $('fovValue').textContent=56+settings.fov+'°'
  }
  $('prefs').onclick=()=>{settingsLabels();$('config').showModal()}
  for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close()
