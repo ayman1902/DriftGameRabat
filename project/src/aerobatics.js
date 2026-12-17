@@ -71,13 +71,20 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false){
  const base=normal.y+(trim-normal.y)*coordinated
  // Fly-by-wire path hold: with the stick centred the jet keeps the climb or
  // dive angle it was left at, so a dive stays a dive. X levels it out.
- let pitchCommand=pull*(p.gearDown?.115:.72)
- if(level||p.returning)pitchCommand=clamp(-gamma*1.85,-.46,.66)
- let demand=base+pitchCommand*v/g
- // Turn and push together: a descending turn that keeps some lift so it does
- // not reverse. A push on its own drops the nose hard, banked or not.
- if(turn&&pull<0&&!assisted&&!roll&&cosBank>.2)demand=Math.max(.45*horizontal,demand)
  const maxLoad=available,minLoad=-Math.min(4.5,pressure*peak*.78)
+ // Map the entire stick travel onto the available load range. At high
+ // speed a small stick deflection should still leave room to pull harder.
+ const range=(p.gearDown?.115:.72)*v/g
+ // The structural limit shapes stick feel. Low airspeed can still
+ // exhaust the aerodynamic margin and trigger separation below.
+ const room=pull<0?base+4.5:jet.g-base
+ let demand=base+pull*Math.min(range,Math.max(0,room))
+ // Keep a coordinated push through roll-stick release while the bank is
+ // held. A fresh pitch-only input can still push through zero G.
+ if(pull>=0||assisted||roll||cosBank<=.2)p.descendingTurn=false
+ else if(turn)p.descendingTurn=true
+ if(p.descendingTurn)demand=Math.max(.45*horizontal,demand)
+ if(assisted)demand=base+clamp(-gamma*1.85,-.46,.66)*v/g
  const separation=(1-smooth(v,stallSpeed*.88,stallSpeed*1.39))*smooth(demand-maxLoad,0,.75)
  p.stall=separation>.12||v<stallSpeed*.96
  const lift=clamp(demand,minLoad,maxLoad)*(1-.29*separation)

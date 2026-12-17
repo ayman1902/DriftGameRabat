@@ -84,9 +84,9 @@ export const inertiaOf=p=>chassis(p).inertia
 export function neutral(p){
  Object.assign(p,{ax:0,ay:0,rollV:0,pitchV:0,wheel:0,lever:.42,steer:0,slip:0,side:0,rate:0,lean:0,heave:0,brake:0,brakeHold:false,harsh:0,handsOff:0,
   slide:0,drift:0,driftSide:0,combo:0,points:0,grace:0,chain:0,throttle:p.type===2?.42:0,rollRate:0,pitchRate:0,flightPath:0,frame:null,climb:0,returning:false,
-  gearDown:false,grounded:false,crashed:false,warning:"",runwayStart:"",
+  descendingTurn:false,gearDown:false,grounded:false,crashed:false,warning:"",runwayStart:"",
   lift:0,vy:0,air:false,nose:0,stun:0,damage:0,ground:null,onKerb:0,
-  wheelie:0,wheelieRate:0,pressure:0,roadLift:0,suspensionV:0,betaRate:0,
+  wheelie:0,wheelieRate:0,pressure:0,tap:0,beta:0,roadLift:0,suspensionV:0,betaRate:0,
   gear:1,shift:0,shiftLock:0,rpm:chassis(p).idle,redline:chassis(p).red,
   rearSpeed:0,frontSpeed:0,spin:0,scrub:0,grip:1,loadG:1,alpha:0,stall:false,recovery:false,brakeAir:0,boost:false})
 }
@@ -146,7 +146,8 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  const fast=curve(a0,12,45)
  // Countersteering stays quick until the car stops rotating the other way.
  const reversing=turn*p.steer<0||turn*p.rate<-.05
- const rate=(reversing?15:!turn?8:(3.6+4.4*Math.abs(p.steer))*(1-.48*fast))*c.steerRate
+ const agile=!bike&&!c.heavy
+ const rate=(reversing?(agile?19:15):!turn?8:((agile?4.4:3.6)+4.4*Math.abs(p.steer))*(1-.48*fast))*c.steerRate
  p.steer=toward(p.steer,turn,rate*dt)
 
  if(bike){
@@ -167,9 +168,8 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  const beta=Math.atan2(v-lr*r,Math.max(Math.abs(u),2))*Math.sign(u||1)*curve(Math.abs(u),2,5)
  p.betaRate=approach(p.betaRate,(beta-(p.beta||0))/dt,30,dt);p.beta=beta
 
- // Drift state. Only two things start one: the handbrake in a turn, or a very
- // harsh turn (full lock and full throttle, held at high speed). Ordinary
- // cornering stays on the tyres. Once sideways, throttle and steering keep it
+ // Drift entry needs a handbrake turn, a firm brake tap or sustained full
+ // lock and throttle. Once sideways, throttle and steering keep it
  // going; lifting off or letting go of the wheel ends it.
  const sliding=Math.abs(beta)>.11
  p.handsOff=turn?0:(p.handsOff||0)+dt
@@ -177,8 +177,8 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  p.harsh=harsh?(p.harsh||0)+dt:Math.max(0,(p.harsh||0)-dt*4)
  // Brake-tap entry: a firm brake at speed, released into a turn with the
  // throttle back on, throws the weight forward and lets the rear go.
- p.tap=braking&&u>14?.45:Math.max(0,(p.tap||0)-dt)
- const tap=p.tap>0&&gas>0&&Math.abs(p.steer)>.6&&u>12
+ p.tap=braking&&p.pressure>.67&&u>14?.45:Math.max(0,p.tap-dt)
+ const tap=p.tap>0&&gas>.4&&Math.abs(p.steer)>.6&&u>12
  const active=!bike&&!c.heavy&&u>6&&!braking&&(
    (locked&&turn!==0)||tap&&!c.noDrift||
    (p.drift>.15&&gas>0&&(turn!==0||sliding&&p.handsOff<.3))||
@@ -214,7 +214,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
   wheel+=caster*front
  }
  wheel=clamp(wheel,-lock,lock)
- p.wheel=approach(p.wheel,wheel,32,dt)
+ p.wheel=approach(p.wheel,wheel,agile&&reversing?44:32,dt)
 
  // Drive and engine braking at the rear wheel.
  let engine=transmission(p,c,dt,locked)
@@ -257,13 +257,18 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  const travel=u<0?curve(-u,7,12):curve(Math.abs(u),1.2,3.5)
  const stability=(u<0?0:real?3.4:4.2)*(1-p.drift)*curve(Math.abs(u),4,9)
  let rim=p.rearSpeed,sumX=0,sumY=0,frontLat=0
+ // Invert the tyre curve up to its peak. A light pedal should request
+ // proportionally light force, even at the driven axle.
+ const brakeSlip=braking?longPeak*Math.tan(Math.asin(.99*p.pressure)/1.35)/2.33:0
  const cs=Math.cos(p.wheel),sn=Math.sin(p.wheel)
  for(let i=0;i<n;i++){
   // Front axle: free rolling, braked through ABS, steered by the wheel.
   const vf=v+lf*r
   const wl=u*cs+vf*sn,wt=-u*sn+vf*cs
   const alphaF=Math.atan2(wt,Math.max(Math.abs(wl),.5))
-  let fx=braking?-Math.sign(wl)*(.98-.16*Math.abs(p.steer))*fMax*longitudinal*p.pressure:0
+  // Leave lateral grip for the actual contact angle while trail braking.
+  const reserve=braking?.16*curve(Math.abs(alphaF),.01,frontPeak):0
+  const fx=braking?-Math.sign(wl)*(.98-reserve)*fMax*longitudinal*p.pressure:0
   const latCap=Math.sqrt(Math.max(0,fMax*fMax-(fx/longitudinal)**2))
   let fy=-latCap*corner*tyre(Math.abs(alphaF)/frontPeak)*Math.sign(alphaF)
   // Never push harder than needed to stop the contact sliding this substep.
@@ -275,7 +280,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
   const vr=v-lr*r
   const ref=Math.max(4,Math.abs(u))
   if(locked)rim=0
-  else if(braking)rim=u*(1-.1*p.pressure)
+  else if(braking)rim=u*(1-brakeSlip)
   const sx=(rim-u)/ref/longPeak
   const sy=Math.atan2(vr,Math.max(Math.abs(u),.5))/rearPeak
   const mag=Math.hypot(sx,sy)

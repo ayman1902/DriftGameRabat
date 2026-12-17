@@ -175,6 +175,12 @@ for(let car=0;car<7;car++){
 }
 console.log('Quick corners and full drifts: OK')
 
+// A light trail brake on an analogue controller must not arm a drift.
+for(const car of [0,1,4,6,8]){
+ const p=start(car);p.speed=95/3.6;syncRoadSpeed(p)
+ drive(p,.35,-.15,.6);drive(p,.5,.8,1)
+ assert(p.drift<.01,'Light braking triggered a drift on car '+car)
+}
 // Brake-tap entry: brake hard at speed, then turn in on the throttle.
 for(const car of [0,1,4,6,8]){
  const p=start(car);p.speed=95/3.6;syncRoadSpeed(p)

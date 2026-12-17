@@ -50,7 +50,7 @@ export function mooring(index){
 }
 export function launch(p){
  Object.assign(p,mooring(p.boat),{speed:0,side:0,slip:0,rate:0,pitch:0,bank:0,lean:0,heave:0,roadLift:0,y:SEA,vy:0,
-  dive:0,hop:0,hopV:0,clock:0,cruise:false,off:false,air:false,scrub:0,slide:0,brake:0,boost:false,rpm:900,gear:1,throttle:0})
+  shaft:0,dive:0,hop:0,hopV:0,clock:0,cruise:false,off:false,air:false,scrub:0,slide:0,brake:0,boost:false,rpm:900,gear:1,throttle:0})
 }
 // Heights of the sea under the hull: centre, bow, stern, left and right.
 function surface(p,b,s,c){
@@ -66,7 +66,13 @@ export function sail(p,dt,go,turn,boost,dive){
  const b=boatOf(p),half=b.len/2,ship=shipOf(p)
  p.clock=(p.clock||0)+dt
  let u=p.speed,v=p.side||0,r=p.rate||0
- const power=clamp(go,-1,1),vmax=b.vmax*(boost&&power>0?1.12:1)
+ // A jet pump answers quickly. A large shaft takes time to spin down
+ // before it can push astern. Both pedals request a stop, never reverse.
+ const stop=go===-2,command=stop?0:clamp(go,-1,1)
+ const response=b.jet?12:b.planing?5:Math.sqrt(160/b.len)
+ p.shaft=damp(p.shaft,command,response,dt)
+ const power=stop||Math.abs(p.shaft)<.001?0:p.shaft
+ const vmax=b.vmax*(boost&&power>0?1.12:1)
  const x=Math.abs(u)/b.vmax
  // Thrust against water resistance (quadratic, with the planing hump), a
  // little skin friction, and the propeller dragging when the power is off.
@@ -75,33 +81,43 @@ export function sail(p,dt,go,turn,boost,dive){
  const thrust=power*b.accel*(power<0?.55:1)*(boost&&power>0?1.25:1)
  // Heavy hulls glide on: skin friction per kilogram falls with size.
  let du=thrust-k*hump*u*Math.abs(u)*(b.vmax/vmax)**2-u*(power?.008:.03)*Math.sqrt(Math.min(1,15/b.len))
- if(go===-2)du-=Math.sign(u)*Math.min(Math.abs(u)/dt,b.accel*.6)
+ if(stop)du-=Math.sign(u)*Math.min(Math.abs(u)/dt,b.accel*1.1)
  // The hull resists sliding sideways; planing hulls much less at speed.
  const loose=b.planing?1-.55*clamp(x,0,1):1
  let dv=-b.grip*loose*v*Math.abs(v)-.35*v
  // Rudder: needs flow. A jet ski turns with its jet even when slow; ships
  // have bow thrusters that turn them slowly at rest.
  const flow=clamp(Math.abs(u)/(b.vmax*.3),0,1)
- const bite=Math.max(flow,b.jet?.45*Math.abs(power):0,b.planing?0:.18)*(u<-.3?-1:1)
+ // Blend low-speed steering into signed rudder flow across zero speed.
+ const low=b.jet?.45*power:b.planing?0:.18
+ const bite=Math.sign(u)*flow+low*(1-flow)
  const want=turn*b.turn*bite
  r+=(want-r)*(1-Math.exp(-b.answer*dt))
  // Body-frame motion (as in the car model): the velocity stays put in the
  // world while the hull rotates, which is the slide.
+ const before=u
  u+=(du+r*v)*dt
+ if(stop&&(before*u<=0||Math.abs(u)<.02))u=0
  v+=(dv-r*u)*dt
  // Turning costs speed through the drag of the hull pushed sideways.
  u-=Math.sign(u)*Math.min(Math.abs(u),Math.abs(r*v)*.25*dt)
  const yaw=p.yaw+r*dt
  const s=Math.sin(yaw),c=Math.cos(yaw)
  const nx=p.x+(-s*u-c*v)*dt,nz=p.z+(-c*u+s*v)*dt
- const end=Math.sign(u||1)*half*.92
- const blocked=(px,pz)=>onLand(px,pz)||shipTop(px,pz,ship)
- if(!(p.dive>6)&&(blocked(nx-s*end,nz-c*end)||blocked(nx,nz)||blocked(nx-c*b.beam,nz+s*b.beam)||blocked(nx+c*b.beam,nz-s*b.beam))){
+ const end=half*.92
+ const blocked=(px,pz)=>onLand(px,pz)||(!(p.dive>6)&&shipTop(px,pz,ship))
+ // The stern swings out even when sailing ahead. A submerged hull can
+ // pass below surface traffic but still has to stay inside the coastline.
+ const bow=blocked(nx-s*end,nz-c*end),stern=blocked(nx+s*end,nz+c*end)
+ if(bow||stern||blocked(nx,nz)||blocked(nx-c*b.beam,nz+s*b.beam)||blocked(nx+c*b.beam,nz-s*b.beam)){
   if(Math.hypot(u,v)>3){p.hit++;p.impact=Math.hypot(u,v)}
   u*=-.2;v*=-.3;r*=.5
   // Slide off the bank instead of sticking to it.
-  const back=Math.sign(end)
-  if(!blocked(p.x+s*back*2,p.z+c*back*2)){p.x+=s*back*40*dt;p.z+=c*back*40*dt}
+  const back=(bow?1:stern?-1:Math.sign(before))*Math.min(.5,12*dt)
+  const bx=p.x+s*back,bz=p.z+c*back
+  if(!blocked(bx,bz)&&!blocked(bx+s*end,bz+c*end)&&!blocked(bx-s*end,bz-c*end)){
+   p.x=bx;p.z=bz
+  }
  }else if(Math.abs(nx)<16000&&Math.abs(nz)<16000){p.x=nx;p.z=nz;p.yaw=yaw}
  else{u=0;v=0}
  // Buoyancy: the hull rides a spring on the water under it. Small hulls are
@@ -142,7 +158,7 @@ export function sail(p,dt,go,turn,boost,dive){
  p.lean=0;p.heave=0;p.roadLift=0;p.ax=du;p.off=false
  p.throttle=damp(p.throttle||0,Math.abs(power),5,dt)
  p.rpm=damp(p.rpm||900,900+Math.abs(u)/b.vmax*5200+p.throttle*900,6,dt)
- p.redline=7200;p.gear=1;p.brake=0
+ p.redline=7200;p.gear=1;p.brake=+stop
  // A carrier being sailed carries its deck, wires and catapults with it.
  if(ship){ship.x=p.x;ship.z=p.z;ship.yaw=p.yaw}
 }

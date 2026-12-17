@@ -109,3 +109,28 @@ anchorAll()
  for(let i=0;i<pos.length;i+=3)if(col[i/3*4+3]>0)assert(Math.abs(pos[i+1]-(SEA+waveAt(pos[i],pos[i+2])+.3))<1e-6,'Wake does not follow the waves')
 }
 console.log('Boats OK  ·  jet ski swell',(high-low).toFixed(2),'m, air',airborne,'frames, hump trim',hump.toFixed(3),', carrier coasting',big.speed.toFixed(1),'m/s')
+
+// With both pedals held the shaft idles and the boat stops on either
+// side of zero. Astern remains available on a separate reverse command.
+for(const boat of [0,3,4,5]){
+ const p={type:3,boat,hit:0};launch(p)
+ Object.assign(p,{x:-6500,z:-5500,yaw:0})
+ run(p,2,1,0)
+ assert(p.speed>0&&p.shaft>0)
+ run(p,6,-2,0)
+ assert.equal(p.speed,0)
+ run(p,2,-1,0)
+ assert(p.speed<0)
+ run(p,6,-2,0)
+ assert.equal(p.speed,0)
+}
+// A submarine approaching the mapped shore must stop below the surface.
+launch(sub)
+Object.assign(sub,{x:0,z:-3000,yaw:Math.PI,dive:30,y:SEA-30,speed:10})
+let blocked=false
+for(let i=0;i<120*900;i++){
+ sail(sub,1/120,1,0,false,0)
+ assert(!onLand(sub.x,sub.z))
+ if(sub.speed<=0){blocked=true;break}
+}
+assert(blocked,'The submerged hull passed the shore')
