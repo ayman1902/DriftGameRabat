@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {aircraft} from '../src/vehicles.js'
 import {neutral} from '../src/roadPhysics.js'
 import {sportFlight} from '../src/aerobatics.js'
+import {controlSets} from '../src/menus.js'
 
 const energy=p=>p.y+p.speed**2/(2*9.81)
 function simulate(plane,pull,throttle,gamma=0,hz=120){
@@ -33,4 +34,6 @@ for(const [index,jet] of aircraft.entries()){
  assert(Math.abs(simulate(index,1,.5,0,240).speed-pull.speed)<.15)
 }
 assert(count>0)
+const jetKeys=bomber=>controlSets(true,bomber).fighter[1].map(([key])=>key)
+assert(jetKeys(false).includes('Z')&&!jetKeys(true).includes('Z'))
 console.log('Verified climb, dive, sustained pull and power recovery for',count,'fighters')

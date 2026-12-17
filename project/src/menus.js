@@ -1,12 +1,14 @@
 // Small pieces shared by the menus: control lists and settings rows.
 export const value=(id,text)=>document.getElementById(id).querySelector('strong').textContent=text
 
-export function controlSets(pullDown){
+export function controlSets(pullDown,bomber=false){
  const [pull,dive]=pullDown?['↓','↑']:['↑','↓']
+ const jet=[['← →','Bank and turn'],[pull+' / '+dive,'Pull up / dive'],['W / S','Throttle'],['A / D','Roll'],['X','Level the wings'],['V','Landing gear']]
+ if(!bomber)jet.push([', / .','Rudder'],['Z','Airbrake'],['Shift','Afterburner'])
  return {
   car:['Cars',[['W / S','Gas, brake, reverse'],['A / D','Steer'],['Space','Handbrake drift'],['Shift','Nitro'],['T','Auto cruise'],['B','Go to the Drift Park'],['E','Horn / police siren'],['R','Reset ride']]],
   bike:['Motorbike',[['W / S','Gas and brake'],['A / D','Lean and steer'],['W + X','Wheelie'],['Space','Drift'],['Shift','Nitro'],['R','Reset ride']]],
-  fighter:['Fighter jets',[['← →','Bank and turn'],[pull+' / '+dive,'Pull up / dive'],['W / S','Throttle'],['A / D','Roll'],['X','Level the wings'],['V','Landing gear'],['Shift','Afterburner']]],
+  fighter:[bomber?'Bomber':'Fighter jets',jet],
   liner:['Airliners',[['A / D','Bank and turn'],[pull+' / '+dive,'Climb / descend'],['W / S','Throttle'],['X','Level the wings'],['V','Landing gear'],['J / L','Take off / landing']]],
   heli:['Helicopters',[['W / S','Forward / back'],['A / D','Turn'],['Space / Shift','Climb / descend'],['Q / E','Slide sideways'],['R','Reset ride']]],
   boat:['Boats',[['W / S','Power ahead / astern'],['A / D','Helm'],['Shift','Full power'],['C','Camera, on board'],['R','Back to the start']]],

@@ -206,7 +206,7 @@ function run(){
    if(page==='map')refreshMap()
    else{
     $('pauseRide').textContent=lineup[vehicleIndex(p)][0]
-    keyList($('pauseKeys'),controlSets(p.aircraftPitch)[rideKind()][1])
+    keyList($('pauseKeys'),controlSets(p.aircraftPitch,p.type===2&&craft(p).kind==='bomber')[rideKind()][1])
    }
    size()
  }
