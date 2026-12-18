@@ -39,7 +39,7 @@ for(const i of [0,1]){
 for(const roll of [false,true]){
  change(2,0);reset(places[0])
  const frame=p.frame.clone()
- hold(roll?'KeyQ':'ArrowDown')
+ hold(roll?'KeyA':'ArrowDown')
  let theta=0,inverted=false
  for(let i=0;i<120*15&&theta<Math.PI*2;i++){
   step(1/120)
@@ -53,6 +53,29 @@ for(const roll of [false,true]){
  hold('KeyX');run(2);assert(Math.abs(p.bank)<.12)
 }
 
+// Rudder steers independently of bank. A pull through a continuous
+// roll bends the flight path while the pilot can still stop inverted.
+for(const [key,sign] of [['Comma',1],['Period',-1],['ArrowLeft',1],['ArrowRight',-1]]){
+ reset(places[0]);const start=p.yaw
+ hold(key);run(.85)
+ assert(sign*(p.yaw-start)>.04&&Math.abs(p.bank)<.02,'No independent rudder')
+ reset(places[0]);const y=p.y
+ hold('ArrowDown',sign>0?'KeyA':'KeyD')
+ let angle=0
+ for(let i=0;i<240&&angle<Math.PI-.08;i++){
+  step(1/120);angle+=sign*p.rollRate/120
+ }
+ hold();run(.2)
+ assert(Math.abs(p.bank)>2.8&&p.y>y+3&&!p.crashed,'Unable to pull and roll to inverted')
+}
+// A separate speed brake leaves the selected throttle intact.
+reset(places[0])
+const selectedPower=p.lever
+hold('KeyZ','ShiftLeft');run(.8)
+assert.equal(p.lever,selectedPower)
+assert(!p.boost&&p.brakeAir>.9&&p.energyRate< -10)
+hold();run(.9)
+assert(p.brakeAir<.04)
 // With power held, the downhill half of the loop needs more vertical room.
 reset(places[0]);hold('KeyW','ArrowDown')
 let arcPowered=0
@@ -65,36 +88,42 @@ console.log('Full-power loop exit',Math.round(p.y),'m')
 
 // Arrows command a roll rate, like a fly-by-wire fighter: the jet holds the
 // bank it is left at and keeps turning. Pull works together with the roll.
-for(const [code,sign] of [['ArrowLeft',1],['ArrowRight',-1]]){
+for(const [code,sign] of [['KeyA',1],['KeyD',-1]]){
  reset(places[0])
  const heading=p.yaw,altitude=p.y
- hold(code,'ArrowDown');run(.5)
+ hold(code,'ArrowDown');run(.34)
  assert(sign*p.bank>.6&&sign*p.bank<1.3,'Roll rate out of range')
  hold('ArrowDown');run(1.3)
  assert(sign*(p.yaw-heading)>.55&&sign*p.bank>.6,'Lost bank or heading change while climbing')
  assert(p.y>altitude+30&&p.climb>20)
  reset(places[0])
- hold(code);run(.3);hold(code,'ArrowUp');run(1.3)
- assert(sign*(p.yaw-heading)>.045&&p.climb< -4,'Descending turn reversed or did not descend '+[p.yaw-heading,p.climb,p.bank])
+ // Use a shallow dive, bank into it, then release the controls.
+ hold('ArrowUp');run(.48);hold(code);run(.29)
+ const inTurn=p.yaw
+ hold();run(1.2)
+ assert(sign*(p.yaw-inTurn)>.04&&p.climb< -8,'Banked descent did not hold')
  // A push on its own dives steeply even when the wings are banked.
  reset(places[0])
- hold(code);run(.5);hold('ArrowUp');run(1.3)
+ hold(code);run(.34);hold('ArrowUp');run(1.3)
  assert(p.climb< -25,'Banked push did not dive: '+p.climb)
  // Released, the jet holds the dive instead of levelling out.
  hold();run(1);assert(p.climb< -25,'Dive levelled out by itself: '+p.climb)
  reset(places[0])
- hold(code);run(.45);hold();run(.25);const banked=p.bank
+ hold(code);run(.34);hold();run(.25);const banked=p.bank
  run(3)
  assert(Math.abs(p.bank-banked)<.06,'Bank was not held after release')
  assert(sign*(p.yaw-heading)>.25&&Math.abs(p.y-altitude)<12,'Held bank did not keep a level turn')
 }
 reset(places[0])
-hold('KeyE');run(.95)
+hold('Space');run(.75)
+assert(Math.abs(p.climb)<3,'Cannon input pulled the nose up')
+reset(places[0])
+hold('KeyD');run(.95)
 assert(p.bank< -2,'Free roll did not respond')
 hold('KeyX');run(2.5)
 assert(Math.abs(p.bank)<.08&&Math.abs(p.climb)<3,'Level recovery failed')
 // Full rolls on both keyboard layouts, without selecting a flight mode.
-for(const code of ['KeyA','KeyD','KeyQ','KeyE']){
+for(const code of ['KeyA','KeyD']){
  reset(places[0]);hold(code)
  let arc=0
  for(let i=0;i<280;i++){step(1/120);arc+=p.rollRate/120}
@@ -119,6 +148,21 @@ reset();p.gearDown=false;hold('ArrowUp');run(4);assert(p.crashed,'Gear-up touchd
 reset();assert(!p.crashed&&p.gearDown&&p.y>40)
 console.log('Free rolls, terrain warning, impact, takeoff, landing and braking passed')
 
+// Countersteer while the rear still has grip. A controlled slide
+// should link on either side of those timings in Realistic mode.
+change(0,0)
+const wasReal=p.real
+p.real=true
+for(const delay of [-.04,0,.1,.2]){
+ reset(practice)
+ hold('KeyW');run(2.65+delay)
+ hold('KeyW','KeyA','Space');run(.34+delay)
+ hold('KeyW','KeyA');run(1.35+delay)
+ assert.equal(p.combo,1,'Expected a sustained first slide')
+ hold('KeyW','KeyD');run(1.75+delay)
+ assert.equal(p.combo,2,'The second slide should link without another handbrake tap')
+}
+p.real=wasReal
 change(0,0);reset(practice);hold()
 const controller=(axis,gas,brake)=>readController({axes:[axis],buttons:{6:{value:brake},7:{value:gas}}})
 controller(.06,.42,0);run(1.6);assert(p.speed>2&&p.steer===0&&p.throttle<.45)

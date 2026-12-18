@@ -1,4 +1,4 @@
-# Rabat Rush | V3.2 player guide
+# Rabat Rush | V3.3 player guide
 
 [Back to the README](README.md) · [Explore the 3D garage](https://ayman1902.github.io/DriftGameRabat/#garage) · [Report a problem](https://github.com/ayman1902/DriftGameRabat/issues/new?template=bug.yml)
 
@@ -15,6 +15,24 @@ Press **Enter** for Free Roam, **Esc** to pause and **F11** to switch between fu
 - **Manual high-angle flight** works in the F-22 and Su-35. Start with altitude to spare, gear up and moderate speed. Hold **Ctrl**, pull with **↓** on the default layout and manage throttle to control the nose. Release the override and ease forward to regain airflow. Too much angle can stall the aircraft. **X** commands level flight.
 - **Quick Switch** uses the selected car and aircraft. Tap **Tab** to take off above the road or return to a nearby street. Hold **Tab**, choose with the arrows or pointer, and release.
 - **Replay** keeps up to 20 seconds of player motion in memory. Press **U**, then **C** for the next camera, **Space** to pause, **← →** to seek, **S** for slow motion and **H** to hide the overlay. Press **U** to resume. The recording tracks the player vehicle. Traffic, opponents, particles and sound are outside the recording. There is no video export.
+
+## Pilot career
+
+Select **Pilot career** on the title screen or press the **2** key on the number row. Pick the F-22 or Su-35 in the Garage first to choose your fighter. Other selections default to a fighter. You can always return to free flight.
+
+| Mission | How to fly it |
+| --- | --- |
+| Flight school | Hold the initial heading and practise small corrections through the ten green rings. |
+| Atlantic sprint | Look ahead to the white rings. The gates are smaller and change height. Use short rudder inputs to make fine corrections. A missed gate ends the run. |
+| Engine failure | You start on final approach with the gear down and 30% of normal thrust available. Keep the runway centred and hold **S** after touchdown until you stop. |
+
+**R** restarts your mission. **2** advances to the next one and returns to free flight after the landing. Your best times, rank and selected paint stay on this computer. Completing each different mission earns a new wingtip colour and advances your rank from Cadet to Pilot, Flight lead and Ace.
+
+Press **C** twice from the chase view to see your cockpit. The centre display shows angle of attack, G load, climb rate and bank. The green circle marks your direction of travel. Press **C** again for a flyby. Press **0** in flight to toggle a formation partner and **T** to cycle unlocked colours on the F-22 and Su-35.
+
+## Manual gearbox
+
+Press **0** while driving to switch between automatic and manual. Use **Page Up** to shift up and **Page Down** to shift down. The gearbox rejects a shift during a gear change or when a lower gear would exceed redline. Resetting the car or starting cruise returns to automatic.
 
 ## Controls
 

@@ -7,8 +7,8 @@ const curve=(x,l,h)=>{let t=clamp((x-l)/(h-l),0,1);return t*t*(3-2*t)}
 // The flight director requests lift, not a position change. Pitch and turn
 // response emerge from available lift, energy, bank and the angle of attack.
 const gravity=9.81
-export function wings(p,dt,power,turn,up,obstacle,roll=0,level=false){
- if(sportJet(p))return sportFlight(p,dt,power,turn,up,obstacle,roll,level)
+export function wings(p,dt,power,turn,up,obstacle,roll=0,level=false,rudder=0){
+ if(sportJet(p))return sportFlight(p,dt,power,turn,up,obstacle,roll,level,rudder)
  const c=craft(p).perf
  const v=Math.max(1,p.speed),gamma=p.flightPath
  const rho=1.225*Math.exp(-Math.max(0,p.y)/9900)

@@ -1,3 +1,4 @@
+param([string]$GameFile = 'Rabat Rush.exe')
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -eq 5) {
   $env:PSModulePath = "$PSHOME\Modules;" + $env:PSModulePath
@@ -19,21 +20,7 @@ $loader = Join-Path $pkg 'runtimes\win-x64\native\WebView2Loader.dll'
 Copy-Item -LiteralPath "$pkg\LICENSE.txt" -Destination 'project\desktop\WebView2-LICENSE.txt'
 Copy-Item -LiteralPath "$pkg\NOTICE.txt" -Destination 'project\desktop\WebView2-NOTICE.txt'
 
-Add-Type -AssemblyName System.Drawing
-$bmp = [Drawing.Bitmap]::new(64,64)
-$g = [Drawing.Graphics]::FromImage($bmp)
-$g.SmoothingMode = 'AntiAlias'
-$g.FillEllipse([Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(26,23,49)),0,0,63,63)
-$grad = [Drawing.Drawing2D.LinearGradientBrush]::new([Drawing.Point]::new(0,6),[Drawing.Point]::new(0,58),[Drawing.Color]::FromArgb(255,142,56),[Drawing.Color]::FromArgb(255,65,38))
-$g.FillEllipse($grad,7,7,50,50)
-foreach ($y in 30,38,45,51) {$g.FillRectangle([Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(26,23,49)),5,$y,54,3)}
-$ico = [Drawing.Icon]::FromHandle($bmp.GetHicon())
-$stream = [IO.File]::Create((Join-Path $PWD 'output\drift.ico'))
-$ico.Save($stream)
-$stream.Close()
-$ico.Dispose()
-$g.Dispose()
-$bmp.Dispose()
+Copy-Item -LiteralPath 'project\desktop\icon.ico' -Destination 'output\drift.ico' -Force
 
 $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $gameVersion = (Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json).version
@@ -42,10 +29,14 @@ if ($gameVersion -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a stable game ve
 [assembly: System.Reflection.AssemblyVersion("$gameVersion.0")]
 [assembly: System.Reflection.AssemblyInformationalVersion("$gameVersion")]
 "@ | Set-Content -LiteralPath output\Version.cs -Encoding ascii
-& $compiler /nologo /optimize+ /target:winexe /platform:x64 "/out:Rabat Rush.exe" /win32icon:output\drift.ico /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/reference:$core" "/reference:$forms" "/resource:$core,Core" "/resource:$forms,Forms" "/resource:$loader,Loader" "/resource:project\Rabat Rush.html,Game" /resource:project\desktop\WebView2-LICENSE.txt,WebView2License /resource:project\desktop\WebView2-NOTICE.txt,WebView2Notice project\desktop\Drift.cs output\Version.cs
+& $compiler /nologo /optimize+ /target:winexe /platform:x64 "/out:$GameFile" /win32icon:output\drift.ico /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/reference:$core" "/reference:$forms" "/resource:$core,Core" "/resource:$forms,Forms" "/resource:$loader,Loader" "/resource:project\Rabat Rush.html,Game" /resource:project\desktop\WebView2-LICENSE.txt,WebView2License /resource:project\desktop\WebView2-NOTICE.txt,WebView2Notice project\desktop\Drift.cs output\Version.cs
 if ($LASTEXITCODE -ne 0) { throw 'Rabat Rush.exe compilation failed' }
-Get-Item "Rabat Rush.exe" | Select-Object Name, Length
+Get-Item -LiteralPath $GameFile | Select-Object Name, Length
 
 # The installer carries the finished game inside it.
-& $compiler /nologo /optimize+ /target:winexe /platform:x64 "/out:output\Setup.exe" /win32icon:output\drift.ico /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/resource:Rabat Rush.exe,Game" project\desktop\Setup.cs output\Version.cs
+& $compiler /nologo /optimize+ /target:winexe /platform:x64 "/out:output\Setup.exe" /win32icon:output\drift.ico /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/resource:$GameFile,Game" project\desktop\Setup.cs output\Version.cs
 if ($LASTEXITCODE -ne 0) { throw 'Setup.exe compilation failed' }
+
+if (-not $env:CI) {
+  & "$PSScriptRoot\shortcut.ps1" -GameFile $GameFile
+}

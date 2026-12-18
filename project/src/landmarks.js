@@ -1,12 +1,13 @@
 import {data,roads,nearest,rand,pick,lotX,lotZ,driveway,inside,nearby,pad,onLand,clips,obstacle} from './island.js'
 import {paint} from './art.js'
+import {roadRepeat} from './textures.js'
 export function landmarks({get,box,tile,palm,pools,surface,stone,solid,detail,flat,road}){
  // Paved figure eight and its signed access road.
  const lot=get(lotX,lotZ,road)
  const corner=(x,z)=>[lotX+x,.081,lotZ+z]
- lot.quad(corner(-116,94),corner(116,94),corner(116,-94),corner(-116,-94),0xf9f9f9,18,15)
+ lot.quad(corner(-116,94),corner(116,94),corner(116,-94),corner(-116,-94),0xf9f9f9,18,188/roadRepeat)
  const [[u,v],[a,b]]=driveway
- lot.quad([u-7,.079,v],[u+7,.079,v],[a+7,.079,b],[a-7,.079,b],0xffffff,1,5)
+ lot.quad([u-7,.079,v],[u+7,.079,v],[a+7,.079,b],[a-7,.079,b],0xffffff,1,Math.hypot(a-u,b-v)/roadRepeat)
  for(const x of [lotX-44,lotX+44]){
    const b=get(x,lotZ,flat)
    for(let i=0;i<128;i++){

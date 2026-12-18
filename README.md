@@ -9,14 +9,22 @@
 
 [**Watch gameplay**](https://ayman1902.github.io/DriftGameRabat/#gameplay)　·　[**Explore the 3D garage**](https://ayman1902.github.io/DriftGameRabat/#garage)　·　[Player guide](PLAYER_GUIDE.md)　·　[Report a bug](https://github.com/ayman1902/DriftGameRabat/issues/new?template=bug.yml)
 
+## iPhone preview
+
+The [native iOS project](ios/README.md) uses Swift, UIKit and SceneKit. Explore Rabat in landscape with touch steering, drift scoring and free flight. It shares Windows models and map data, with a separate physics engine for touch. The iPhone preview requires Xcode and signing for a physical device.
+
 ## Play on Windows
 
 | Edition | Get the game | What you need |
 | --- | --- | --- |
 | **V2.0** · Public release | [Windows installer](https://github.com/ayman1902/DriftGameRabat/releases/download/v2.0.0/Rabat-Rush-v2.0.0-Setup.exe) or [portable ZIP](https://github.com/ayman1902/DriftGameRabat/releases/download/v2.0.0/Rabat-Rush-v2.0.0-Windows-x64.zip) | Windows 10 or 11 x64 and [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) |
-| **V3.2** · Development preview | [Build from source](#build-from-source) · [See the changes](https://github.com/ayman1902/DriftGameRabat/pull/1) | The same Windows setup, Node.js and the build tools below |
+| **V3.3** · Development preview | [Build from source](#build-from-source) · [See the changes](https://github.com/ayman1902/DriftGameRabat/pull/1) | The same Windows setup, Node.js and the build tools below |
 
-For the portable release, extract the ZIP and open **Rabat Rush.exe**. The game runs offline. The footage, controls and features below show the **V3.2 preview**.
+For the portable release, extract the ZIP and open **Rabat Rush.exe**. The game runs offline. The gameplay reel and website Garage show V3.2. The source preview includes the V3.3 changes below.
+
+### V3.3 · Air Superiority
+
+Press **2** to fly a ten-gate training course, race the Atlantic Sprint or land at Rabat–Salé with reduced thrust. The F-22 and Su-35 have moving control surfaces and a cockpit display. Earn wingtip colours with each completed mission. On the road, press **0** to try manual shifting. [Read the pilot guide](PLAYER_GUIDE.md#pilot-career).
 
 ## From street to sky
 
@@ -47,16 +55,16 @@ cd DriftGameRabat
 npm ci
 npm run verify
 npm run build:v3
-.\Rabat-Rush-V3.2.exe
+.\Rabat-Rush-V3.3.exe
 ```
 
-The build creates **Rabat-Rush-V3.2.exe** and a desktop shortcut. Local preferences stay in `%LOCALAPPDATA%\DriftRabatV3`.
+The build creates **Rabat-Rush-V3.3.exe** and a desktop shortcut. Local preferences stay in `%LOCALAPPDATA%\DriftRabatV3`.
 
 | Command | Purpose |
 | --- | --- |
 | `npm run build` | Bundle the offline WebGL game as `project/Rabat Rush.html`. |
 | `npm run verify` | Run the simulation tests, compile the bundle and verify the embedded map. |
-| `.\Rabat-Rush-V3.2.exe --smoke-test` | Exercise the Windows build in a separate profile. Inspect `output/v32-test/` for screenshots and results. |
+| `.\Rabat-Rush-V3.3.exe --smoke-test` | Exercise the Windows build in a separate profile. Inspect `output/v33-test/` for screenshots and results. |
 | `npm run build:site` | Rebuild the 3D website bundle from `project/site.js`. |
 
 ## Inside the game

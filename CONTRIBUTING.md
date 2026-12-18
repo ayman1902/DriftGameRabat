@@ -8,7 +8,7 @@ For performance problems, include the displayed render resolution, graphics pres
 
 ## Work on the preview
 
-Follow the [build instructions](README.md#build-from-source) and branch from `feat/rabat-handling` for V3.2 work. The public Windows release is V2.0. The default branch also hosts the website under `docs/`.
+Follow the [build instructions](README.md#build-from-source) and branch from `feat/rabat-handling` for V3.3 work. The public Windows release is V2.0. The default branch also hosts the website under `docs/`.
 
 | Area | Where to start in the preview |
 | --- | --- |
@@ -21,7 +21,7 @@ Follow the [build instructions](README.md#build-from-source) and branch from `fe
 ## Test a change
 
 - **Simulation** — Run `npm run verify`. For a physics change, add a repeatable test in `project/tests/` covering a normal case and a boundary case. Legacy vehicle tests still run against archived simulation code.
-- **Windows** — Run `npm run build:v3` and `.\Rabat-Rush-V3.2.exe --smoke-test`. Review the timestamp on `output/v32-test/test.txt`, any `failure.txt` and the affected screenshots. The test uses a separate browser profile and simulates external playback commands.
+- **Windows** — Run `npm run build:v3` and `.\Rabat-Rush-V3.3.exe --smoke-test`. Review the timestamp on `output/v33-test/test.txt`, any `failure.txt` and the affected screenshots. The test uses a separate browser profile and simulates external playback commands.
 - **Website** — Run `npm run build:site` after changing the Three.js scene or its dependencies. Commit the generated `docs/coast.js` with its source. Serve the site locally with `python -m http.server 8842 --bind 127.0.0.1 --directory docs`. Check both viewport sizes, the vehicle selector, video playback and reduced-motion fallback.
 
 Keep a pull request focused on one player-visible change. Include a clip or screenshot for visual changes and describe the inputs used to test it. The main branch runs Windows packaging and automated release checks. `npm run build:laptop` can replace a local `Rabat Rush.exe`.

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {roundel} from './livery.js'
 import {boats} from './vehicles.js'
-import {supercarrier,skiCarrier,heliCarrier,destroyer,powerboat} from './shipmodels.js'
+import {supercarrier,skiCarrier,heliCarrier,destroyer,powerboat,matte} from './shipmodels.js'
 // Models. kit and materials come from rides.js, like the aircraft.
 function flag(root,size,x,y,z){
  const m=new T.Mesh(new T.PlaneGeometry(size*1.5,size),roundel())
@@ -51,7 +51,7 @@ function superyacht({box,cyl,ball,hull,root},{gloss,carbon,chrome,glass}){
  flag(root,1.5,0,13.3,3.5)
 }
 function frigate({box,cyl,ball,hull,root},{gloss,carbon,chrome,glass}){
- const grey=gloss(0x8d98a3,.1),deck=gloss(0x555e69,.04),red=gloss(0x7e2a25,.04),white=gloss(0xeeeeea,.08)
+ const grey=matte(gloss,0x8d98a3),deck=matte(gloss,0x555e69),red=matte(gloss,0x7e2a25),white=matte(gloss,0xeeeeea)
  hull(grey,[[-71,.2,1,9.4],[-60,3.6,-2.5,11.6],[-35,7.6,-4,11.8],[10,9.9,-4,10.4],[71,9.2,-3,9.2]])
  hull(red,[[-66,1.4,-.5,1],[-35,7.66,-.6,1.1],[10,9.96,-.6,1.1],[71.1,9.26,-.6,1.1]])
  box(deck,0,6.35,52,17,.25,37)

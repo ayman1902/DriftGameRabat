@@ -308,12 +308,12 @@ function tour(dt,go,turn,drift){
  }
  scoreSlide(p,dt,false)
 }
-function fly(dt,go,turn,up,roll,level){
+function fly(dt,go,turn,up,roll,level,rudder){
  turn=turn||0
  if(sportJet(p)||p.gearDown||p.crashed){
   if(p.crashed){p.boost=false;return}
   if(p.grounded){taxi(p,dt,go,turn,up);return}
-  wings(p,dt,go,turn,up,0,roll,level)
+  wings(p,dt,go,turn,up,0,roll,level,rudder)
   contactAir(p)
   return
  }
@@ -348,13 +348,15 @@ export function step(dt){
  const go=p.type===2?held('KeyW')-held('KeyS'):brake?(gas?-2:-brake):gas
  const sport=p.type===2&&sportJet(p)
  const heli=p.type===2&&isHeli(p)
- const turn=(sport?held('ArrowLeft')-held('ArrowRight'):held('KeyA','ArrowLeft')-held('KeyD','ArrowRight'))||padInput.turn
- const roll=sport?held('KeyQ','KeyA')-held('KeyE','KeyD')||padInput.roll:0
+ const turn=(sport?(p.grounded?held('ArrowLeft')-held('ArrowRight'):0):held('KeyA','ArrowLeft')-held('KeyD','ArrowRight'))||p.mouseFly?.turn||padInput.turn
+ const roll=sport?held('KeyA')-held('KeyD')||padInput.roll:0
  const space=held('Space')||(p.type!==2&&padInput.lock), boost=held('ShiftLeft','ShiftRight')||padInput.nitro
  if(!p.trip)cityStep(p,dt)
  if(go||turn||roll||space||boost||padInput.gas||keys.has("ArrowUp")||keys.has("ArrowDown")){p.cruise=false;fadeHelp()}
  const flying=p.type===2
- p.boost=boost&&!heli&&p.fuel>0&&(flying?!p.grounded&&!p.crashed:go>0&&!space&&p.speed>=0)
+ // The B-2 has no afterburner, the helicopters and boats no boost tank.
+ p.speedBrake=sport&&craft(p).kind==='fighter'&&keys.has('KeyZ')&&!p.grounded&&!p.crashed
+ p.boost=boost&&!p.speedBrake&&!heli&&!(flying&&craft(p).kind==='bomber')&&p.fuel>0&&(flying?!p.grounded&&!p.crashed:go>0&&!space&&p.speed>=0)
  const cleanSlide=!flying&&p.slide&&!p.off&&p.speed>7&&!p.brake
  if(!boost||p.boost)p.fuel=clamp(p.fuel+dt*(p.boost?(flying?-.19:-.24):cleanSlide?.32:.085),0,1)
  if(p.cruise){
@@ -389,10 +391,11 @@ export function step(dt){
     strafe:clamp1(held('KeyQ')-held('KeyE')+padInput.roll)
    })
  }else if(p.type===2){
-   const pull=held('Space',p.aircraftPitch?'ArrowDown':'ArrowUp')
+   p.override=sport&&!!held('ControlLeft','ControlRight')&&!p.grounded&&!p.crashed&&!p.gearDown&&[0,8].includes(p.plane)
+   const pull=held(p.aircraftPitch?'ArrowDown':'ArrowUp')
    const dive=held(p.aircraftPitch?'ArrowUp':'ArrowDown')||(!sport&&held('KeyE','KeyQ'))
    const stick=(p.aircraftPitch?1:-1)*padInput.stickY
-   fly(dt,go||padInput.gas-padInput.brake,turn,Math.max(-1,Math.min(1,pull-dive+stick+(padInput.up||0))),roll,keys.has('KeyX'))
+   fly(dt,go||padInput.gas-padInput.brake,turn,Math.max(-1,Math.min(1,pull-dive+stick+(padInput.up||0)+(p.mouseFly?.pitch||0))),roll,keys.has('KeyX'),held('ArrowLeft','Comma','Numpad1')-held('ArrowRight','Period','Numpad3'))
  }
  else if(p.type===3)sail(p,dt,go,turn,boost,held('Space')-held('KeyX'))
  else if(p.trip)tour(dt,go,turn,space)

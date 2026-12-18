@@ -9,9 +9,17 @@ function flag(root,size,x,y,z){
  const m=new T.Mesh(new T.PlaneGeometry(size*1.5,size),roundel())
  m.position.set(x,y,z);m.rotation.y=Math.PI/2;root.add(m)
 }
+// Warship paint is flat: no sky map, which on these big flat walls showed
+// the painted city skyline (rows of windows) instead of grey steel.
+export function matte(gloss,color){
+ const m=gloss(color,0)
+ m.envMap=null;m.reflectivity=0;m.shininess=10;m.specular.set(0x1c1c1c)
+ return m
+}
 function paints(gloss){
- return {grey:gloss(0x75808c,.06),light:gloss(0x8d98a3,.08),deck:gloss(0x3f454d,.02),red:gloss(0x7e2a25,.03),
-  white:gloss(0xeeeeea,.05),yellow:gloss(0xf2c230,.03),black:gloss(0x111418,.03),glass:gloss(0x17222e,.4)}
+ const f=c=>matte(gloss,c)
+ return {grey:f(0x75808c),light:f(0x8d98a3),deck:f(0x3f454d),red:f(0x7e2a25),
+  white:f(0xeeeeea),yellow:f(0xf2c230),black:f(0x111418),glass:gloss(0x17222e,.4)}
 }
 // A tall warship hull: narrow raked bow, full body, square transom.
 function warHull(hull,m,half,beam,top){

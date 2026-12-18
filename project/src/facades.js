@@ -4,16 +4,17 @@
 // around the camera, so the whole city never sits in memory at once.
 import * as T from 'three'
 import {Batch} from './art.js'
+import {columns,stairColumn,wallRepeat,fitsFrontage} from './architecture.js'
 
 const CELL=96,NEAR=150,FAR=230
 // Window layout of each painted facade, in pixels of its 1024 by 256 floor.
 const layouts=[
- {n:5,half:57.5,top:56,bottom:191},
- {n:5,half:44.5,top:40,bottom:191,shutter:0x295f75},
- {n:5,half:44.5,top:40,bottom:191},
- {n:6,half:44.5,top:56,bottom:212,shutter:0x3b5b50},
- {n:4,half:90,top:66,bottom:198},
- {n:4,half:34,top:88,bottom:190}
+ {half:57.5,top:56,bottom:191},
+ {half:44.5,top:40,bottom:191,shutter:0x295f75},
+ {half:44.5,top:40,bottom:191},
+ {half:44.5,top:56,bottom:212,shutter:0x3b5b50},
+ {half:90,top:66,bottom:198},
+ {half:34,top:88,bottom:190}
 ]
 const stone=0xf4ecdd,iron=0x2b3136,white=0xfdf8ee,pot=0x9c5f42
 const cloth=[0xb5433a,0x2f6f57,0x2d5b86,0xc08a2e,0xd9d2c3]
@@ -47,8 +48,9 @@ export function facadeDetail(scene){
   const bars=(s0,s1,o,y0,y1,step,col)=>{
    for(let s=s0;s<=s1+.001;s+=step)face(s-.016,s+.016,o,y0,y1,col)
   }
-  const layout=layouts[style],n=layout.n
-  const repeat=Math.max(.25,Math.round(width/4.1)/4),unit=width/repeat/1024
+  const layout=layouts[style],n=columns[style],stair=stairColumn(style,width,floors)
+  const terraces=style===4&&fitsFrontage(width)&&floors>=3
+  const repeat=wallRepeat(width),unit=width/repeat/1024
   const storeys=floors-(start?1:0),fh=(h-start)/storeys
   if(storeys<1)return
   const half=layout.half*unit
@@ -58,10 +60,10 @@ export function facadeDetail(scene){
    const top=base+fh*(1-layout.top/256),bottom=base+fh*(1-layout.bottom/256)
    for(let j=0;(j+.5)/n<repeat;j++){
     const s=(j+.5)*1024/n*unit,col=j%n
-    if(s-half<.1||s+half>width-.1)continue
+    if(s-half<.1||s+half>width-.1||j===stair)continue
     // The medina texture leaves some bays as plain wall.
     if(style===5&&(row*5+col*3)%7===6)continue
-    const balcony=(start>0||k>0)&&(style===0||style===3||(style===1||style===2)&&col===2||style===4&&col%2===0&&flats<.7)
+    const balcony=(start>0||k>0)&&(style===0||style===3||(style===1||style===2)&&col===2||style===4&&!terraces&&col%2===0&&flats<.7)
     // Head, sill and jambs give the window a real reveal.
     ledge(s-half-.09,s+half+.09,top,top+.13,style===4?.13:.1,style===4?0xd5d0c6:stone)
     if(!balcony){
@@ -157,6 +159,29 @@ export function facadeDetail(scene){
      face(l,r,.82,y-.62,y-.48,tone)
      for(const e of [l,r])out.tri(at(e,.04,y),at(e,.82,y-.48),at(e,.04,y-.48),tone)
     }
+   }
+  }
+  // Set-back terrace pergolas, satellite dishes, clay pots and rooftop tanks.
+  // Geometry shares the facade batch and disappears beyond the near cells.
+  if(width>8&&width<38&&floors>1&&!old&&roll()<.46){
+   const mid=width*(.32+.36*roll()),w=Math.min(3,width*.24)
+   if(style===4||style===0){
+    for(const u of [mid-w,mid+w]){
+     face(u-.07,u+.07,.02,h,h+2.15,0x7b5036)
+     end(u,-1.6,.04,h+2,h+2.16,0x7b5036)
+    }
+    face(mid-w-.16,mid+w+.16,.1,h+1.95,h+2.18,0x815539)
+    for(let u=mid-w;u<mid+w;u+=.39)flat(u,u+.16,-1.65,.26,h+2.14,0xab724b)
+    for(const u of [mid-w+.5,mid+w-.5]){
+     face(u-.19,u+.19,.09,h+.25,h+.73,pot)
+     for(let j=-1;j<=1;j++)out.tri(at(u-.16,.08,h+.73),at(u+.16,.08,h+.73),at(u+.33*j,.12,h+1.19-.12*Math.abs(j)),leaves[j+1])
+    }
+   }else{
+    face(mid-.04,mid+.04,-.25,h,h+1.2,iron)
+    const dish=a=>at(mid+.52*Math.cos(a),-.2+.15*Math.sin(a),h+1.24+.42*Math.sin(a))
+    for(let j=0;j<10;j++)out.tri(at(mid,-.32,h+1.24),dish(j*.62832),dish((j+1)*.62832),0xd6d1c6)
+    face(mid+1,mid+2.08,-.85,h,h+1.25,0xa2acb0)
+    for(const y of [.49,1.16])face(mid+.98,mid+2.1,-.8,h+y,h+y+.07,iron)
    }
   }
   // Roof moulding, with green tiles on older houses, and a drain pipe.

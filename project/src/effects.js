@@ -1,9 +1,8 @@
-import {craft} from './vehicles.js'
 import * as T from 'three'
 import {paint} from './art.js'
 import {nearby,inside} from './island.js'
 
-// Recycle the same small pool for tire smoke and wingtip vapor.
+// Recycle the same small pool for tyre smoke and spray.
 export function effects(scene){
  const orientation=new T.Quaternion(),angles=new T.Euler()
  // A soft, lumpy puff so tyre smoke billows instead of glowing.
@@ -22,21 +21,20 @@ export function effects(scene){
  })
  let n=0,elapsed=0,smoking=0
  return (dt,p)=>{
-  const fly=p.type===2,sliding=p.scrub>.44&&Math.abs(p.speed)>7
+  const fly=p.type===2,sliding=p.burnout||p.scrub>.36&&Math.abs(p.speed)>5
   // Wet roads throw spray off the back wheels at speed.
   const spray=!fly&&p.type!==3&&p.wet&&!sliding&&Math.abs(p.speed)>13
   elapsed+=dt
-  if(elapsed>.019&&(fly&&(p.loadG>1.6||p.boost)||sliding||spray)){
+  if(elapsed>.019&&!fly&&(sliding||spray)){
    elapsed=0
    for(const sign of [-1,1]){
     const s=pool[n++%pool.length]
-    s.visible=true;s.age=0;s.vapor=fly
-    s.material.color.set(fly?0xb7eeff:p.off?0xd9bd92:0xf1eeea)
+    s.visible=true;s.age=0
+    s.material.color.set(p.off?0xd9bd92:0xf1eeea)
     s.material.rotation=Math.random()*6.28
-    s.heat=fly?1:spray?Math.min(.5,Math.abs(p.speed)*.009):Math.min(1,(p.scrub-.4)*1.8)*(p.wet?.45:1)
+    s.heat=spray?Math.min(.5,Math.abs(p.speed)*.009):Math.min(1,(p.scrub-.4)*1.8)*(p.wet?.45:1)
     s.drift=[(Math.random()-.5)*1.6,(Math.random()-.5)*1.6]
-    const tip=fly?craft(p).tip:null
-    s.position.set(sign*(fly?tip[0]:p.type===1?.12:.94),fly?tip[1]:.2,fly?tip[2]:p.type===1?.91:1.6)
+    s.position.set(sign*(p.type===1?.12:.94),.2,p.type===1?.91:1.6)
       .applyQuaternion(p.frame||orientation.setFromEuler(angles.set(p.pitch,p.yaw,p.bank,'YXZ')))
     s.position.x+=p.x;s.position.y+=p.y;s.position.z+=p.z
    }
@@ -46,19 +44,19 @@ export function effects(scene){
   if(!fly&&p.damage>1&&smoking>.2-p.damage*.035){
    smoking=0
    const s=pool[n++%pool.length]
-   s.visible=true;s.age=0;s.vapor=false;s.material.color.set(0x45464b)
+   s.visible=true;s.age=0;s.material.color.set(0x45464b)
    s.heat=Math.min(1,p.damage*.4);s.drift=[(Math.random()-.5)*.7,(Math.random()-.5)*.7]
    const ahead=p.type===1?.5:1.55
    s.position.set(p.x-Math.sin(p.yaw)*ahead,p.y+.75,p.z-Math.cos(p.yaw)*ahead)
   }
   for(const s of pool){
    if(!s.visible)continue
-   s.age+=dt*(s.vapor?1.85:.6)
+   s.age+=dt*.6
    if(s.age>=1){s.visible=false;continue}
-   s.position.y+=dt*(s.vapor?.05:.9*(1-s.age*.6))
-   if(!s.vapor){s.position.x+=dt*s.drift[0];s.position.z+=dt*s.drift[1];s.material.rotation+=dt*s.drift[0]*.4}
-   s.material.opacity=s.vapor?(1-s.age)*.64:Math.min(1,s.age*7)*(1-s.age)**1.4*.55*s.heat
-   s.scale.setScalar(s.vapor?3+s.age*4:.9+Math.sqrt(s.age)*4.4)
+   s.position.y+=dt*.9*(1-s.age*.6)
+   s.position.x+=dt*s.drift[0];s.position.z+=dt*s.drift[1];s.material.rotation+=dt*s.drift[0]*.4
+   s.material.opacity=Math.min(1,s.age*7)*(1-s.age)**1.4*.55*s.heat
+   s.scale.setScalar(.9+Math.sqrt(s.age)*4.4)
   }
  }
 }
@@ -93,16 +91,31 @@ export function avoidWalls(camera,p,dt=1/60){
 
 // Two continuous tread ribbons, stored in a fixed GPU buffer.
 export function tireMarks(scene){
- const size=1500,geo=new T.BufferGeometry()
+ const size=3000,geo=new T.BufferGeometry()
  const pos=new T.BufferAttribute(new Float32Array(size*36),3).setUsage(T.DynamicDrawUsage)
  geo.setAttribute('position',pos)
- const strip=new T.Mesh(geo,new T.MeshBasicMaterial({color:0x161618,side:T.DoubleSide,transparent:true,opacity:.51,depthWrite:false}))
+ const stamps=new T.BufferAttribute(new Float32Array(size*12),1).setUsage(T.DynamicDrawUsage)
+ geo.setAttribute('stamp',stamps)
+ const strip=new T.Mesh(geo,new T.ShaderMaterial({
+  uniforms:{now:{value:0}},side:T.DoubleSide,transparent:true,depthWrite:false,
+  vertexShader:'attribute float stamp; uniform float now; varying float alpha; void main(){alpha=1.-smoothstep(40.,65.,now-stamp);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'varying float alpha; void main(){gl_FragColor=vec4(.085,.085,.095,.78*alpha);}'
+ }))
  strip.frustumCulled=false;scene.add(strip)
  let index=0,prev=null
- return p=>{
-  if(p.type!==0||p.off||p.wet||p.scrub<.45||p.speed<6){prev=null;return}
+ const born=new Float64Array(size)
+ let first=0,live=0
+ return (p,time,wheels)=>{
+  strip.material.uniforms.now.value=time
+  while(live&&time-born[first]>65){
+   pos.array.fill(0,first*36,first*36+36);pos.addUpdateRange(first*36,36);pos.needsUpdate=true
+   first=(first+1)%size;live--
+  }
+  if(p.type!==0||p.off||p.air||p.wet||p.scrub<.34||p.speed<4){prev=null;return}
   const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
-  const q=[-1.06,-.84,.84,1.06].map(r=>[p.x+r*c+1.46*s,.113,p.z-r*s+1.46*c])
+  const axle=wheels.find(w=>w.position.z>0)?.position
+  const half=Math.abs(axle?.x||.95),rear=axle?.z||1.46
+  const q=[-half-.135,-half+.135,half-.135,half+.135].map(r=>[p.x+r*c+rear*s,.122,p.z-r*s+rear*c])
   if(prev){
     const distance=Math.hypot(q[0][0]-prev[0][0],q[0][2]-prev[0][2])
     if(distance<.28)return
@@ -114,6 +127,10 @@ export function tireMarks(scene){
        }
       }
       pos.addUpdateRange(index*36,36)
+      stamps.array.fill(time,index*12,index*12+12);stamps.addUpdateRange(index*12,12);stamps.needsUpdate=true
+      born[index]=time
+      if(live===size)first=(first+1)%size
+      else live++
       pos.needsUpdate=true;index=(index+1)%size
     }
   }

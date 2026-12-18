@@ -50,7 +50,7 @@ export function mooring(index){
 }
 export function launch(p){
  Object.assign(p,mooring(p.boat),{speed:0,side:0,slip:0,rate:0,pitch:0,bank:0,lean:0,heave:0,roadLift:0,y:SEA,vy:0,
-  dive:0,hop:0,hopV:0,clock:0,cruise:false,off:false,air:false,scrub:0,slide:0,brake:0,boost:false,rpm:900,gear:1,throttle:0})
+  shaft:0,dive:0,hop:0,hopV:0,clock:0,cruise:false,off:false,air:false,scrub:0,slide:0,brake:0,boost:false,rpm:900,gear:1,throttle:0})
 }
 // Heights of the sea under the hull: centre, bow, stern, left and right.
 function surface(p,b,s,c){
@@ -59,11 +59,20 @@ function surface(p,b,s,c){
  const left=waveAt(p.x-c*beam,p.z+s*beam),right=waveAt(p.x+c*beam,p.z-s*beam)
  return {mid:(bow+stern+left+right)/4,bow,stern,left,right}
 }
+// The most a hull leans in a turn, in radians: a jet ski about 23 degrees,
+// a planing boat about 11, a big ship 2 to 4.
+export const heelLimit=b=>b.len<6?.4:b.planing?.2:b.len>200?.04:b.len>100?.06:.07
 export function sail(p,dt,go,turn,boost,dive){
  const b=boatOf(p),half=b.len/2,ship=shipOf(p)
  p.clock=(p.clock||0)+dt
  let u=p.speed,v=p.side||0,r=p.rate||0
- const power=clamp(go,-1,1),vmax=b.vmax*(boost&&power>0?1.12:1)
+ // A jet pump answers quickly. A large shaft takes time to spin down
+ // before it can push astern. Both pedals request a stop, never reverse.
+ const stop=go===-2,command=stop?0:clamp(go,-1,1)
+ const response=b.jet?12:b.planing?5:Math.sqrt(160/b.len)
+ p.shaft=damp(p.shaft,command,response,dt)
+ const power=stop||Math.abs(p.shaft)<.001?0:p.shaft
+ const vmax=b.vmax*(boost&&power>0?1.12:1)
  const x=Math.abs(u)/b.vmax
  // Thrust against water resistance (quadratic, with the planing hump), a
  // little skin friction, and the propeller dragging when the power is off.
@@ -72,33 +81,43 @@ export function sail(p,dt,go,turn,boost,dive){
  const thrust=power*b.accel*(power<0?.55:1)*(boost&&power>0?1.25:1)
  // Heavy hulls glide on: skin friction per kilogram falls with size.
  let du=thrust-k*hump*u*Math.abs(u)*(b.vmax/vmax)**2-u*(power?.008:.03)*Math.sqrt(Math.min(1,15/b.len))
- if(go===-2)du-=Math.sign(u)*Math.min(Math.abs(u)/dt,b.accel*.6)
+ if(stop)du-=Math.sign(u)*Math.min(Math.abs(u)/dt,b.accel*1.1)
  // The hull resists sliding sideways; planing hulls much less at speed.
  const loose=b.planing?1-.55*clamp(x,0,1):1
  let dv=-b.grip*loose*v*Math.abs(v)-.35*v
  // Rudder: needs flow. A jet ski turns with its jet even when slow; ships
  // have bow thrusters that turn them slowly at rest.
  const flow=clamp(Math.abs(u)/(b.vmax*.3),0,1)
- const bite=Math.max(flow,b.jet?.45*Math.abs(power):0,b.planing?0:.18)*(u<-.3?-1:1)
+ // Blend low-speed steering into signed rudder flow across zero speed.
+ const low=b.jet?.45*power:b.planing?0:.18
+ const bite=Math.sign(u)*flow+low*(1-flow)
  const want=turn*b.turn*bite
  r+=(want-r)*(1-Math.exp(-b.answer*dt))
  // Body-frame motion (as in the car model): the velocity stays put in the
  // world while the hull rotates, which is the slide.
+ const before=u
  u+=(du+r*v)*dt
+ if(stop&&(before*u<=0||Math.abs(u)<.02))u=0
  v+=(dv-r*u)*dt
  // Turning costs speed through the drag of the hull pushed sideways.
  u-=Math.sign(u)*Math.min(Math.abs(u),Math.abs(r*v)*.25*dt)
  const yaw=p.yaw+r*dt
  const s=Math.sin(yaw),c=Math.cos(yaw)
  const nx=p.x+(-s*u-c*v)*dt,nz=p.z+(-c*u+s*v)*dt
- const end=Math.sign(u||1)*half*.92
- const blocked=(px,pz)=>onLand(px,pz)||shipTop(px,pz,ship)
- if(!(p.dive>6)&&(blocked(nx-s*end,nz-c*end)||blocked(nx,nz)||blocked(nx-c*b.beam,nz+s*b.beam)||blocked(nx+c*b.beam,nz-s*b.beam))){
+ const end=half*.92
+ const blocked=(px,pz)=>onLand(px,pz)||(!(p.dive>6)&&shipTop(px,pz,ship))
+ // The stern swings out even when sailing ahead. A submerged hull can
+ // pass below surface traffic but still has to stay inside the coastline.
+ const bow=blocked(nx-s*end,nz-c*end),stern=blocked(nx+s*end,nz+c*end)
+ if(bow||stern||blocked(nx,nz)||blocked(nx-c*b.beam,nz+s*b.beam)||blocked(nx+c*b.beam,nz-s*b.beam)){
   if(Math.hypot(u,v)>3){p.hit++;p.impact=Math.hypot(u,v)}
   u*=-.2;v*=-.3;r*=.5
   // Slide off the bank instead of sticking to it.
-  const back=Math.sign(end)
-  if(!blocked(p.x+s*back*2,p.z+c*back*2)){p.x+=s*back*40*dt;p.z+=c*back*40*dt}
+  const back=(bow?1:stern?-1:Math.sign(before))*Math.min(.5,12*dt)
+  const bx=p.x+s*back,bz=p.z+c*back
+  if(!blocked(bx,bz)&&!blocked(bx+s*end,bz+c*end)&&!blocked(bx-s*end,bz-c*end)){
+   p.x=bx;p.z=bz
+  }
  }else if(Math.abs(nx)<16000&&Math.abs(nz)<16000){p.x=nx;p.z=nz;p.yaw=yaw}
  else{u=0;v=0}
  // Buoyancy: the hull rides a spring on the water under it. Small hulls are
@@ -125,9 +144,12 @@ export function sail(p,dt,go,turn,boost,dive){
  // accelerating. Waves pitch and roll the hull along its length and beam.
  const trim=b.planing?.13*Math.exp(-(((x-.34)/.18)**2))+.03*clamp(x,0,1):0
  const waveP=Math.atan2(w.bow-w.stern,b.len*.8)*calm
- const waveR=Math.atan2(w.left-w.right,b.beam*2)*.7*calm
- // A turn leans planing hulls into it and heels ships a little out of it.
- const lean=-clamp(r*u/9.81,-1,1)*b.heel
+ // p.bank > 0 rolls the port (left) side down, as for the aircraft: the hull
+ // lies along the water, so higher water on the right lowers the left side.
+ const waveR=Math.atan2(w.right-w.left,b.beam*2)*.7*calm
+ // A turn (r > 0 is to the left) leans planing hulls into it (heel > 0) and
+ // heels ships a little out of it (heel < 0), up to a realistic angle.
+ const lean=clamp(clamp(r*u/9.81,-1,1)*b.heel,-heelLimit(b),heelLimit(b))
  const air=p.air?p.vy*.02:0
  p.pitch=damp(p.pitch||0,waveP+trim+(b.dives?-dive*.12:0)+air+clamp(du,-3,3)*.004,b.len>40?1.5:4,dt)
  p.bank=damp(p.bank||0,waveR+lean,b.len>40?1.2:3.5,dt)
@@ -136,39 +158,53 @@ export function sail(p,dt,go,turn,boost,dive){
  p.lean=0;p.heave=0;p.roadLift=0;p.ax=du;p.off=false
  p.throttle=damp(p.throttle||0,Math.abs(power),5,dt)
  p.rpm=damp(p.rpm||900,900+Math.abs(u)/b.vmax*5200+p.throttle*900,6,dt)
- p.redline=7200;p.gear=1;p.brake=0
+ p.redline=7200;p.gear=1;p.brake=+stop
  // A carrier being sailed carries its deck, wires and catapults with it.
  if(ship){ship.x=p.x;ship.z=p.z;ship.yaw=p.yaw}
 }
 
-// A fading ribbon of foam behind the stern.
+// A fading ribbon of foam behind the stern. Each row across it runs from
+// clear water at the edges to foam in the middle, rides the swell just above
+// the water the player sees, and the first row is always at the stern. It
+// fades with age and along its length, so it never ends in a hard edge.
 export function wake(scene){
- const N=70,pos=new Float32Array(N*6),col=new Float32Array(N*8),index=[]
- for(let i=0;i<N-1;i++)index.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)
+ const N=70,K=5,profile=[0,.9,.7,.9,0],across=[-1,-.5,0,.5,1]
+ const pos=new Float32Array(N*K*3),col=new Float32Array(N*K*4),index=[]
+ for(let i=0;i<N-1;i++)for(let k=0;k<K-1;k++){
+  const a=i*K+k,b=a+1,c=a+K,d=c+1
+  index.push(a,c,b,b,c,d)
+ }
  const geo=new T.BufferGeometry()
  geo.setIndex(index)
  geo.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage))
  geo.setAttribute('color',new T.BufferAttribute(col,4).setUsage(T.DynamicDrawUsage))
- const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide}))
+ const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,
+  polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8}))
  mesh.frustumCulled=false;mesh.visible=false;mesh.renderOrder=95;scene.add(mesh)
  let trail=[],owner=-1
  return (p,dt)=>{
   if(p.type!==3){mesh.visible=false;trail=[];return}
   if(owner!==p.boat){owner=p.boat;trail=[]}
   const b=boatOf(p),s=Math.sin(p.yaw),c=Math.cos(p.yaw),x=p.x+s*b.len*.45,z=p.z+c*b.len*.45
+  const force=p.dive<2?Math.min(1,Math.abs(p.speed)/b.vmax*1.5):0
   if(trail.length&&Math.hypot(trail[0].x-x,trail[0].z-z)>400)trail=[]
   for(const q of trail)q.age+=dt
   if(Math.abs(p.speed)>1.5&&p.dive<2&&(!trail.length||Math.hypot(trail[0].x-x,trail[0].z-z)>b.len*.22+1))
-   trail.unshift({x,z,c,s,age:0,force:Math.min(1,Math.abs(p.speed)/b.vmax*1.5)})
-  trail.length=Math.min(trail.length,N)
+   trail.unshift({x,z,c,s,age:0,force})
+  trail.length=Math.min(trail.length,N-1)
   while(trail.length&&trail.at(-1).age>14)trail.pop()
-  mesh.visible=trail.length>1
+  // The stern itself, then the points it has left behind.
+  const rows=trail.length?[{x,z,c,s,age:0,force},...trail]:[]
+  mesh.visible=rows.length>1
   for(let i=0;i<N;i++){
-   const q=trail[Math.min(i,trail.length-1)]
+   const q=rows[Math.min(i,rows.length-1)]
    if(!q)break
-   const w=b.beam*.7+q.age*(1.2+b.beam*.22),a=i<trail.length?.75*q.force*Math.max(0,1-q.age/14):0
-   pos.set([q.x-q.c*w,SEA+.12,q.z+q.s*w,q.x+q.c*w,SEA+.12,q.z-q.s*w],i*6)
-   col.set([.93,.97,1,a,.93,.97,1,a],i*8)
+   const w=b.beam*.7+q.age*(1.2+b.beam*.22),a=i<rows.length?.62*q.force*Math.max(0,1-q.age/14)**1.5*(1-i/(N-1))**1.3:0
+   for(let k=0;k<K;k++){
+    const px=q.x+q.c*w*across[k],pz=q.z-q.s*w*across[k]
+    pos.set([px,SEA+waveAt(px,pz)+.3,pz],(i*K+k)*3)
+    col.set([.93,.97,1,a*profile[k]],(i*K+k)*4)
+   }
   }
   geo.attributes.position.needsUpdate=geo.attributes.color.needsUpdate=true
  }

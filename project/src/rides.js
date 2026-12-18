@@ -1,12 +1,10 @@
 import {desert} from './livery.js'
 import {fleet} from './fleet.js'
-import {boatModels} from './boatmodels.js'
-import {aircraft,slots} from './vehicles.js'
-import {formula,hypercar,cityBus,hauler} from './newcars.js'
-import {solo,jumbo} from './aircraft.js'
+import {playable,aircraft,slots} from './vehicles.js'
+import {hypercar} from './newcars.js'
+import {solo} from './aircraft.js'
 import {body} from './coachwork.js'
 import {streetCar} from './streetcars.js'
-import {concorde} from './concorde.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {paint,shade,glow} from './art.js'
@@ -87,8 +85,10 @@ function assemble(make){
   for(let s of bike?[-1,1]:[side]){
    const p=x+s*w*.504
    cyl(carbon,p,y,z,r*.776,.024,0,0,pi/2)
-   cyl(rim,p+s*.014,y,z,r*.625,.016,0,0,pi/2)
+   cyl(chrome,p+s*.014,y,z,r*.57,.016,0,0,pi/2)
    if(!bike){
+    cyl(carbon,p+s*.024,y,z,r*.284,.01,0,0,pi/2)
+    part(rim,new T.TorusGeometry(r*.69,.021,7,48),p+s*.036,y,z,0,pi/2)
     for(let j=0;j<5;j++){
      const a=j*Math.PI*.4
      cyl(rim,p+s*.063,y+Math.cos(a)*.047,z+Math.sin(a)*.047,.01,.013,0,0,pi/2)
@@ -104,9 +104,9 @@ function assemble(make){
    }
    part(bike?cyan:rim,new T.TorusGeometry(r*.728,.013,6,32),p+s*.02,y,z,0,pi/2)
    for(let i=0;i<10;i++){
-    let a=i*pi*2/10
+    let a=Math.floor(i/2)*pi*.4+(i%2?.125:-.125)
     box(carbon,p+s*.029,y+Math.cos(a)*r*.35,z+Math.sin(a)*r*.35,.03,.75*r,.037,a+.21)
-    box(rim,p+s*.046,y+Math.cos(a)*r*.35,z+Math.sin(a)*r*.35,.008,.74*r,.011,a+.21)
+    box(rim,p+s*.046,y+Math.cos(a)*r*.35,z+Math.sin(a)*r*.35,.015,.72*r,.023,a+.21)
    }
    cyl(bike?cyan:rim,p+s*.06,y,z,.063,.026,0,0,pi/2)
   }
@@ -136,42 +136,12 @@ export function rides(){
  const lamps=[]
  const materials={gloss,chrome,ice,carbon,glass,tail,sprite,plate}
  // Garage order: the sports cars, the street cars, then the competition car.
- const cars=[0,1,2].map(i=>assemble(kit=>body(kit,materials,i,lamps)))
- for(const i of [0,1,2])cars.push(assemble(kit=>streetCar(kit,materials,i,lamps)))
- cars.push(assemble(kit=>body(kit,materials,3,lamps)))
- // v2: the racer, the hypercar, hatchback, pickup, van, bus and lorry.
- cars.push(assemble(kit=>formula(kit,materials,lamps)),assemble(kit=>hypercar(kit,materials,lamps)))
- for(const i of [3,4,5])cars.push(assemble(kit=>streetCar(kit,materials,i,lamps)))
- cars.push(assemble(kit=>cityBus(kit,materials,lamps)),assemble(kit=>hauler(kit,materials,lamps)))
- const bike=assemble(({box,cyl,ball,hull,wheel,root})=>{
-  wheel(0,.36,-.83,.36,.146,0,true);wheel(0,.38,.79,.38,.234,0,true)
-  hull(cyan,[[-1.08,.18,.86,.21],[-.63,.385,.27,.868],[-.1,.37,.19,.755],[.39,.229,.412,.432],[1.066,.21,1,.126]])
-  box(carbon,0,.808,.35,.476,.135,.724,-.31)
-  box(tail,0,1.063,1.064,.349,.073,.038)
-  box(ice,0,.99,-1.076,.312,.076,.035)
-  ball(glass,0,1.14,-.808,.273,.229,.183,.43)
-  sprite(root,0,1.06,1.15,.84,.4,0xff3244)
-  for(let s of [-1,1]){
-   cyl(chrome,s*.137,.71,-.763,.044,.81,.22)
-   box(carbon,s*.16,.392,.513,.08,.126,.652,-.038)
-   cyl(chrome,s*.261,.552,.724,.076,.612,1.172)
-   cyl(carbon,s*.261,.677,1.015,.065,.068,1.172)
-   // boots, legs and arms
-   ball(carbon,s*.269,.348,.234,.108,.114,.22)
-   ball(carbon,s*.26,.534,.1,.12,.112,.322,.58)
-   ball(carbon,s*.212,.823,.048,.163,.146,.326,-.5)
-   ball(carbon,s*.31,1.278,-.077,.107,.277,.121,-.49)
-   ball(carbon,s*.342,1.143,-.31,.095,.09,.297,.01)
-   box(chrome,s*.34,1.125,-.546,.22,.064,.066)
-  }
-  ball(carbon,0,1.16,.031,.327,.467,.212,-.52)
-  box(cyan,0,1.266,.217,.367,.049,.022,-.52)
-  ball(glass,0,1.61,-.259,.241,.25,.257)
-  ball(cyan,0,1.717,-.236,.244,.16,.244)
-  ball(carbon,0,1.59,-.343,.244,.127,.213)
- })
- bike.userData.paint=cyan;bike.userData.rim=chrome
- for(const model of [...cars,bike]){
+ const cars=[]
+ for(const [i,id] of [[0,0],[1,1],[2,2],[3,4],[4,5],[5,6],[6,3],[9,7]])
+  cars[i]=assemble(kit=>body(kit,materials,id,lamps))
+ cars[8]=assemble(kit=>hypercar(kit,materials,lamps))
+ cars[10]=assemble(kit=>streetCar(kit,materials,4,lamps))
+ for(const model of cars.filter(Boolean)){
   const flames=new T.Group()
   const blue=new T.MeshBasicMaterial({color:0x277cff,transparent:true,opacity:.75,blending:T.AdditiveBlending,depthWrite:false})
   const core=new T.MeshBasicMaterial({color:0xabeaff})
@@ -200,22 +170,59 @@ export function rides(){
      let p=b.map((v,i)=>v*.85+.15*a[i]),q=c.map((v,i)=>v*.85+.15*d[i])
      faces(carbon,[...p,...q,...c,...p,...c,...b].map((v,i)=>v+(i%3==1?.018:0)))
     }
+    // Stepped intakes, nozzle petals and the split stabilator seam.
+    box(carbon,s*1.55,.12,-1.55,.59,.59,1.96,-.11,.1*s,.13*s)
+    box(chrome,s*1.55,.44,-2.37,.68,.055,.4,0,.1*s)
     box(carbon,s*1.036,.007,5.893,1.328,.928,1.223)
     box(flat(0xfda37d),s*1.036,.007,6.51,1.062,.492,.015)
+    for(const edge of [-1,1])for(let j=-3;j<=3;j++)
+     box(alloy,s*1.036+j*.166,edge*.428,6.35,.158,.055,.68,edge*.19)
+    for(let j=-2;j<=2;j++)box(carbon,s*1.036+.18*j,0,6.521,.025,.49,.032)
     jets.push(sprite(root,s*1.036,0,6.83,3,2.4,0xff7444))
     sprite(root,6.4*s,.111,2.21,.93,.76,s===1?0x44ffd4:0xff3030)
    }
  })
- const liner=assemble(kit=>concorde(kit,materials,jets))
+
  const single=assemble(kit=>solo(kit,materials,jets))
  desert(jet,alloy,0)
  desert(single,single.userData.coat,1)
  delete single.userData.coat
- const airbus=assemble(kit=>jumbo(kit,materials))
- const ready={'Raptor 22':jet,'Concorde':liner,'F-35 Sport':single,'Maghreb 800':airbus}
+
+ const ready={'F-22 Raptor':jet,'F-35 Lightning':single}
  const build=fleet(assemble,materials,jets)
- const planes=aircraft.map(a=>ready[a.name]||build(a.name)),ships=boatModels(assemble,materials)
- return {models:slots.map(([type,v])=>type===0?cars[v]:type===1?bike:type===2?planes[v]:ships[v]),lamps,jets}
+ // A feathered sheet over each wing, in the same frame as the airframe.
+ const sheet=new T.PlaneGeometry(1,1,8,8)
+ const plane=v=>{
+  const m=ready[aircraft[v].name]||build(aircraft[v].name)
+  const cloud=new T.Group(),[span,height,aft]=aircraft[v].tip
+  const vapor=new T.ShaderMaterial({
+   transparent:true,depthWrite:false,side:T.DoubleSide,
+   uniforms:{density:{value:0},phase:{value:0}},
+   vertexShader:`varying vec2 st;
+    void main(){st=uv;vec3 pt=position;pt.z+=.09*sin(3.14159*uv.y);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(pt,1.);}`,
+   fragmentShader:`varying vec2 st; uniform float density,phase;
+    void main(){float span=sin(3.14159*st.x);
+    float along=st.y+.12*sin(3.14159*st.x);
+    float falloff=smoothstep(0.,.64,along)*(1.-smoothstep(.68,1.,along));
+    float wisps=.84+.1*sin(42.*st.x+7.*st.y+phase)+.06*sin(73.*st.x+phase*1.4);
+    gl_FragColor=vec4(.94,.97,1.,density*span*falloff*wisps);}`
+  })
+  for(const side of [-1,1]){
+   const wing=new T.Mesh(sheet,vapor)
+   wing.position.set(side*span*.52,height+.22,aft*.42)
+   wing.rotation.set(-pi/2,0,-side*.46)
+   wing.scale.set(span*.99,span*.99,2)
+   cloud.add(wing)
+   const strand=new T.Mesh(sheet,vapor)
+   strand.position.set(side*span*.93,height+.12,aft+span*.62)
+   strand.rotation.x=-pi/2;strand.scale.set(.34,span*1.62,.6)
+   cloud.add(strand)
+  }
+  cloud.name='condensation';cloud.visible=false;m.add(cloud)
+  return m
+ }
+ return {models:slots.map(([type,v],i)=>!playable.includes(i)?new T.Group():type===0?cars[v]:plane(v)),lamps,jets}
 }
 export function trafficModel(col){
  return assemble(({box,cyl,hull})=>{

@@ -12,6 +12,12 @@ function badge(root,size,x,y,z,rx,ry){
 // Wing and tail outlines are [x,z] for the right side, in metres. Fins are
 // [z base front, z tip front, z tip back, z base back].
 const designs={
+ 'A-10 Warthog':{len:16,w:.91,wing:[[.8,-1],[8.7,-.25],[8.7,1.15],[.8,1.82]],stab:[[.65,5.58],[3.3,5.88],[3.3,7.6],[.65,7.6]],
+  fin:{x:3,h:2.4,z:[5.8,6,7.7,7.6],cant:0},engines:{x:1.62,r:.82},pods:true},
+ 'B-1 Lancer':{len:44,w:1.92,wing:[[1.8,-6],[13.4,9],[13.4,10.9],[1.8,6.2]],lerx:[[.8,-11],[5,-2],[1.7,1]],stab:[[1,13],[6,19],[6,20.5],[1,18]],
+  fin:{x:0,h:7,z:[8,16,19,17],cant:0},engines:{x:1.25,r:1},quad:true},
+ 'Atlas UCAV':{len:10,w:1.2,wing:[[.3,-3.8],[6.1,1.9],[6.1,2.6],[.4,3.8]],
+  fin:{x:1,h:.8,z:[1.9,3,4,3.7],cant:1.2},engines:{x:0,r:.41},remote:true},
  'F-16 Falcon':{len:15,w:.85,
   wing:[[.8,-1.2],[5,2.4],[5,3.6],[.8,3.9]],lerx:[[.45,-4.2],[1.55,-1],[.75,.3]],stab:[[.9,4.6],[2.8,6.3],[2.8,7.1],[.9,7]],
   fin:{x:0,h:3.3,z:[2.8,5.5,6.8,6.4],cant:0},engines:{x:0,r:.72},intake:'chin'},
@@ -24,7 +30,7 @@ const designs={
  'F-14 Tomcat':{len:19,w:1.85,
   wing:[[2,-2.4],[9.6,3.1],[9.6,4.3],[2.1,3.7]],lerx:[[.8,-4.8],[2.8,-1.7],[1.8,0]],stab:[[2,5.6],[5,8.5],[5,9.4],[2,9]],
   fin:{x:1.75,h:3,z:[3.8,6.2,7.5,7],cant:.1},engines:{x:1.45,r:.66},intake:'box'},
- 'Su-27 Flanker':{len:21,w:1.35,droop:.35,stinger:true,
+ 'Su-35 Flanker':{len:21,w:1.35,droop:.35,stinger:true,
   wing:[[1.3,-1.5],[7.3,3],[7.3,4.6],[1.3,5]],lerx:[[.5,-6.6],[1.75,-3.2],[1.3,-1.4]],stab:[[1.6,6.2],[4.8,8.7],[4.8,9.9],[1.6,9.3]],
   fin:{x:1.75,h:4,z:[4,7,8.5,8],cant:.02},engines:{x:1.15,r:.66},intake:'under'},
  'Su-57 Felon':{len:20,w:1.65,blocky:true,stinger:true,
@@ -49,7 +55,7 @@ function fighter(d,{box,cyl,ball,hull,faces,root},{gloss,carbon,chrome,sprite},j
  const h=d.len/2,w=d.w,droop=d.droop||0,e=d.engines
  hull(coat,[[-h+1.1,.3,-.1-droop*.7,.5],[-h+2.6,.56,-.35-droop*.4,.95],[-h+4.6,.72,-.52,1.3],[-h*.25,w*.9,-.62,1.32],[h*.2,w,-.52,1.15],[h-1.5,Math.max(e.x+e.r*.8,.6),-.45,.98],[h-.5,Math.max(e.x+e.r*.7,.55),-.4,.88]])
  hull(dark,[[-h,.03,-droop,.06],[-h+.5,.16,-.08-droop*.85,.25],[-h+1.1,.3,-.1-droop*.7,.5]])
- ball(visor,0,.78-droop*.35,-h+4.3,.5,.55,1.5,-.08)
+ if(!d.remote)ball(visor,0,.78-droop*.35,-h+4.3,.5,.55,1.5,-.08)
  hull(coat,[[-h+5.4,.34,.5,.55],[-h*.1,.5,.5,.45],[h*.55,.2,.5,.2]])
  for(const t of [-1,1]){
   const flat=(pts,y,thick)=>foil(faces,coat,pts.map(([x,z])=>[x*t,y,z]),thick)
@@ -73,7 +79,33 @@ function fighter(d,{box,cyl,ball,hull,faces,root},{gloss,carbon,chrome,sprite},j
   for(const side of t?[t]:[-1,1])badge(root,.85,(base+top)/2+side*.09,.45+fin.h*.46,(z0+z1+z2+z3)/4+.2,0,side*pi/2)
  }
  for(const t of e.x?[-1,1]:[0]){
+  // Inspection hatches, a dorsal aerial and a canopy frame.
+  if(!d.remote){
+   box(dark,t*.44,1.02,-h+4.9,.045,.06,1.5,-.18)
+   box(dark,t*.59,.82,-h+5.38,.17,.045,.64)
+  }
+  for(let panel=0;panel<3;panel++)box(dark,t*w*.52,.65,h*.03+panel*.42,.45,.036,.22)
+  if(d.pods){
+   cyl(coat,t*1.65,1.06,3.82,.9,3.9,pi/2)
+   cyl(carbon,t*1.65,1.06,1.82,.78,.11,pi/2)
+   cyl(chrome,t*1.65,1.06,5.9,.68,.34,pi/2)
+   box(coat,t,1,4,1.2,.19,1.7)
+   cyl(carbon,t*.15,-.24,-7.86,.105,1.2,pi/2)
+   continue
+  }
+  if(d.quad){
+   for(const n of [2.7,4.6]){
+    cyl(coat,n*t,-.78,5,.94,7.4,pi/2)
+    cyl(carbon,n*t,-.78,8.8,.8,.4,pi/2)
+    jets.push(sprite(root,n*t,-.78,9,3,2,0xff7444))
+   }
+   continue
+  }
   const x=t*e.x
+  // Ribbed exhaust shrouds and metal rings contrast with the painted wing.
+  for(const dz of [-.62,-.24,.065])cyl(dark,x,.02,h+dz,e.r*1.04,.055,pi/2)
+  for(let j=0;j<4;j++)box(dark,t*(w+.09),.36,-h*.04+.17*j,.37,.043,.065,0,t*.13)
+
   cyl(chrome,x,.02,h-.35,e.r,1.1,pi/2)
   cyl(carbon,x,.02,h+.22,e.r*.86,.12,pi/2)
   for(let i=0;i<16;i++){const a=i*pi/8;box(dark,x+e.r*Math.cos(a),.02+e.r*Math.sin(a),h-.1,.08,.18,.8,0,0,a)}
@@ -139,7 +171,8 @@ function flyingWing({box,cyl,ball,hull,faces,root},{gloss,carbon,glass,sprite},j
   foil(faces,edge,[[1.5,.33,-9.4],[25.6,.12,4.55],[25.4,.12,4.9],[1.5,.33,-8.9]].map(([x,y,z])=>[x*t,y,z]),.02)
   // Engine humps with their intakes on top.
   ball(coat,t*4.2,.3,.2,2.1,.75,5.4)
-  for(const x of [3.2,5.2]){box(carbon,t*x,1.02,-2.2,1.3,.35,.25,-.5);jets.push(sprite(root,t*x,.25,6.2,2.4,1.6,0xff7444))}
+  // No afterburner: the exhausts are buried in the wing, so no glow either.
+  for(const x of [3.2,5.2])box(carbon,t*x,1.02,-2.2,1.3,.35,.25,-.5)
   sprite(root,t*26,.1,4.8,1,.8,t>0?0x51ffd2:0xff273c)
  }
  hull(coat,[[-10.6,.3,-.1,.4],[-8,2,-.45,1.3],[-4,3.2,-.75,1.9],[1,3.4,-.75,1.95],[5,2.2,-.5,1.2],[6.4,.6,-.2,.5]])

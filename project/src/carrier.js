@@ -9,12 +9,21 @@ export const carrier={name:'Aircraft carrier',key:'carrier',x:-3300,z:-1900,yaw:
  // What stands on the water, as [left, right, bow, stern, top].
  solids:[[-37,37,-165,165,SEA+18],[24,36,18,72,SEA+42]],
  lane:-9,catapult:8,wires:[92,106,120,134]}
-// A ski-jump carrier: no catapult, the jets run up a 12 degree ramp at the bow.
+// A ski-jump carrier: no catapult, the jets run up a ramp at the bow that
+// leaves them climbing at about 13 degrees (slope 2*rise/length at the lip).
 export const skijump={name:'Ski-jump carrier',key:'skijump',x:-4200,z:-2600,yaw:Math.PI*.42,
- deck:SEA+17,half:142,width:33,ramp:[-142,-110,6.5],
- solids:[[-33,33,-142,142,SEA+17],[20,31,8,62,SEA+40],
-  [-14,14,-118,-110,SEA+18],[-14,14,-126,-118,SEA+19.7],[-14,14,-134,-126,SEA+21.6],[-14,14,-142,-134,SEA+23.3]],
+ deck:SEA+17,half:142,width:33,ramp:[-142,-110,3.7],
+ solids:[[-33,33,-142,142,SEA+17],[20,31,8,62,SEA+40]],
  lane:-4,start:45,wires:[78,92,106,120]}
+// The ramp as thin slices, each as high as the curve at its aft (lower) end,
+// so nothing solid ever stands above the surface a jet rolls up.
+{
+ const [bow,end,rise]=skijump.ramp,n=16,step=(end-bow)/n
+ for(let i=0;i<n;i++){
+  const fore=bow+i*step,aft=fore+step,t=(end-aft)/(end-bow)
+  skijump.solids.push([-14,14,fore,aft,skijump.deck+rise*t*t])
+ }
+}
 // An amphibious helicopter carrier with six landing spots.
 export const lhd={name:'Helicopter carrier',key:'lhd',x:-3600,z:-3400,yaw:Math.PI*.36,
  deck:SEA+16,half:100,width:16,
@@ -49,7 +58,10 @@ export function shipTop(x,z,skip=null){
  return top
 }
 // The flight deck under this point, if any.
+export let navyEnabled=true
+export function disableNavy(){navyEnabled=false}
 export function deckUnder(x,z){
+ if(!navyEnabled)return null
  for(const ship of flightDecks){
   if(Math.abs(x-ship.x)>200||Math.abs(z-ship.z)>200)continue
   const [lx,lz]=local(ship,x,z)
