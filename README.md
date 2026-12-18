@@ -9,6 +9,10 @@
 
 [**Watch gameplay**](https://ayman1902.github.io/DriftGameRabat/#gameplay)　·　[**Explore the 3D garage**](https://ayman1902.github.io/DriftGameRabat/#garage)　·　[Player guide](PLAYER_GUIDE.md)　·　[Report a bug](https://github.com/ayman1902/DriftGameRabat/issues/new?template=bug.yml)
 
+## iPhone preview
+
+The [native iOS project](ios/README.md) uses Swift, UIKit and SceneKit. Explore Rabat in landscape with touch steering, drift scoring and free flight. It shares Windows models and map data, with a separate physics engine for touch. The iPhone preview requires Xcode and signing for a physical device.
+
 ## Play on Windows
 
 | Edition | Get the game | What you need |

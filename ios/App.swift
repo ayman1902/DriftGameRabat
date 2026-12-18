@@ -1,4 +1,5 @@
 import UIKit
+import AVFoundation
 import SceneKit
 
 @main
@@ -64,6 +65,8 @@ final class Game: UIViewController {
     private var link: CADisplayLink?
     private var elapsed = 0.0, previous = 0.0
     private var entered = false
+    private var engine: AVAudioPlayer?
+    private var airSound: Bool?
     private var buttons = [UIButton]()
     private var record = UserDefaults.standard.integer(forKey: "best")
     override var prefersStatusBarHidden: Bool { true }
@@ -185,6 +188,7 @@ final class Game: UIViewController {
         guard city != nil, buttons.count == 8 else { return }
         stick.reset()
         for b in [gas,brake,hand] { b.cancelTracking(with: nil) }
+        engine?.pause()
         controls.isHidden = true
         menu.isHidden = false
         buttons[2].setTitle(entered ? "REPRENDRE" : "JOUER", for: .normal)
@@ -192,6 +196,16 @@ final class Game: UIViewController {
         UIApplication.shared.isIdleTimerDisabled = false
     }
     private func play() {
+        if airSound != vehicle.air {
+            let sound = vehicle.air ? "jet.wav" : "car.wav"
+            let url = Bundle.main.bundleURL.appendingPathComponent("Rabat").appendingPathComponent(sound)
+            engine = try? AVAudioPlayer(contentsOf: url)
+            engine?.enableRate = true
+            engine?.numberOfLoops = -1
+            engine?.volume = 0.18
+            airSound = vehicle.air
+        }
+        engine?.play()
         controls.isHidden = false
         menu.isHidden = true
         previous = 0; elapsed = 0
@@ -219,6 +233,7 @@ final class Game: UIViewController {
     }
     @objc private func frame(_ l: CADisplayLink) {
         guard menu.isHidden else { return }
+        let id = Int32(vehicle.id)
         if previous > 0 { elapsed += min(0.08,l.timestamp-previous) }
         previous = l.timestamp
         let dt = 1.0/120.0
@@ -229,15 +244,18 @@ final class Game: UIViewController {
             let before = p
             let cmd: Int32 = hand.isHighlighted ? 1 : 0
             if air {
-                flightStep(&p, Float(dt),stick.x,stick.y,pedal,cmd,Int32(vehicle.id))
+                flightStep(&p, Float(dt),stick.x,stick.y,pedal,cmd,id)
             } else {
-                driveStep(&p, Float(dt),stick.x,pedal,cmd,Int32(vehicle.id))
+                driveStep(&p, Float(dt),stick.x,pedal,cmd,id)
             }
             if city.blocked(p,air:air) || abs(p.x)>8600 || abs(p.z)>9200 || p.y>2700 {
                 if air { spawn(); break }
                 p = before; p.speed *= -0.16; p.side = 0; p.spin = 0
             }
         }
+        let rpm: Float = air ? p.throttle : min(1,abs(p.speed)/46+max(0,p.throttle)*0.19)
+        engine?.rate = 0.66 + rpm * 1.32
+        engine?.volume = 0.17 + rpm * 0.29
         if Int(p.score) > record {
             record = Int(p.score)
             UserDefaults.standard.set(record,forKey:"best")

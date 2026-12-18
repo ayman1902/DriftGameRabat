@@ -15,10 +15,28 @@ const {blocks}=await import('../project/src/island.js')
 const scene=new T.Scene()
 world(scene)
 const {models}=rides()
+// Two seamless one-second engine beds. UIKit selects the playback rate.
+for(const jet of [false,true]){
+ const hz=22050,wav=Buffer.alloc(44+hz*2)
+ wav.write('RIFF');wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8)
+ wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22)
+ wav.writeUInt32LE(hz,24);wav.writeUInt32LE(hz*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34)
+ wav.write('data',36);wav.writeUInt32LE(hz*2,40)
+ let seed=128,rumble=0
+ for(let i=0;i<hz;i++){
+  const t=i*2*Math.PI/hz
+  const noise=(seed=Math.imul(seed,1664525)+1013904223>>>0)/2147483648-1
+  rumble+=.23*(noise-rumble)
+  const wave=jet?.78*rumble+.055*Math.sin(t*685)+.082*Math.sin(t*141)+.11*noise:
+   .39*Math.sin(80*t)+.16*Math.sin(160*t)+.21*Math.sin(120*t)+.08*Math.sin(243*t)+.28*rumble
+  wav.writeInt16LE(Math.round(wave*28500),44+2*i)
+ }
+ fs.writeFileSync('Rabat/'+(jet?'jet':'car')+'.wav',wav)
+}
 const output=fs.openSync('Rabat/scene.bin','w')
 let offset=0
 const chunks=[],vehicles=[]
-const pt=new T.Vector3(),normal=new T.Vector3(),diffuse=new T.Color()
+const pt=new T.Vector3(),normal=new T.Vector3(),diffuse=new T.Color(),vertexColor=new T.Color()
 const sun=new T.Vector3(-.6,.77,-.38).normalize()
 function bake(mesh,vehicle){
  const {geometry:g,material:m}=mesh
@@ -33,7 +51,7 @@ function bake(mesh,vehicle){
   pt.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld)
   pt.toArray(vertices,6*j)
   diffuse.copy(m.color)
-  if(color&&m.vertexColors)diffuse.multiply(normal.fromBufferAttribute(color,i))
+  if(color&&m.vertexColors)diffuse.multiply(vertexColor.fromBufferAttribute(color,i))
   let light=.94
   if(n&&!m.isMeshBasicMaterial){
    normal.fromBufferAttribute(n,i).applyNormalMatrix(basis)
@@ -43,6 +61,7 @@ function bake(mesh,vehicle){
   if(vehicle&&m.map&&!m.alphaTest&&m.color.getHex()===0xffffff)diffuse.setHex(0x939da8)
   diffuse.multiplyScalar(light).toArray(vertices,6*j+3)
  }
+ if(!vertices.every(Number.isFinite))throw Error('Invalid position or colour: '+mesh.name)
  return Buffer.from(vertices.buffer)
 }
 function emit(buffers){
