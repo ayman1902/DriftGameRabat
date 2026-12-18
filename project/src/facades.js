@@ -161,6 +161,29 @@ export function facadeDetail(scene){
     }
    }
   }
+  // Set-back terrace pergolas, satellite dishes, clay pots and rooftop tanks.
+  // Geometry shares the facade batch and disappears beyond the near cells.
+  if(width>8&&width<38&&floors>1&&!old&&roll()<.46){
+   const mid=width*(.32+.36*roll()),w=Math.min(3,width*.24)
+   if(style===4||style===0){
+    for(const u of [mid-w,mid+w]){
+     face(u-.07,u+.07,.02,h,h+2.15,0x7b5036)
+     end(u,-1.6,.04,h+2,h+2.16,0x7b5036)
+    }
+    face(mid-w-.16,mid+w+.16,.1,h+1.95,h+2.18,0x815539)
+    for(let u=mid-w;u<mid+w;u+=.39)flat(u,u+.16,-1.65,.26,h+2.14,0xab724b)
+    for(const u of [mid-w+.5,mid+w-.5]){
+     face(u-.19,u+.19,.09,h+.25,h+.73,pot)
+     for(let j=-1;j<=1;j++)out.tri(at(u-.16,.08,h+.73),at(u+.16,.08,h+.73),at(u+.33*j,.12,h+1.19-.12*Math.abs(j)),leaves[j+1])
+    }
+   }else{
+    face(mid-.04,mid+.04,-.25,h,h+1.2,iron)
+    const dish=a=>at(mid+.52*Math.cos(a),-.2+.15*Math.sin(a),h+1.24+.42*Math.sin(a))
+    for(let j=0;j<10;j++)out.tri(at(mid,-.32,h+1.24),dish(j*.62832),dish((j+1)*.62832),0xd6d1c6)
+    face(mid+1,mid+2.08,-.85,h,h+1.25,0xa2acb0)
+    for(const y of [.49,1.16])face(mid+.98,mid+2.1,-.8,h+y,h+y+.07,iron)
+   }
+  }
   // Roof moulding, with green tiles on older houses, and a drain pipe.
   ledge(.02,width-.02,h-.24,h-.08,.2,stone)
   if(old||style===2&&roll()<.6){

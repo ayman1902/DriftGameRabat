@@ -2,7 +2,7 @@ import * as T from 'three'
 import {paint} from './art.js'
 import {blob} from './rides.js'
 
-import {lineup,vehicleIndex,tabs,tagsOf,choice,isRoadSlot,isBikeSlot,isCarSlot} from './vehicles.js'
+import {playable,lineup,vehicleIndex,tabs,tagsOf,choice,isRoadSlot,isBikeSlot,isCarSlot} from './vehicles.js'
 import {paints,rims,setups,tuneOf,tune,dress} from './tune.js'
 const $=id=>document.getElementById(id)
 const icons={
@@ -36,7 +36,7 @@ export function showroom(renderer,models,p,choose,onClose,changed=()=>{}){
  const shadow=blob(4,7)
  shadow.position.y=.014;stage.add(shadow)
  let preview,index=0,spin=0,grab=null,delay=0,tab='road'
- const size=new T.Vector3(),listed=()=>lineup.map((_,i)=>i).filter(i=>tab==='all'||tagsOf(i).includes(tab))
+ const size=new T.Vector3(),listed=()=>playable.filter(i=>tab==='all'||tagsOf(i).includes(tab))
  function show(i){
   index=(i+models.length)%models.length
   const [name,category,note,...values]=lineup[index]
@@ -51,7 +51,7 @@ export function showroom(renderer,models,p,choose,onClose,changed=()=>{}){
   if(preview)stage.remove(preview)
   preview=new T.Group()
   for(const child of models[index].children){
-   if(child.name==='nitro')continue
+   if(child.name==='nitro'||child.name==='condensation')continue
    const part=child.clone()
    if(part.userData.radius){part.position.y=part.userData.radius;part.rotation.set(0,0,0)}
    preview.add(part)
@@ -59,6 +59,11 @@ export function showroom(renderer,models,p,choose,onClose,changed=()=>{}){
   preview.visible=true;preview.rotation.set(0,0,0)
   const road=isRoadSlot(index),bike=isBikeSlot(index)
   preview.position.set(0,road?.014:1.06,0)
+  if(road&&!bike){
+   const lift=models[index].userData.rideHeight||0
+   preview.position.y+=lift
+   for(const child of preview.children)if(child.userData.radius)child.position.y-=lift
+  }
   // Fit every aircraft, ship and long truck to the same turntable footprint.
   new T.Box3().setFromObject(preview).getSize(size)
   const big=Math.max(size.x,size.z)
@@ -86,10 +91,30 @@ export function showroom(renderer,models,p,choose,onClose,changed=()=>{}){
   $('tune').hidden=!isRoadSlot(index)
   if(!isRoadSlot(index))return
   const look=tuneOf(index)
+  $('mods').hidden=isBikeSlot(index)
+  for(const b of $('mods').children){
+   const [label,choices]=options[b.dataset.option]
+   b.textContent=label+'   ·   '+choices[look[b.dataset.option]||0]
+  }
   $('wheelBox').hidden=$('setupBox').hidden=isBikeSlot(index)
   for(const b of $('paintSwatches').children)b.classList.toggle('chosen',b.dataset.color===String(look.paint??''))
   for(const b of $('rimSwatches').children)b.classList.toggle('chosen',b.dataset.color===String(look.rim??''))
-  for(const b of $('setupRow').children)b.classList.toggle('picked',b.dataset.setup===(look.setup||'stock'))
+  for(const b of $('setupRow').children)b.classList.toggle('picked',b.dataset.setup===(look.setup||([1,6,33].includes(index)?'drift':'stock')))
+ }
+ const options={
+  finish:['Finish',['Gloss','Metallic','Satin']],tint:['Glass',['Factory','Smoke','Bronze']],
+  height:['Suspension',['Stock','Low','Raised']],aero:['Aero kit',['Factory','Wing','Wing + skirts']],
+  stage:['Engine',['Stock','Sport','Race']],lock:['Steering',['Standard','Extra lock']],
+  diff:['Differential',['Street','Drift']],spokes:['Rims',['Factory','Star','Mesh']]
+ }
+ for(const [key,[label,choices]] of Object.entries(options)){
+  const b=document.createElement('button')
+  b.dataset.option=key;b.title=label
+  b.onclick=()=>{
+   tune(index,{[key]:((tuneOf(index)[key]||0)+1)%choices.length})
+   dress(models[index],index);show(index);changed()
+  }
+  $('mods').append(b)
  }
  swatches('paintSwatches',paints,'paint');swatches('rimSwatches',rims,'rim')
  for(const [id,label] of setups){
@@ -107,10 +132,10 @@ export function showroom(renderer,models,p,choose,onClose,changed=()=>{}){
   stage.rotation.y=spin
   for(const part of preview.children)if(part.name==='rotor')part.rotation[part.userData.axis]+=dt*part.userData.speed*.35
   camera.aspect=innerWidth/innerHeight
-  const dist=Math.max(9.75,16.3/camera.aspect)
+  const dist=Math.max(10.1,(isRoadSlot(index)?21.8:17.4)/camera.aspect)
   camera.position.set(0,isRoadSlot(index)?2.59:4.67,dist)
   camera.lookAt(0,.89,0)
-  camera.setViewOffset(innerWidth,innerHeight,-innerWidth*.149,-innerHeight*.02,innerWidth,innerHeight)
+  camera.setViewOffset(innerWidth,innerHeight,-innerWidth*(isRoadSlot(index)?.024:.125),innerHeight*.058,innerWidth,innerHeight)
   renderer.render(scene,camera)
  }
  function close(picked){
@@ -124,7 +149,7 @@ export function showroom(renderer,models,p,choose,onClose,changed=()=>{}){
   const b=document.createElement('button')
   const name=document.createElement('b'),kind=document.createElement('small')
   name.textContent=entry[0];kind.textContent=entry[1]
-  b.append(name,kind);b.title=entry[1];b.onclick=()=>show(i);b.ondblclick=apply;$('lineup').append(b)
+  b.append(name,kind);b.title=entry[1];b.disabled=!playable.includes(i);b.onclick=()=>show(i);b.ondblclick=apply;$('lineup').append(b)
  }
  function filter(id){
   tab=id
@@ -134,7 +159,7 @@ export function showroom(renderer,models,p,choose,onClose,changed=()=>{}){
  }
  for(const [id,label] of tabs){
   const b=document.createElement('button')
-  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[id]+'"/></svg><span>'+label+'</span><em>'+lineup.filter((_,i)=>tagsOf(i).includes(id)).length+'</em>'
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[id]+'"/></svg><span>'+label+'</span><em>'+playable.filter(i=>tagsOf(i).includes(id)).length+'</em>'
   b.dataset.tab=id;$('tabs').append(b)
   b.onclick=()=>{filter(id);show(listed().includes(index)?index:listed()[0])}
  }

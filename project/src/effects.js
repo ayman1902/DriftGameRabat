@@ -22,7 +22,7 @@ export function effects(scene){
  })
  let n=0,elapsed=0,smoking=0
  return (dt,p)=>{
-  const fly=p.type===2,sliding=p.scrub>.44&&Math.abs(p.speed)>7
+  const fly=p.type===2,sliding=p.burnout||p.scrub>.36&&Math.abs(p.speed)>5
   // Wet roads throw spray off the back wheels at speed.
   const spray=!fly&&p.type!==3&&p.wet&&!sliding&&Math.abs(p.speed)>13
   elapsed+=dt
@@ -93,16 +93,31 @@ export function avoidWalls(camera,p,dt=1/60){
 
 // Two continuous tread ribbons, stored in a fixed GPU buffer.
 export function tireMarks(scene){
- const size=1500,geo=new T.BufferGeometry()
+ const size=3000,geo=new T.BufferGeometry()
  const pos=new T.BufferAttribute(new Float32Array(size*36),3).setUsage(T.DynamicDrawUsage)
  geo.setAttribute('position',pos)
- const strip=new T.Mesh(geo,new T.MeshBasicMaterial({color:0x161618,side:T.DoubleSide,transparent:true,opacity:.51,depthWrite:false}))
+ const stamps=new T.BufferAttribute(new Float32Array(size*12),1).setUsage(T.DynamicDrawUsage)
+ geo.setAttribute('stamp',stamps)
+ const strip=new T.Mesh(geo,new T.ShaderMaterial({
+  uniforms:{now:{value:0}},side:T.DoubleSide,transparent:true,depthWrite:false,
+  vertexShader:'attribute float stamp; uniform float now; varying float alpha; void main(){alpha=1.-smoothstep(40.,65.,now-stamp);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'varying float alpha; void main(){gl_FragColor=vec4(.085,.085,.095,.78*alpha);}'
+ }))
  strip.frustumCulled=false;scene.add(strip)
  let index=0,prev=null
- return p=>{
-  if(p.type!==0||p.off||p.wet||p.scrub<.45||p.speed<6){prev=null;return}
+ const born=new Float64Array(size)
+ let first=0,live=0
+ return (p,time,wheels)=>{
+  strip.material.uniforms.now.value=time
+  while(live&&time-born[first]>65){
+   pos.array.fill(0,first*36,first*36+36);pos.addUpdateRange(first*36,36);pos.needsUpdate=true
+   first=(first+1)%size;live--
+  }
+  if(p.type!==0||p.off||p.air||p.wet||p.scrub<.34||p.speed<4){prev=null;return}
   const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
-  const q=[-1.06,-.84,.84,1.06].map(r=>[p.x+r*c+1.46*s,.113,p.z-r*s+1.46*c])
+  const axle=wheels.find(w=>w.position.z>0)?.position
+  const half=Math.abs(axle?.x||.95),rear=axle?.z||1.46
+  const q=[-half-.135,-half+.135,half-.135,half+.135].map(r=>[p.x+r*c+rear*s,.122,p.z-r*s+rear*c])
   if(prev){
     const distance=Math.hypot(q[0][0]-prev[0][0],q[0][2]-prev[0][2])
     if(distance<.28)return
@@ -114,6 +129,10 @@ export function tireMarks(scene){
        }
       }
       pos.addUpdateRange(index*36,36)
+      stamps.array.fill(time,index*12,index*12+12);stamps.addUpdateRange(index*12,12);stamps.needsUpdate=true
+      born[index]=time
+      if(live===size)first=(first+1)%size
+      else live++
       pos.needsUpdate=true;index=(index+1)%size
     }
   }

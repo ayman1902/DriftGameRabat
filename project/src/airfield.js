@@ -87,7 +87,7 @@ export function airfield(scene,models){
  const board=new T.Mesh(new T.PlaneGeometry(70,8.75),new T.MeshBasicMaterial({map:sign}))
  board.position.set(182,15,0);board.rotation.y=-Math.PI/2;group.add(board)
  const gears=aircraft.map((_,plane)=>models[planeSlot(plane)]).map((jet,plane)=>{
- if(!aircraft[plane].gear)return null
+ if(!aircraft[plane].gear||!jet.userData.wheels)return null
  const gear=new T.Group()
  const rideHeight=runwayData({plane}).height
  const strut=new T.MeshLambertMaterial({color:0xb4bec8}),rubber=new T.MeshLambertMaterial({color:0x10121a})

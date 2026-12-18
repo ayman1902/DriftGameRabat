@@ -44,19 +44,38 @@ const profiles=[
  [-2.21,-1.02,-.31,.64,1.36,2.23,1.385,.952],
  [-2.47,-.83,-.15,.66,1.73,2.41,1.399,1.025],
  // Chergui D1: long nose, low roof, short overhangs, very wide.
- [-2.27,-.93,-.14,.6,1.42,2.19,1.245,1.04]
+ [-2.27,-.93,-.14,.6,1.42,2.19,1.245,1.04],
+ [-2.34,-1.09,-.34,.78,1.58,2.34,1.46,.951],
+ [-2.48,-1.2,-.4,1.62,2.15,2.48,1.49,.992],
+ [-2.53,-.96,-.16,.91,1.81,2.52,1.43,1.04],
+ [-2.23,-1.04,-.34,.83,1.57,2.2,1.36,.948]
 ]
 export function body(kit,materials,id,lamps){
  const {part,box,ball,cyl,wheel,root}=kit
  const {gloss,chrome,ice,carbon,tail,sprite,plate}=materials
  const [front,base,roofStart,roofEnd,back,end,height,width]=profiles[id]
- const sport=id===0,drift=id===1,v8=id===2,d1=id===3
- const body=gloss([0xd71923,0x1257ba,0xff8014,0x5a22c9][id],sport?.20:.16)
+ const sport=id===0,drift=id===1||id===7,v8=id===2||id===6,d1=id===3
+ const body=gloss([0xd71923,0x1257ba,0xff8014,0x5a22c9,0x186249,0x596677,0xa22521,0xe9e6dd][id],sport?.20:.16)
  const rim=d1?gloss(0xd4a843,.5):gloss(0xb0b5c6,.5)
  root.userData.paint=body;root.userData.rim=rim
  body.flatShading=false;body.shininess=125;body.specular.set(0xffebdc)
  const window=gloss(0x061424,.42)
  window.flatShading=false;window.shininess=110
+ root.userData.tint=window
+ if(id>=4){
+  for(const side of [-1,1]){
+   if(id!==6){
+    box(body,side*width*.807,1.16,.19,.072,.46,.085,0,0,side*.21)
+    box(chrome,side*width,.79,.88,.035,.038,.184)
+   }
+   if(id===5)box(chrome,side*.61,height+.022,.65,.04,.04,1.78)
+   if(id===4||id===7){
+    box(carbon,side*.24,.55,front-.056,.424,.29,.046)
+    for(let j=0;j<6;j++)box(chrome,side*(.065+j*.068),.55,front-.084,.012,.26,.014)
+   }
+   if(id===6)box(carbon,side*.29,.872,-1.47,.25,.075,.51,-.07)
+  }
+ }
  function lamp(x,y,z,w,h,kind){
   const light=new T.Mesh(new T.BoxGeometry(w,h,.014),new T.MeshBasicMaterial({color:kind==='reverse'?0xf9fdff:0xff1834}))
   light.position.set(x,y,z);light.visible=false
@@ -105,6 +124,15 @@ export function body(kit,materials,id,lamps){
   ball(body,mx*1.06,.968,base+.28,.141,.061,.094)
   box(chrome,mx*1.075,.969,base+.353,.155,.074,.012)
   box(carbon,mx,.17,0,.104,.075,2.11)
+  // Split shoulder crease, black window surround and inset mirror indicator.
+  const belt=[]
+  for(let j=0;j<=18;j++){
+   const z=front+.25+(end-front-.5)*j/18
+   belt.push([s*profile(z).w*1.002,profile(z).belt-.096,z])
+  }
+  line(part,body,belt,.014)
+  line(part,chrome,sections.slice(1,-1).map(([z])=>[s*.868*width,profile(z).belt+.012,z]),.009)
+  box(ice,mx*1.087,.965,base+.198,.136,.016,.025)
   const pz=roofEnd+.12
   box(chrome,s*profile(pz).w*1.008,profile(pz).belt-.154,pz,.024,.026,.157)
   line(part,carbon,[pz+.14,pz+.112,pz+.053,pz-.029].map((z,j)=>[s*profile(z).w*1.007,profile(z).belt-.06-j*.174,z]),.006)
@@ -118,6 +146,13 @@ export function body(kit,materials,id,lamps){
    }
    line(part,drift||d1?carbon:body,points,drift?.027:d1?.042:.016)
   }
+  // Projector recess and stepped running light.
+  box(carbon,s*.618,sport?.542:.669,front-.008,.535,.135,.035)
+  for(const u of [.502,.675]){
+   cyl(chrome,s*u,sport?.55:.674,front-.037,.055,.038,Math.PI/2)
+   cyl(ice,s*u,sport?.55:.674,front-.06,.037,.014,Math.PI/2)
+  }
+  for(let j=0;j<4;j++)box(chrome,s*.62,.32+j*.04,front-.052,.368,.008,.026)
   box(carbon,s*.617,.413,front+.009,.439,.196,.099)
   box(ice,s*.609,sport?.532:.674,front-.017,.449,.046,.044)
   box(ice,s*.791,sport?.508:.625,front-.017,.033,.085,.044)
@@ -150,6 +185,9 @@ export function body(kit,materials,id,lamps){
    box(tail,x,.733,end+.066,.082,.197,.033,0,0,-s*.25)
    box(ice,x,.735,end+.085,.012,.126,.004,0,0,-s*.25)
   }
+  box(carbon,s*.616,.266,end+.05,.55,.045,.15)
+  for(let j=1;j<=4;j++)box(carbon,s*j*.105,.236,end+.06,.024,.19,.35,-.11)
+  box(tail,s*.24,.729,end+.078,.445,.018,.022)
   lamps.push(sprite(root,s*.684,.71,end+.148,1.07,.422,0xff1831))
   for(let i=0;i<5;i++)box(carbon,s*.696,.479-i*.027,end+.019,.33,.014,.045)
   box(tail,s*.76,.514,end+.038,.205,.021,.014)
@@ -172,7 +210,7 @@ export function body(kit,materials,id,lamps){
  box(carbon,0,.446,end+.018,.58,.208,.047)
  const sign=new T.Mesh(new T.PlaneGeometry(.466,.171),plate)
  sign.position.set(0,.446,end+.044);root.add(sign)
- badge(root,['V E L O C E','A Z U R','A T L A S','C H E R G U I'][id],sport?.683:.73,end+.077,.526,.066)
+ badge(root,['V E L O C E','A Z U R','A T L A S','C H E R G U I','K A S B A H','A G D A L','D U N E','R I F'][id],sport?.683:.73,end+.077,.526,.066)
  box(carbon,0,.301,front+.014,.859,.214,.098)
  for(let i=0;i<5;i++)box(chrome,0,.229+i*.033,front-.043,.682,.007,.009)
  box(carbon,0,.154,front+.034,1.867,.068,.213)

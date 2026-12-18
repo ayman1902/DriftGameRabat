@@ -348,7 +348,7 @@ export function step(dt){
  const go=p.type===2?held('KeyW')-held('KeyS'):brake?(gas?-2:-brake):gas
  const sport=p.type===2&&sportJet(p)
  const heli=p.type===2&&isHeli(p)
- const turn=(sport?held('ArrowLeft')-held('ArrowRight'):held('KeyA','ArrowLeft')-held('KeyD','ArrowRight'))||padInput.turn
+ const turn=(sport?held('ArrowLeft')-held('ArrowRight'):held('KeyA','ArrowLeft')-held('KeyD','ArrowRight'))||p.mouseFly?.turn||padInput.turn
  const roll=sport?held('KeyQ','KeyA')-held('KeyE','KeyD')||padInput.roll:0
  const space=held('Space')||(p.type!==2&&padInput.lock), boost=held('ShiftLeft','ShiftRight')||padInput.nitro
  if(!p.trip)cityStep(p,dt)
@@ -391,10 +391,10 @@ export function step(dt){
     strafe:clamp1(held('KeyQ')-held('KeyE')+padInput.roll)
    })
  }else if(p.type===2){
-   const pull=held('Space',p.aircraftPitch?'ArrowDown':'ArrowUp')
+   const pull=held(p.aircraftPitch?'ArrowDown':'ArrowUp')
    const dive=held(p.aircraftPitch?'ArrowUp':'ArrowDown')||(!sport&&held('KeyE','KeyQ'))
    const stick=(p.aircraftPitch?1:-1)*padInput.stickY
-   fly(dt,go||padInput.gas-padInput.brake,turn,Math.max(-1,Math.min(1,pull-dive+stick+(padInput.up||0))),roll,keys.has('KeyX'),held('Comma','Numpad1')-held('Period','Numpad3'))
+   fly(dt,go||padInput.gas-padInput.brake,turn,Math.max(-1,Math.min(1,pull-dive+stick+(padInput.up||0)+(p.mouseFly?.pitch||0))),roll,keys.has('KeyX'),held('Comma','Numpad1')-held('Period','Numpad3'))
  }
  else if(p.type===3)sail(p,dt,go,turn,boost,held('Space')-held('KeyX'))
  else if(p.trip)tour(dt,go,turn,space)

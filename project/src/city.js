@@ -43,7 +43,7 @@ function orient(car){
  car.x=a.x;car.z=a.z;car.yaw=Math.atan2(-dx,-dz)
 }
 function addCar(e,t){
- if(traffic.length>=40)return
+ if(traffic.length>=trafficLimit())return
  const car={id:serial++,edge:e,d:t,next:next(e),last:null,v:6+roll()*4,pace:.83+roll()*.34,braking:false,stuck:0}
  orient(car)
  if(traffic.some(a=>gap(a,car)<115)||blocked(car.x,car.z))return
@@ -98,7 +98,7 @@ function seedBlock(p,initial){
    }
   }
  }
- for(let i=0;i<190&&traffic.length<40;i++)placeCar(p,initial)
+ for(let i=0;i<190&&traffic.length<trafficLimit();i++)placeCar(p,initial)
  const backup=active
  active=local.filter(e=>e.length>20)
  if(active.length)for(let i=0;i<145&&people.length<43;i++)placePerson(p,initial)
@@ -166,7 +166,10 @@ function knocked(a,p,dt){
 function trim(list,p,r){
  for(let i=list.length-1;i>=0;i--)if(gap(list[i],p)>r*r)list.splice(i,1)
 }
+import {settings} from './settings.js'
+const trafficLimit=()=>[16,40,0][settings.traffic]??40
 export function cityStep(p,dt){
+ if(traffic.length>trafficLimit())traffic.length=trafficLimit()
  timer-=dt;clock-=dt;cityTime+=dt
  tramStep(p,dt)
  const moved=sq(p.x-lastX,p.z-lastZ)

@@ -58,7 +58,10 @@ export function shipTop(x,z,skip=null){
  return top
 }
 // The flight deck under this point, if any.
+export let navyEnabled=true
+export function disableNavy(){navyEnabled=false}
 export function deckUnder(x,z){
+ if(!navyEnabled)return null
  for(const ship of flightDecks){
   if(Math.abs(x-ship.x)>200||Math.abs(z-ship.z)>200)continue
   const [lx,lz]=local(ship,x,z)

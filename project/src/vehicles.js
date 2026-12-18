@@ -2,12 +2,12 @@
 // effects. The first four aircraft keep their ids (p.plane) from earlier
 // versions.
 const road=[
- ['Veloce GT','Sport coupe','A planted, quick-shifting coupe. Tap the handbrake as you turn to kick the rear out.', '627 Nm','7 gears','1,480 kg'],
+ ['Veloce GT','Italian berlinetta','A planted, quick-shifting coupe. Tap the handbrake as you turn to kick the rear out.', '627 Nm','7 gears','1,480 kg'],
  ['Azur RS','Drift coupe','Short wheelbase and a loose rear axle. Tap the handbrake in a turn, then feed in power to hold the slide.', '480 Nm','6 gears','1,270 kg'],
  ['Atlas V8','Muscle car','Strong low-end torque with a slower transfer of weight. Brake early and carry the throttle through the exit.', '712 Nm','6 gears','1,770 kg'],
- ['Petit Taxi','Rabat city taxi','The little blue taxi from every Rabat street. Light, soft and nippy in traffic.', '200 Nm','5 gears','1,050 kg'],
- ['Police Patrol','Police sedan','Firm, quick and steady at speed. Press E for the siren.', '540 Nm','6 gears','1,560 kg'],
- ['Toubkal 4x4','Off-road 4x4','Tall and heavy, and it keeps pulling on sand and grass where the others bog down.', '650 Nm','6 gears','2,150 kg'],
+ ['Kasbah M3','Sports sedan','A short, sharp sport sedan with a twin grille and six close ratios.','Sport','RWD','Sedan'],
+ ['Agdal RS','Performance wagon','Long roof, four doors, planted corner exits. Built for fast boulevards.','Twin turbo','Grip','Wagon'],
+ ['Dune 440','Heavy muscle','Wide stance and a deep V8. Lift off mid-corner and stab the throttle for oversteer.','V8','RWD','Muscle'],
  ['Chergui D1','Competition drift car','Wide arches, a big wing and extra steering lock. It wants to go sideways.', '600 Nm','7 gears','1,240 kg'],
  ['Koi RS','Sport bike','Light, quick to lean and fast out of tight corners. Use the brakes before turning in.', '110 Nm','6 gears','274 kg']
 ]
@@ -15,8 +15,8 @@ const road=[
 const moreRoad=[
  ['Formula Atlas','Single-seater racer','An open-wheel race car with huge downforce. It brakes and corners like nothing else, but it hates kerbs and grass.','1,000 hp','8 gears','798 kg'],
  ['Sahara Hyper','Hypercar','Mid-engined, four-wheel drive and brutally fast. Smooth inputs keep it pointing straight.','1,100 Nm','7 gears','1,520 kg'],
- ['Medina Hatch','Hot hatchback','Small, light and front-wheel drive. Easy to place in the narrow streets of the old town.','320 Nm','6 gears','1,240 kg'],
- ['Souss Pickup','Pickup truck','A working double-cab pickup. Soft and roomy, it leans in corners and slides on loose ground.','450 Nm','6 gears','2,050 kg'],
+ ['Rif 36','Drift sedan','A stripped compact with a raised wing, short ratios and generous steering lock.','Turbo','Drift','Sedan'],
+ ['Souss Baja','Pickup truck','A high-clearance double-cab pickup. Soft and roomy, it leans in corners and slides on loose ground.','450 Nm','6 gears','2,050 kg'],
  ['Atlas Van','Delivery van','Tall and boxy. Brake well before the corner and it gets the job done.','400 Nm','6 gears','2,300 kg'],
  ['Rabat City Bus','City bus','Twelve metres long. Swing wide at junctions: the rear wheels cut inside the corner.','1,200 Nm','6 gears','11,500 kg'],
  ['Titan Hauler','Lorry with trailer','A heavy truck with a box trailer. Slow to start and slow to stop, so plan ahead.','2,400 Nm','12 gears','18,000 kg']
@@ -34,26 +34,26 @@ const heli=(name,tags,category,note,stats,perf)=>({name,kind:'heli',tags,categor
  perf:{height:2.1,vmax:72,climb:13,yaw:1.3,tilt:.34,...perf},view:21,tip:[0,0,0],gear:null})
 
 export const aircraft=[
- fighter('Raptor 22',['usa'],'USA · Stealth fighter','Fast rolls and tight banked turns. Watch the airspeed when you pull up hard.',['2 engines','13 m span','Agile'],
-  {roll:3.08,turn:1.95,thrust:18.5,agility:11.5},{tip:[6.48,.16,2.7]}),
+ fighter('F-22 Raptor',['usa'],'USA · Stealth fighter','Fast rolls and tight banked turns. Watch the airspeed when you pull up hard.',['2 engines','13 m span','Agile'],
+  {roll:2.88,turn:2.9,thrust:21,agility:18,g:10,loading:1210},{tip:[6.48,.16,2.7]}),
  airliner('Concorde',['liner'],'Delta airliner','Four engines and a long, sweeping delta wing. Build up power before climbing and leave room for wide turns.',['4 engines','25.5 m span','Heavy'],
   concordeAir,{height:5.2,rotate:91,final:98,accel:5.6,max:116,brake:6.6,alpha:.188,power:.52},72,1,[12.74,-.1,12.2],[[-3,6,.71],[3,6,.71],[0,-17,.54]]),
- fighter('F-35 Sport',['usa'],'USA · Airshow jet','A single-engine exhibition jet with crisp roll response. Hold A or D to roll, or combine bank and pitch for a climbing turn.',['1 engine','11 m span','Agile'],
+ fighter('F-35 Lightning',['usa'],'USA · Airshow jet','A single-engine exhibition jet with crisp roll response. Use the roll controls, or combine bank and pitch for a climbing turn.',['1 engine','11 m span','Agile'],
   {roll:3.68,turn:2.25,thrust:17,agility:14},{tip:[5.48,.16,2]}),
  airliner('Maghreb 800',['liner'],'Widebody airliner','A four-engine double-decker. Give the engines time to spool up and keep your inputs gentle on final approach.',['4 engines','75 m span','Heavy'],
   wideAir,{height:6.6,rotate:76,final:84,accel:4.3,max:104,brake:5.5,alpha:.18,power:.5},101,1.37,[37,2,11],[[-6,5,.84],[6,5,.84],[-2,7,.84],[2,7,.84],[0,-24,.75]]),
  fighter('F-16 Falcon',['usa'],'USA · Light fighter','Small, light and eager to roll. The bubble canopy and chin intake make it easy to spot.',['1 engine','10 m span','9 G'],
   {roll:3.9,turn:2.3,thrust:17.5,agility:15.5,g:9},{tip:[5,.2,1.5]}),
- fighter('F-15 Eagle',['usa','boeing'],'Boeing · Air superiority','Huge wings and two big engines. It climbs like a rocket and keeps its energy in long turns.',['2 engines','13 m span','Fast'],
-  {roll:3,turn:1.9,thrust:19.8,agility:12,g:8.4,loading:1330,fade:[125,290]},{tip:[6.5,.3,2.8]}),
+ fighter('A-10 Warthog',['usa'],'Attack aircraft','Straight wings and a heavy cannon. The slowest combat jet in the hangar.',['Twin fan','Cannon','Armoured'],
+  {roll:2.2,turn:1.65,thrust:15,agility:10,g:6,loading:1200},{tip:[8.7,.15,1.2],view:24}),
  fighter('F/A-18 Super Hornet',['usa','boeing'],'Boeing · Carrier fighter','Forgiving at low speed, with long leading edge extensions. A good first fighter for landing practice.',['2 engines','13.6 m span','Stable'],
   {roll:3.4,turn:2.05,thrust:17.2,agility:13.5,g:7.8,loading:1300},{tip:[6.8,.2,2]}),
- fighter('F-14 Tomcat',['usa'],'USA · Interceptor','Wide, heavy and very fast, with engines set far apart. Lead your turns.',['2 engines','19 m span','Fast'],
-  {roll:2.6,turn:1.75,thrust:18.6,agility:11,g:7.4,loading:1420,fade:[130,295]},{tip:[9.6,.2,3.8]}),
- fighter('Su-27 Flanker',['russia'],'Russia · Heavy fighter','Long drooped nose and enormous thrust. It loves loops.',['2 engines','14.7 m span','Agile'],
-  {roll:3.1,turn:2.05,thrust:19.4,agility:14,g:8.6,loading:1340,fade:[120,278]},{tip:[7.3,.2,3]}),
- fighter('Su-57 Felon',['russia'],'Russia · Stealth fighter','Flat, wide stealth shape with small canted tails. The quickest jet in a straight line.',['2 engines','14 m span','Very fast'],
-  {roll:3.5,turn:2.2,thrust:20.5,agility:15,g:8.8,loading:1360,fade:[130,300]},{tip:[7,.2,3]}),
+ fighter('B-1 Lancer',['usa'],'Swept-wing bomber','Four engines and a broad swept wing. Plan wide turns.',['4 engines','Swept wing','Heavy'],
+  {roll:1.6,turn:1.1,thrust:18,agility:7,g:4.3,loading:1800},{kind:'bomber',view:49,tip:[13,.2,10],runway:{height:2.7,rotate:74,final:80,accel:8,max:106,brake:6.4}}),
+ fighter('Su-35 Flanker',['russia'],'Russia · Heavy fighter','Long drooped nose and enormous thrust. It loves loops.',['2 engines','14.7 m span','Agile'],
+  {roll:4.35,turn:3.15,thrust:20,agility:19,g:10.5,loading:1150,fade:[120,278]},{tip:[7.3,.2,3]}),
+ fighter('Atlas UCAV',['morocco'],'Uncrewed aircraft','A light, tailless demonstrator with a quick roll response.',['Drone','Remote','Agile'],
+  {roll:3.3,turn:2.3,thrust:16,agility:14,g:7,loading:1210},{view:16,tip:[6,.1,2]}),
  fighter('MiG-29 Fulcrum',['russia'],'Russia · Dogfighter','Compact twin-engine fighter that changes direction in an instant.',['2 engines','11.4 m span','Agile'],
   {roll:3.6,turn:2.2,thrust:18.8,agility:14.8,g:8.8},{tip:[5.7,.2,2.2]}),
  fighter('Mitsubishi F-2',['japan'],'Japan · Strike fighter','A bigger-winged cousin of the Falcon, built for flying low over the sea.',['1 engine','11 m span','Agile'],
@@ -128,7 +128,11 @@ export const slots=[
 const info=([type,v])=>type===0?cars[v]:type===1?road[FIRST_CARS]:type===2?[aircraft[v].name,aircraft[v].category,aircraft[v].note,...aircraft[v].stats]:[boats[v].name,boats[v].category,boats[v].note,...boats[v].stats]
 export const lineup=slots.map(info)
 export const carCount=cars.length
-export const tabs=[['road','Cars & bike'],['fighter','Fighter jets'],['liner','Planes'],['heli','Helicopters'],['boat','Boats'],['navy','Navy']]
+export const tabs=[['road','Cars'],['fighter','Flight']]
+// Keep legacy slot identifiers stable for the simulation, tuning and tools.
+export const playable=slots.flatMap(([type,id],i)=>
+ (type===0&&[0,1,2,3,4,5,6,8,9,10].includes(id))||
+ (type===2&&[0,2,4,5,7,8,9,20].includes(id))?[i]:[])
 const tabOf={fighter:'fighter',bomber:'fighter',airliner:'liner',heli:'heli'}
 const where=new Map(slots.map((s,i)=>[s.join(':'),i]))
 export const isRoadSlot=i=>slots[i][0]<2

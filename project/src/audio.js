@@ -17,9 +17,15 @@ const engines=[
  {pitch:1.3,wave:[0,.55,.35,.3,.95,.3,.6,.24,.4,.15,.22,.1],lope:.18,intake:.62,turbo:1,pops:1.5,horn:[466,587]}, // Chergui: tuned turbo
  {pitch:1.76,wave:flat,lope:0,intake:.41,turbo:0,pops:.9,horn:[880,988]}          // Koi RS
 ]
+for(const [slot,source,pitch] of [[3,0,1.24],[4,2,1.06],[5,2,.78],[32,0,1.57],[33,6,1.16],[34,2,.83]]){
+ engines[slot]={...engines[source],pitch}
+}
 const rand=(a,b)=>a+Math.random()*(b-a)
 
+import {radioPlayer} from './radio.js'
+import {settings} from './settings.js'
 export function audioSystem(){
+ let radioBus,radio
  let ac,master,limiter,noise,engineBus,worldBus,uiBus,cabin,send,meter,samples,musicBus,music,musicTimer
  let level=.26,muted=false,held=true,peak=0,mix={engine:1,world:1,clicks:true,music:.7}
  let v={},burble,throb,raspRate,raspDepth,chop,depth,beat
@@ -82,7 +88,8 @@ export function audioSystem(){
   set(engineBus.gain,on*mix.engine,.06);set(worldBus.gain,on*mix.world,.06)
   set(uiBus.gain,mix.clicks?1:0,.02)
   // Music plays in the menus and fades away when the ride starts.
-  set(musicBus.gain,held?mix.music*.5:0,held?.6:.9)
+  set(radioBus.gain,settings.externalMusic?0:on*mix.music*.74,.06)
+  set(musicBus.gain,held&&!settings.externalMusic?mix.music*.5:0,held?.6:.9)
  }
  function build(){
   ac=new AudioContext()
@@ -96,9 +103,10 @@ export function audioSystem(){
   cabin=filterNode('lowpass',16000,.5);cabin.connect(limiter)
   engineBus=gain(0,cabin);worldBus=gain(0,cabin);uiBus=gain(1,limiter)
   musicBus=gain(0,limiter);music=createMusic(ac,musicBus,noise)
+  radioBus=gain(0,limiter);radio=radioPlayer(ac,radioBus,note,hit)
   clearInterval(musicTimer)
   // Only write notes while the music can be heard.
-  musicTimer=setInterval(()=>{if(held&&mix.music>0&&!muted&&ac.state==='running')music.tick()},110)
+  musicTimer=setInterval(()=>{if(!settings.externalMusic&&mix.music>0&&!muted&&ac.state==='running'){if(held)music.tick();else radio(settings.radio)}},110)
   musicTimer.unref?.()
   // Echo off nearby walls: a short decaying burst as the impulse.
   const impulse=ac.createBuffer(2,ac.sampleRate*1.3,ac.sampleRate)
@@ -136,6 +144,7 @@ export function audioSystem(){
   lfo.connect(amount).connect(chop.gain);thump.connect(low).connect(chop)
   thump.start();lfo.start();depth=amount.gain;beat=lfo.frequency
 
+  v.buffet=voice('noise','bandpass',185,.78,worldBus)
   v.wind=voice('noise','lowpass',500,.62,worldBus)
   v.road=voice('noise','bandpass',218,.69,worldBus)
   v.skid=voice('noise','bandpass',1380,13,worldBus)
@@ -232,7 +241,11 @@ export function audioSystem(){
   if(burner&&t>next.crackle){next.crackle=t+rand(.03,.11);hit(engineBus,{type:'bandpass',f:rand(300,1400),amp:rand(.2,.6),decay:.05})}
   if(fly&&p.grounded&&!wasGrounded&&!heli)for(const delay of [0,.12])hit(worldBus,{type:'bandpass',f:1500,q:5,amp:1.1,decay:.22,delay})
   wasGrounded=!fly||p.grounded
-  v.wind.tune(0,(.04+s*s*.95)*(inside?.6:1),310+s*1120)
+  const mach=fly?speed/Math.max(295,340-p.y*.0036):0
+  const airLoad=fly?Math.min(1,Math.max(0,(Math.abs(p.loadG||1)-2)/6)+(p.noseAngle||0)*.55):0
+  const shock=fly?Math.max(0,1-Math.abs(mach-.99)/.095):0
+  v.buffet.tune(0,(airLoad*.87+shock*.92)*(inside?.68:1),120+mach*190+airLoad*73,.08)
+  v.wind.tune(0,(.04+(fly?Math.min(1.4,mach**1.55*1.6):s*s*.95))*(inside?.6:1),310+s*1120+mach*900)
   const slide=fly?0:p.scrub*(1-.55*rain),wobble=Math.sin(t*27)
   v.skid.tune(0,slide*1.3,1090+speed*6+wobble*123)
   v.skid2.tune(0,slide*.8,700+speed*3-wobble*70)
@@ -304,6 +317,12 @@ export function audioSystem(){
   // Menus silence the game but keep their own clicks.
   pause(x){held=x;if(!ac)return;wake();buses()},
   sleep(x){if(!ac)return;if(x)ac.suspend();else wake()},
+  combat(sound){
+   if(!ac||muted)return
+   if(sound==='lock')note(engineBus,{f:1120,amp:.18,decay:.08})
+   else if(sound==='shot')hit(engineBus,{f:750,amp:.48,decay:.075})
+   else{hit(engineBus,{f:440,amp:.85,decay:.7});note(engineBus,{f:160,to:36,amp:.45,decay:.5})}
+  },
   horn(p){
    unlock();if(!ac||muted)return
    for(const f of engines[vehicleIndex(p)]?.horn||[])note(engineBus,{type:'square',f,amp:.11,attack:.012,decay:.42,cutoff:2600})

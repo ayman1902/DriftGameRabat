@@ -46,8 +46,8 @@ for(let car=0;car<7;car++){
   drive(straight,1/120,1,0)
   launch++
  }
- // Sports cars, petit taxi, police, 4x4 and the competition car.
- const [quick,slow]=[[4,6],[4,6],[4,6],[7,11],[4,6],[5.5,8],[3.5,5.5]][car]
+ // Sports cars, sport sedan, wagon, heavy muscle and the competition car.
+ const [quick,slow]=[[4,6],[4,6],[4,6],[4,5.5],[4,6],[4,6],[3.5,5.5]][car]
  assert(launch/120>quick&&launch/120<slow&&straight.gear>=2,'0-100 of car '+car+' was '+launch/120)
  console.log('Car',car,'0-100 km/h in',(launch/120).toFixed(2),'s, linked drift',p.best)
 }
@@ -161,7 +161,7 @@ for(let car=0;car<7;car++)for(const real of [true,false]){
 }
 console.log('Drift only from the handbrake: OK')
 
-// Town corners are quick, and a held drift comes all the way round at speed.
+// A held slide at 70 km/h should take a broad half-turn, not spin the car around.
 for(let car=0;car<7;car++){
  const p=start(car);p.real=true;p.speed=50/3.6;syncRoadSpeed(p)
  let t=0
@@ -169,7 +169,7 @@ for(let car=0;car<7;car++){
  assert(t<1.95,'Car '+car+' took '+t.toFixed(1)+' s to turn a street corner')
  const q=start(car);q.real=true;q.speed=70/3.6;syncRoadSpeed(q)
  drive(q,.35,1,1,true);drive(q,3.15,1,1)
- assert(q.yaw>Math.PI*1.35&&q.drift>.5,'Car '+car+' could not hold a drift round: '+Math.round(q.yaw*57.3)+' deg')
+ assert(q.yaw>Math.PI*.8&&q.yaw<Math.PI*1.18&&q.drift>.5,'Car '+car+' drift outside the half-turn envelope: '+Math.round(q.yaw*57.3)+' deg')
 }
 console.log('Quick corners and full drifts: OK')
 

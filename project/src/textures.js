@@ -179,11 +179,19 @@ export function storefront(){
     c.fillStyle='#dfd6c4';c.fillRect(0,0,256,256)
     const hue=['#244c43','#17725b','#873728','#2f5170','#813d2f','#704562','#995525','#194c58'][i]
     c.fillStyle=hue;c.fillRect(9,27,238,55)
-    c.textAlign='center';c.fillStyle='#fff1cb';c.font=i%2?'bold 34px Tahoma':'bold 24px Arial';c.fillText(labels[i],128,64,221)
+    c.textAlign='center';c.fillStyle='#fff1cb';c.font=i%2?'bold 25px Tahoma':'bold 21px Arial';c.fillText(labels[i],128,52,214)
+    c.font='bold 16px Tahoma'
+    c.fillText(['مقهى الأطلس','PHARMACIE','مخبزة','CAFÉ RABAT','مكتبة','TISSUS','حلويات','RESTAURANT'][i],128,73,214)
+    if(i===1){c.fillStyle='#aeffad';c.fillRect(18,46,22,7);c.fillRect(26,38,7,23)}
     let g=c.createLinearGradient(0,77,0,256)
     g.addColorStop(0,'#18242c');g.addColorStop(.44,'#475359');g.addColorStop(1,'#242726')
     c.fillStyle=g;c.fillRect(14,83,228,173)
-    for(let k=0;k<14;k++){c.fillStyle=k%2?hue:'#efdeb9';c.fillRect(9+17*k,82,17,23)}
+    if(i%3===1){
+     c.fillStyle='#ebd5a5';c.fillRect(9,84,238,5)
+     c.fillStyle=hue;c.fillRect(9,89,238,15)
+    }else for(let k=0;k<14;k++){c.fillStyle=k%2?hue:'#efdeb9';c.fillRect(9+17*k,82,17,23)}
+    c.fillStyle='#fff8df'
+    for(const x of [17,239]){c.beginPath();c.arc(x,34,2.1,0,Math.PI*2);c.fill()}
     c.fillStyle='#16141896';c.fillRect(14,105,228,24)
     mosaic(c,4,16,256)
     const cafe=i===0||i===3||i===7

@@ -115,6 +115,9 @@ for(const [code,sign] of [['ArrowLeft',1],['ArrowRight',-1]]){
  assert(sign*(p.yaw-heading)>.25&&Math.abs(p.y-altitude)<12,'Held bank did not keep a level turn')
 }
 reset(places[0])
+hold('Space');run(.75)
+assert(Math.abs(p.climb)<3,'Cannon input pulled the nose up')
+reset(places[0])
 hold('KeyE');run(.95)
 assert(p.bank< -2,'Free roll did not respond')
 hold('KeyX');run(2.5)

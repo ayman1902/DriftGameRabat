@@ -93,6 +93,42 @@ export function frontage(out,at,width,{style,floors,h,start,store,old,band,seed}
   slab(0,width,1.5,h+.62,shadow)
   face(0,width,1.5,h+.62,h+.88,cream)
  }
+ // Ground-floor arcades in the modern districts. Keep the details in
+ // the existing near-field batch so they add no per-building draw calls.
+ if(!old&&store&&width>6&&width<44&&style!==1&&style!==2){
+  const n=Math.max(2,Math.round(width/5.4)),span=width/n
+  const top=start||3.35,awning=[0x185246,0xa33d2c,0x28556c,0x9d633a][seed%4]
+  for(let j=0;j<n;j++){
+   const l=j*span+.13,r=(j+1)*span-.13
+   const depth=.85+(j+seed)%3*.12
+   if((seed+j)%4!==0){
+    out.quad(at(l,.03,top-.91),at(r,.03,top-.91),at(r,depth,top-1.19),at(l,depth,top-1.19),awning)
+    face(l,r,depth,top-1.36,top-1.19,awning)
+    face(l,r,depth+.002,top-1.33,top-1.30,cream)
+   }
+   if(j){
+    face(l-.23,l,.13,.12,top,cream)
+    side(l,.13,.12,top,shadow)
+    face(l-.23,l,.145,.12,.63,0x266654)
+   }
+  }
+  slab(0,width,.39,top+.03,shadow)
+  face(0,width,.39,top+.03,top+.2,cream)
+ }
+ if(!old&&!store&&floors>=2&&width>7&&seed%3===0){
+  // Framed cedar entry and small brass apartment numbers.
+  const mid=width*.5
+  face(mid-1.05,mid+1.05,.07,.12,2.92,0xead6b4)
+  face(mid-.86,mid+.86,.09,.12,2.69,0x53372d)
+  for(const x of [-.43,.43]){
+   face(mid+x-.31,mid+x+.31,.11,1.12,2.48,0x244048)
+   for(const u of [-.15,.15])face(mid+x+u-.016,mid+x+u+.016,.13,1.12,2.48,0x947347)
+   face(mid+x-.31,mid+x+.31,.11,.24,.96,0x7a4633)
+  }
+  face(mid+1.15,mid+1.47,.11,1.65,1.91,0xcba36e)
+  slab(mid-1.22,mid+1.22,.72,2.93,0x2d765f)
+  face(mid-1.22,mid+1.22,.72,2.84,2.94,0x205740)
+ }
  if(old){
   // Stepped whitewashed merlons above a cobalt or green tile course.
   face(0,width,.12,h-.28,h-.08,band)

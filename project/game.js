@@ -5,13 +5,16 @@ import {guide} from './src/guide.js'
 import {showroom} from './src/garage.js'
 import {dress,tuneOf} from './src/tune.js'
 import {value,controlSets,keyList,howToPlay} from './src/menus.js'
-import {vehicleIndex,choice,lineup,aircraft,boats,craft,isHeli,sportJet,isFighter,planeSlot,boatSlot,isRoadSlot} from './src/vehicles.js'
+import {playable,vehicleIndex,choice,lineup,aircraft,boats,craft,isHeli,sportJet,isFighter,isRoadSlot} from './src/vehicles.js'
 import {sea,openness} from './src/sea.js'
 import {wake,boatOf,isSub,SEA} from './src/boats.js'
-import {navy} from './src/carriermodel.js'
-import {tripView} from './src/tripview.js'
-import {roadTrip} from './src/sim.js'
-import * as casa from './src/trip.js'
+import {disableNavy} from './src/carrier.js'
+import {midnight} from './src/midnight.js'
+import {pitchBreak} from './src/aerobatics.js'
+import {duel} from './src/duel.js'
+import {stations} from './src/radio.js'
+import {replay} from './src/replay.js'
+import {binding,labels,rebind} from './src/input.js'
 import {settings,save} from './src/settings.js'
 import {pads} from './src/gamepad.js'
 import {cityView} from './src/cityView.js'
@@ -70,7 +73,7 @@ function run(){
  const mirror=new T.WebGLCubeRenderTarget(128),probe=new T.CubeCamera(.6,320,mirror)
  let face=-1,shiny=null,shared=[]
  function reflect(model){
-  if(quality===2||p.type>1||home||fps&&fps<38)return
+  if(!settings.reflections||quality===2||p.type>1||home||fps&&fps<38)return
   probe.position.set(p.x,p.y+1.1,p.z)
   const seen=model.visible
   model.visible=false
@@ -157,33 +160,35 @@ function run(){
  stage='controls'
  // Come back to the last ride.
  Object.assign(p,{type:settings.type,car:settings.car,plane:aircraft[settings.plane]?settings.plane:0,boat:boats[settings.boat]?settings.boat:0,aircraftPitch:settings.pullDown})
- const foam=wake(scene),scope=$('periscope'),coastRoad=tripView(scene),tripBox=$('coast')
- function tripHud(){
-  tripBox.hidden=!p.trip||home
-  $('local').hidden=!!p.trip
-  if(!p.trip)return
-  const next=casa.nextTown(p.trip.d),left=Math.max(0,casa.length-p.trip.d)
-  $('tripNext').textContent=p.trip.done?'Casablanca':next.name
-  $('tripLeft').textContent=p.trip.done?'You made it':(Math.max(0,next.d-p.trip.d)/250).toFixed(1)+' km  ·  Casablanca '+Math.round(left/250)+' km'
-  $('tripBar').style.width=100*p.trip.d/casa.length+'%'
- }
- const ship=name=>models[boatSlot(boats.findIndex(b=>b.model===name))]
- const moored=navy(scene,{carrier:ship('carrier'),skijump:ship('skijump'),lhd:ship('lhd'),frigate:ship('frigate')},aircraft.flatMap((a,i)=>a.kind==='fighter'?[models[planeSlot(i)]]:[]).slice(1,3))
- let camAx=0,jolt=0,lastHit=0,savedCar=p.car,savedPlane=p.plane,home=true,startMode="air",paused=true,hide=false,cam=0,quality=settings.quality??(desktop?1:0),scale=1,yaw=p.yaw,orbit=-.36,lift=0,intro=true,drag,fps=0
+ const foam=wake(scene),scope=$('periscope')
+ // Migrate legacy saves before any preview can select a removed model.
+ if(!Number.isInteger(p.car)||!playable.some(i=>choice(i)[0]===0&&choice(i)[1]===p.car))p.car=0
+ if(!playable.some(i=>choice(i)[0]===2&&choice(i)[1]===p.plane))p.plane=0
+ if(p.type!==2)p.type=0
+ disableNavy()
+ let camAx=0,jolt=0,lastHit=0,savedCar=p.car,savedPlane=p.plane,home=true,startMode="air",paused=true,hide=false,cam=0,quality=settings.quality??1,scale=1,yaw=p.yaw,orbit=-.36,lift=0,intro=true,drag,fps=0
  const sfx=audioSystem()
- const buttons=Array.from($('rides').children)
+ const challenge=midnight(scene,p,models,toast)
+ const battle=duel(scene,models,p,keys,sfx)
+ function applyTune(){
+  const look=p.type===0?tuneOf(vehicleIndex(p)):{}
+  p.setup=p.type===0?(look.setup||([1,6,9].includes(p.car)?'drift':'stock')):undefined
+  p.upgrades=look
+ }
  function select(i,variant){
-  change(i,variant);intro=false;orbit=lift=0;yaw=p.yaw
-  if(p.type!==0||p.car!==4)p.siren=false
-  p.setup=p.type===0?tuneOf(p.car).setup:undefined
-  if(buttons[i])buttons[i].title=(i+1)+' · '+lineup[vehicleIndex(p)][0]
-  buttons.forEach((b,j)=>b.classList.toggle('on',i===j))
+  challenge.stop();battle.clear();change(i,variant);intro=false;orbit=lift=0;yaw=p.yaw
+  p.siren=false
+  applyTune()
   Object.assign(settings,{type:p.type,car:p.car,plane:p.plane,boat:p.boat});save()
  }
  function size(){
   let dpr=Math.min(devicePixelRatio,Math.max(1920/innerWidth,1080/innerHeight))
   if(quality===0)scale=1
   if(quality===2)scale=.67
+  if(quality===3)scale=settings.resolution/100
+  $('customScale').hidden=quality!==3
+  $('scaleLabel').textContent=settings.resolution+'%'
+  $('resolution').value=settings.resolution
   if(renderer.getPixelRatio()!==dpr*scale)renderer.setPixelRatio(dpr*scale)
   if(canvas.width!==Math.floor(innerWidth*dpr*scale)||canvas.height!==Math.floor(innerHeight*dpr*scale))renderer.setSize(innerWidth,innerHeight,false)
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
@@ -191,7 +196,7 @@ function run(){
    if(!$('menu').hidden)map(p,true)
    renderer.render(scene,camera)
   }
-  value('quality',['Native','Auto','Eco'][quality])
+  value('quality',['Quality','Balanced','Performance','Custom'][quality])
   $('performance').textContent=$('view').width+' × '+$('view').height+(fps?'   •   '+Math.round(fps)+' FPS':'')
  }
  // Every screen remembers where it was opened from, so Back and Esc always
@@ -219,7 +224,7 @@ function run(){
   if(home)showHome()
   else if(picked||garageFrom==='game')pause(false)
   else pause(true,garageFrom)
- },()=>{if(p.type===0)p.setup=tuneOf(p.car).setup})
+ },applyTune)
  function openGarage(){
   garageFrom=!$('pauseMenu').hidden?'pause':!$('menu').hidden?'map':'game'
   paused=true;keys.clear();drag=null;sfx.pause(true)
@@ -296,10 +301,19 @@ function run(){
  $('resetRide').onclick=()=>{resetRide();pause(false)}
  $('restartGame').onclick=()=>location.reload()
  $('full').onclick=full;$('sound').onclick=mute;volume()
- const graphics=by=>{quality=(quality+by)%3;settings.quality=quality;save();scale=1;size()}
+ $('resolution').oninput=e=>{settings.resolution=+e.target.value;save();size()}
+ const graphics=by=>{quality=(quality+by)%4;settings.quality=quality;save();scale=1;size()}
  $('quality').onclick=()=>graphics(1)
- $('quality').onback=()=>graphics(2)
- buttons.forEach((b,i)=>b.onclick=()=>select(i))
+ $('quality').onback=()=>graphics(3)
+ const tape=replay({models,camera,player:p,notify:toast,
+  select(type,id){clearRoute();select(type,id);cam=0;yaw=p.yaw;flightFrame=null;keys.clear()},
+  pause(v){pause(v);$('pauseMenu').hidden=true},
+  draw(fly,model){
+   interior(false,p,t);shadow.visible=false
+   landscape(camera,fly?1700:850);sky(camera,t,light);renderer.render(scene,camera)
+  }
+ })
+ window.addEventListener('blur',()=>{if(tape.held)tape.input('Tab',false)})
  const visit=famous(p,{
   open:()=>keys.clear(),
   // From the title screen or the pause menu, get into a car and play.
@@ -317,6 +331,19 @@ function run(){
  })
  window.addEventListener('keydown',e=>{
   if(e.altKey||e.metaKey||e.ctrlKey)return
+  if(listening){
+   e.preventDefault()
+   if(e.code==='Escape'){listening=null;settingsLabels();return}
+   const letter=e.key?.toUpperCase()
+   if(!/^[A-Z]$/.test(letter))return
+   rebind(listening,letter);listening=null;settingsLabels();return
+  }
+  const code=binding(e)
+  if(tape.active||tape.menu||(!paused&&!document.querySelector('dialog[open]')&&(code==='Tab'||code==='KeyU'))){
+   e.preventDefault()
+   if(!e.repeat||code.startsWith('Arrow'))tape.input(code,true)
+   return
+  }
   // Arrows work every menu: up and down move, left and right change.
   const menu=openScreen()
   if(menu&&menu.id!=='garage'&&menu.id!=='photo'&&e.code.startsWith('Arrow')){
@@ -330,16 +357,28 @@ function run(){
     return
    }
   }
-  const dialog=document.querySelector('dialog[open]')
-  if(dialog){if(e.code==='Escape'){e.preventDefault();sfx.ui('back');dialog.close()}return}
+  const dialog=$('musicBox').open?$('musicBox'):document.querySelector('dialog[open]')
+  if((!dialog||dialog===$('musicBox'))&&settings.externalMusic&&desktop&&['Digit7','Digit8','Digit9'].includes(code)){
+   e.preventDefault()
+   if(!e.repeat)mediaCommand(['prev','toggle','next'][Number(code[5])-7])
+   return
+  }
+  if(dialog){
+   if(dialog===$('musicBox')&&code==='Digit6'){e.preventDefault();if(!e.repeat)dialog.close();return}
+   if(code==='Escape'){e.preventDefault();sfx.ui('back');dialog.close()}
+   return
+  }
   if(e.code==='Escape'&&(paused||!$('garage').hidden))sfx.ui('back')
   if(visit.visiting&&!paused&&!home&&!photo.active&&(e.code==='Escape'||e.code==='Enter')){
    e.preventDefault();e.code==='Enter'?visit.next():visit.close();return
   }
   if(['Space','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(e.code))e.preventDefault()
   if(e.repeat)return
-  let k=e.code
+  let k=code
+  if(k==='Digit4'&&$('garage').hidden&&(home||!paused)){$('nightNow').click();return}
+  if(k==='Digit6'&&(home||!$('pauseMenu').hidden)&&$('garage').hidden){openMusic();return}
   if(k==='KeyN'){mute();return}
+  if(!paused&&battle.active&&k==='KeyF'){battle.action(k);return}
   if(k==='KeyF'||k==='F11'&&desktop){full();return}
   if(!$('garage').hidden){e.preventDefault();if(k.startsWith('Arrow'))sfx.ui('move');garage.key(k);return}
   if(home){
@@ -348,6 +387,9 @@ function run(){
    if(k==='KeyY')$('lightKey').click()
    if(k==='KeyK')$('weatherKey').click()
    if(k==='KeyG'){e.preventDefault();openGarage()}
+   if(k==='KeyB')$('driftNow').click()
+   if(k==='Digit3')$('flyNow').click()
+   if(k==='Digit5')$('duelNow').click()
    return
   }
   if(photo.active){
@@ -371,30 +413,42 @@ function run(){
   }
   if(k==='KeyY'){setTime(period+1);if(!paused)toast(periods[period][0]);return}
   if(k==='KeyK'){nextWeather();if(!paused)toast(weathers[weather.kind].name);return}
+  if(!paused&&p.type===2){
+   if(k==='Digit5'){if(battle.active)battle.clear();else battle.start();return}
+   if(battle.active&&k==='KeyR'){reset();battle.start();return}
+   if(k==='KeyE'){keys.add('Missile');return}
+   if(battle.active&&k==='KeyQ'){battle.action(k);return}
+  }
   if(k==='KeyJ'||k==='KeyL'){flyFrom(k==='KeyJ'?'departure':'approach');return}
   if(k==='KeyI'){switchPitch();return}
   if(paused)return
+  if(k==='Digit6'){openMusic();return}
   if(k==='KeyV'&&p.type===2&&!isHeli(p)&&!p.grounded&&!p.crashed){
    p.gearDown=!p.gearDown;p.returning=false;toast(p.gearDown?'Gear down  ·  Approach trim':'Gear up')
   }
   keys.add(k)
   if(['KeyW','KeyS','KeyA','KeyD','KeyT','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(k))intro=false
-  if(/^Digit[123]$/.test(k))select(+k[5]-1)
+  if(/^Digit[13]$/.test(k))select(+k[5]-1)
   if(k==='KeyB'){clearRoute();select(0);reset(places.at(-1));yaw=p.yaw;cam=0;toast('Drift Park   •   Build speed, turn and tap Space')}
+  if(k==='KeyR'&&challenge.active){$('nightNow').click();return}
   if(k==='KeyR'){reset();select(p.type);toast('Ride reset')}
-  if(k==='KeyT'){cruise();yaw=p.yaw}
+  if(k==='KeyT'){
+   if(p.type!==2){cruise();yaw=p.yaw}
+   else if(pitchBreak(p))toast('Pitch break  ·  X to recover')
+   else toast(p.vectorLock>0?'Recovering  ·  '+Math.ceil(p.vectorLock)+' s':'F-22 / Su-35   ·   Gear up   ·   300–825 km/h   ·   Above 165 m')
+  }
   if(k==='KeyC'){cam=(cam+1)%3;intro=false;orbit=lift=0;toast(['Chase camera','Wide camera','First person'][cam])}
   if(k==='KeyH'){$('hud').hidden=hide=!hide}
   if(k==='KeyE'&&p.type!==2){
-   if(p.type===0&&p.car===4){p.siren=!p.siren;toast(p.siren?'Siren on':'Siren off')}
-   else sfx.horn(p)
+   sfx.horn(p)
   }
  })
- window.addEventListener('keyup',e=>keys.delete(e.code))
+ window.addEventListener('keyup',e=>{if(e.code==='Tab'&&tape.held)tape.input('Tab',false);if(binding(e)==='KeyE')keys.delete('Missile');keys.delete(binding(e))})
  $('view').onpointerdown=e=>{drag=[e.clientX,e.clientY];$('view').setPointerCapture(e.pointerId);intro=false}
  $('view').onpointermove=e=>{
    if(!drag)return
-   orbit+=(e.clientX-drag[0])*.006
+   if(settings.mouseFly&&p.type===2){drag=[e.clientX,e.clientY];return}
+  orbit+=(e.clientX-drag[0])*.006
    lift=clamp(lift+(e.clientY-drag[1])*.005,-.105,.9);drag=[e.clientX,e.clientY]
  }
  $('view').onlostpointercapture=()=>drag=null
@@ -459,7 +513,7 @@ function run(){
   const fly=p.type===2,bike=p.type===1,sp=Math.abs(p.speed),hood=cam===2
   const index=vehicleIndex(p),ride=craft(p),liner=fly&&ride.kind==='airliner',heli=fly&&ride.kind==='heli'
   models.forEach((m,i)=>m.visible=i===index&&!hood)
-  field(p);foam(p,dt);moored(camera,p);coastRoad(p,camera);tripHud()
+  field(p);foam(p,dt);
   if(fly)for(const part of models[index].children)if(part.name==='rotor')part.rotation[part.userData.axis]+=dt*part.userData.speed*(p.grounded?.35+.4*(p.rotor??1):1)
   if(!fly){
    const flames=models[index].getObjectByName('nitro')
@@ -467,12 +521,28 @@ function run(){
    if(p.boost&&flames)flames.children.forEach((o,i)=>{if(o.isMesh)o.scale.y=.84+.23*Math.sin(t*97+i)})
   }
   let model=models[index]
-  model.position.set(p.x,p.y+p.roadLift,p.z)
+  if(fly){
+   const speedRatio=sp/Math.max(295,340-p.y*.0036)
+   const cloud=model.getObjectByName('condensation')
+   if(cloud){
+    const transonic=Math.max(0,1-Math.abs(speedRatio-.985)*12)
+    const pressure=Math.max(0,Math.min(1,(Math.abs(p.loadG)-3.5)/4))
+    cloud.visible=!home&&!p.grounded&&(transonic+pressure>.05)
+    if(cloud.visible){
+     cloud.material.opacity=.26*transonic+.09*pressure
+     cloud.scale.setScalar(.6+.48*transonic+.22*pressure)
+    }
+   }
+   $('mach').hidden=p.grounded||home
+   $('mach').textContent='M '+speedRatio.toFixed(2)+'    /    '+(p.loadG||0).toFixed(1)+' G'+([0,8].includes(p.plane)?'    ·    '+(p.vectorLock>0?'RECOVERY '+Math.ceil(p.vectorLock):labels('T PITCH BREAK')):'')
+  }else $('mach').hidden=true
+  const rideHeight=model.userData.rideHeight||0
+  model.position.set(p.x,p.y+p.roadLift+rideHeight,p.z)
   let tilt=fly?0:p.lean
   model.rotation.set(p.pitch+(fly?0:p.heave+(p.nose||0)),p.yaw,p.bank+tilt,'YXZ')
   if(p.frame&&fly){
    model.quaternion.copy(p.frame)
-   model.rotateX(p.grounded?0:p.alpha-.0365)
+   model.rotateX(p.grounded?0:p.alpha-.0365+(p.noseAngle||0))
   }
   for(const wheel of model.userData.wheels){
    const front=wheel.position.z<0
@@ -481,7 +551,7 @@ function run(){
    if(!bike){
     // The sprung body pitches and rolls above tires planted on the road.
     const under=p.ground?.[(front?0:2)+(wheel.position.x>0?1:0)]||0
-    wheel.position.y=r-p.roadLift+under+wheel.position.z*Math.sin(p.heave)-wheel.position.x*Math.sin(tilt)
+    wheel.position.y=r-rideHeight-p.roadLift+under+wheel.position.z*Math.sin(p.heave)-wheel.position.x*Math.sin(tilt)
     wheel.rotation.z=-tilt
    }
    if(front)wheel.rotation.y=damp(wheel.rotation.y,clamp(p.wheel,-.78,.78),36,dt)
@@ -524,7 +594,7 @@ function run(){
   camAx=damp(camAx,fly?0:p.ax,2.6,dt)
   let pitch=fly?p.flightPath*(hood?1:.89):p.pitch*.72+clamp(camAx*.0036,-.042,.032)
   let height=hood?(fly?1.5:bike?1.45:eyes[p.car]):liner?ride.chase*(wide?27:18):heli?(wide?10:6.4):fly?(wide?11:6.7):wide?4.45:intro?2.05:2.47
-  if(!fly&&!bike&&!hood&&p.car===5)height+=.45
+  if(!fly&&!bike&&!hood&&p.car===10)height+=.45
   if(!fly&&!bike&&!hood&&p.type===0){const k=reach[p.car]||1,[far,up]=over[p.car]||[1,1];back*=k*far;height*=k*up}
   // A 52 m flying wing needs the camera much further back than a fighter.
   if(fly&&!hood&&ride.kind==='bomber'){back*=2.3;height*=2}
@@ -557,7 +627,12 @@ function run(){
    if(!hood)camera.rotateZ(-rollOffset-.42*Math.sin(p.bank-rollOffset)*Math.cos(p.flightPath))
    camera.position.set(0,height,back).applyQuaternion(camera.quaternion).add(model.position)
    camera.position.y=Math.max(camera.position.y,ground(camera.position.x,camera.position.z)+.59)
-   camera.rotateX(hood?-.03:-.148)
+   camera.rotateX(hood?-.03+(p.noseAngle||0):-.148)
+   if(!hood&&settings.shake){
+    const buffeting=Math.min(.009,Math.max(0,Math.abs(p.loadG)-3)*.0011+(p.noseAngle||0)*.004)
+    camera.rotateX(buffeting*Math.sin(t*55))
+    camera.rotateY(buffeting*.63*Math.sin(t*34))
+   }
   }
   flightFrame=p.frame
   const afloat=p.type===3,ship=afloat&&boatOf(p)
@@ -600,8 +675,9 @@ function run(){
   }else if(scene.userData.dry){scene.fog.color.copy(scene.userData.dry);scene.userData.dry=null}
   if(!home)sfx.run(p,traffic,t,dt,cam,surroundings(t))
   if(desktop&&sfx.peak>0)canvas.dataset.audio='active'
-  if(!home){avoidWalls(camera,p,dt);particles(dt,p);tracks(p)}
-  const detailed=quality!==2&&!fly
+  if(!home){avoidWalls(camera,p,dt);particles(dt,p);tracks(p,t,model.userData.wheels)}
+  if(!home){challenge.update(dt);tape.record(t,dt,index);if(fly)battle.update(dt,camera)}
+  const detailed=settings.shadows&&quality!==2&&!fly
   if(shading!==detailed||Math.hypot(sx-p.x,sz-p.z)>34){
    shading=detailed;sx=p.x;sz=p.z
    sun.position.set(sx,0,sz).addScaledVector(light.dir,245);sun.target.position.set(sx,0,sz)
@@ -617,17 +693,17 @@ function run(){
  const spawnQuarter=()=>data.quarters.find(q=>q[0]===settings.quarter)||data.quarters[0]
  function showHome(){
   if(!home){savedCar=p.car;savedPlane=p.plane}
-  home=paused=true;cam=0;hide=false;keys.clear();drag=null;clearRoute();sfx.pause(true)
+  challenge.stop();battle.clear();tape.reset();home=paused=true;cam=0;hide=false;keys.clear();drag=null;clearRoute();sfx.pause(true)
   $('home').hidden=false;$('menu').hidden=$('pauseMenu').hidden=$('hud').hidden=$('toast').hidden=true
   reset(roadMode==='last'?['Last spot',...settings.last]:spawnQuarter().slice(1));select(p.type)
   $('roadModes').querySelector('[data-road=last]').hidden=!settings.last
   intro=true;orbit=0
   const i=vehicleIndex(p)
-  $('rrType').textContent=lineup[i][1]+'  ·  '+(i+1)+' / '+lineup.length
+  $('rrType').textContent=lineup[i][1]+'  ·  '+(playable.indexOf(i)+1)+' / '+playable.length
   $('rrName').textContent=lineup[i][0]
   $('rrVersion').textContent='V'+GAME_VERSION
   $('startModes').hidden=p.type!==2
-  const naval=p.type===2&&(isFighter(p)||isHeli(p))
+  const naval=false
   for(const b of $('startModes').querySelectorAll('[data-navy]')){
    b.hidden=!naval
    if(!naval&&b.dataset.mode===startMode){startMode='air';for(const m of $('startModes').children)m.classList.toggle('picked',m.dataset.mode==='air')}
@@ -639,6 +715,7 @@ function run(){
    :p.type===2?'<kbd>← →</kbd> bank &nbsp; <kbd>'+(p.aircraftPitch?'↓':'↑')+'</kbd> pull &nbsp; '+(isFighter(p)?'<kbd>A D</kbd> roll &nbsp; <kbd>, .</kbd> yaw<br><kbd>Z</kbd> airbrake &nbsp; ':'')+'<kbd>X</kbd> level &nbsp; <kbd>W S</kbd> power'
    :p.type===3?'<kbd>W</kbd><kbd>S</kbd> power &nbsp; <kbd>A</kbd><kbd>D</kbd> helm &nbsp; <kbd>Shift</kbd> full power &nbsp; <kbd>C</kbd> camera'
    :'<kbd>W</kbd> gas &nbsp; <kbd>A</kbd><kbd>D</kbd> steer &nbsp; <kbd>Space</kbd> drift &nbsp; <kbd>Shift</kbd> nitro &nbsp; <kbd>R</kbd> reset'
+  $('rrKeys').innerHTML=labels($('rrKeys').innerHTML)
   playLabel()
   document.activeElement?.blur()
   cityStep(p,0);render(0,0)
@@ -649,7 +726,7 @@ function run(){
   $('playInfo').textContent=lineup[vehicleIndex(p)][0]+'  ·  '+(p.type===3?'On the water':picked.textContent)
  }
  function cycle(step){
-  const i=(vehicleIndex(p)+step+lineup.length)%lineup.length
+  const i=playable[(playable.indexOf(vehicleIndex(p))+step+playable.length)%playable.length]
   select(...choice(i))
   showHome()
  }
@@ -666,7 +743,6 @@ function run(){
   else {
    // Ground start: where you stopped, the quarter, the Drift Park or anywhere.
    if(p.type===3)reset()
-   else if(p.type!==2&&roadMode==='trip'){roadTrip();toast('Road trip   ·   Follow the coast to Casablanca')}
    else if(p.type!==2){
     p.trip=null
     if(roadMode==='last')reset(['Last spot',...settings.last])
@@ -681,8 +757,14 @@ function run(){
   hints(p.type===2,p)
   firstRun()
  }
- const toggles=[['prefMinimap','minimap'],['prefHud','bigHud'],['prefShake','shake']]
+ let listening=null
+ const toggles=[['mouseFly','mouseFly'],['shadows','shadows'],['reflections','reflections'],['transition','transition'],['meter','meter'],['prefMinimap','minimap'],['prefHud','bigHud'],['prefShake','shake']]
  function settingsLabels(){
+  value('difficulty',['Rookie','Pilot','Ace'][settings.level])
+  musicLabels()
+  value('traffic',['Light','Normal','Off'][settings.traffic])
+  value('layout',settings.layout)
+  for(const b of $('bindings').children)b.textContent=b.title+'   ·   '+(b.dataset.bind===listening?'Press a letter':labels(b.dataset.bind))
   p.real=settings.driving!=='easy'
   value('driving',p.real?'Realistic':'Easy')
   value('prefUnits',settings.units==='mph'?'MPH':'KM/H')
@@ -692,6 +774,82 @@ function run(){
   $('prefFov').value=settings.fov
   // The chase camera's angle at rest; the setting is an offset from 56°.
   $('fovValue').textContent=56+settings.fov+'°'
+ }
+ function musicLabels(){
+  const ext=settings.externalMusic
+  const title=ext?'External player':stations[settings.radio]
+  value('radio',title)
+  $('musicState').textContent=title
+  $('sourceName').textContent=title
+  $('playerTransport').hidden=!desktop||!ext
+  $('musicHelp').textContent=ext?'Game music is muted. Choose music in your player and return with Alt + Tab. Windows media keys control the active player.':'Choose a station or open your own music player. Engine and city sounds stay on.'
+  for(const b of $('sources').children)b.classList.toggle('chosen',b.dataset.source===String(ext?-1:settings.radio))
+ }
+ function setMusic(index){
+  settings.externalMusic=index===-1
+  if(index>=0)settings.radio=index
+  save();sfx.mix({});musicLabels()
+ }
+ function mediaCommand(command){if(desktop)desktop.postMessage('music:'+command)}
+ let resumeAfterMusic=false
+ function openMusic(){
+  keys.clear()
+  resumeAfterMusic=!home&&!$('config').open&&$('pauseMenu').hidden
+  if(!paused)pause(true)
+  musicLabels();$('musicBox').showModal()
+ }
+ for(const [i,name] of [...stations.entries(),[-1,'External player']]){
+  const b=document.createElement('button')
+  b.dataset.source=i;b.textContent=name;b.onclick=()=>setMusic(i);$('sources').append(b)
+ }
+ $('spotify').onclick=()=>{
+  setMusic(-1)
+  if(desktop)mediaCommand('open')
+  else window.open('https://open.spotify.com/','_blank','noopener')
+ }
+ for(const b of $('playerTransport').children)b.onclick=()=>mediaCommand(b.dataset.media)
+ if(desktop)desktop.addEventListener('message',e=>{
+  if(e.data==='music:error')$('musicHelp').textContent='Open your player manually, start a track and return with Alt + Tab.'
+  if(e.data==='test:music:toggle')$('playerTransport').dataset.test='passed'
+ })
+ for(const id of ['musicHud','radio','homeMusic','pauseMusic'])$(id).onclick=openMusic
+ $('musicBox').onclose=()=>{keys.clear();if(resumeAfterMusic)pause(false)}
+ musicLabels()
+ $('traffic').onclick=()=>{settings.traffic=(settings.traffic+1)%3;save();settingsLabels()}
+ const sections=[...$('config').querySelectorAll('section')]
+ for(const section of sections){
+  const b=document.createElement('button')
+  b.textContent=section.querySelector('h3').textContent
+  $('prefTabs').append(b)
+  b.onclick=()=>{
+   sections.forEach(s=>s.hidden=s!==section)
+   for(const other of $('prefTabs').children)other.classList.toggle('picked',b===other)
+  }
+ }
+ $('prefTabs').firstChild.click()
+ $('nightNow').onclick=()=>{
+  if(home)$('driftNow').click()
+  else{clearRoute();select(0,6);reset(places.at(-1));cam=0;yaw=p.yaw}
+  setTime(1);challenge.begin(vehicleIndex(p))
+ }
+ $('driftNow').onclick=()=>{select(0,6);$('roadModes').querySelector('[data-road=park]').click();play()}
+ $('duelNow').onclick=()=>{
+  select(2,p.type===2?p.plane:0);startMode='air';play();battle.start()
+ }
+ $('difficulty').onclick=()=>{settings.level=(settings.level+1)%3;save();settingsLabels()}
+ $('flyNow').onclick=()=>{select(2);startMode='air';play()}
+ for(const [letter,name] of Object.entries({W:'Accelerate',S:'Brake',A:'Left',D:'Right',C:'Camera',U:'Replay',E:'Horn / missile',Z:'Airbrake'})){
+  const b=document.createElement('button')
+  b.title=name;b.dataset.bind=letter
+  b.onclick=()=>{listening=letter;settingsLabels()}
+  $('bindings').append(b)
+ }
+ $('defaults').onclick=()=>{settings.bindings={};listening=null;save();settingsLabels()}
+ $('layout').onclick=()=>{
+  settings.layout=settings.layout==='AZERTY'?'QWERTY':'AZERTY'
+  save();settingsLabels();keys.clear()
+  if(home)showHome()
+  else {hints(p.type===2,p);keyList($('pauseKeys'),controlSets(p.aircraftPitch,p.type===2&&craft(p).kind==='bomber')[rideKind()][1])}
  }
  $('prefs').onclick=()=>{settingsLabels();$('config').showModal()}
  for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close()
@@ -704,7 +862,12 @@ function run(){
  for(const [id,key] of toggles)$(id).onclick=()=>{settings[key]=!settings[key];save();settingsLabels()}
  $('clicks').onclick=()=>{settings.clicks=!settings.clicks;save();sfx.mix({clicks:settings.clicks});settingsLabels()}
  $('prefFov').oninput=e=>{settings.fov=+e.target.value;save();settingsLabels()}
- $('config').onclose=()=>{if(!home)hud(p);size()}
+ $('config').onclose=()=>{
+  listening=null
+  if(home)showHome()
+  else{hud(p);hints(p.type===2,p);keyList($('pauseKeys'),controlSets(p.aircraftPitch,p.type===2&&craft(p).kind==='bomber')[rideKind()][1])}
+  size()
+ }
  $('screenKey').onclick=full
  $('goHome').onclick=showHome
  $('prevCar').onclick=()=>cycle(-1);$('nextCar').onclick=()=>cycle(1)
@@ -749,7 +912,7 @@ function run(){
   playLabel();btn.blur()
  }
  stage='first frame'
- drawMap();size();buttons[0].classList.add('on');hints(false,p)
+ drawMap();size();hints(false,p)
  // Remember where the car is, to carry on from there next time.
  const remember=()=>{
   if(home||p.type>=2||p.air||p.trip)return
@@ -764,6 +927,7 @@ function run(){
   if(!paused){
    const pad=controller.current
    readController(pad)
+   p.mouseFly=settings.mouseFly&&p.type===2&&drag?{turn:clamp((innerWidth*.5-drag[0])/180,-1,1),pitch:clamp((drag[1]-innerHeight*.5)/150,-1,1)}:null
    if(pad&&p.type!==2&&(Math.abs(pad.axes[0])>.1||pad.buttons[7]?.pressed||pad.buttons[6]?.pressed))intro=false
    carry+=dt
    while(carry>=1/120){between.remember();step(1/120);clutter.step(p,1/120);carry-=1/120}
@@ -771,18 +935,20 @@ function run(){
    if(!home)visit.step()
    t+=dt;between.draw(carry*120,()=>render(dt,t))
    if(t-lastUI>.05){
-    hud(p);lastUI=t
+    hud(p);lastUI=t;$('fps').hidden=!settings.meter
     if(desktop){canvas.dataset.traffic=traffic.length;canvas.dataset.people=people.length;canvas.dataset.time=t;canvas.dataset.altitude=Math.round(p.y);canvas.dataset.climb=Math.round(p.climb);canvas.dataset.roll=p.bank}
    }
    if(raw<.5)elapsed+=raw,ticks++
    if(elapsed>=2){
      fps=ticks/elapsed;ticks=elapsed=0
+     $('fps').textContent=Math.round(fps)+' FPS   /   '+canvas.width+' × '+canvas.height
      if(quality===1){
-      let next=clamp(scale+(fps<43?-.1:fps>55?.05:0),.6,1)
+      let next=clamp(scale+(fps<52?-.08:fps>58?.04:0),.6,1)
       if(next!==scale){scale=next;size()}
      }
    }
   }
+  if(tape.active)tape.frame(dt)
   if(paused&&!$('garage').hidden)garage.draw(dt)
   if(photo.active){photo.step(dt,controller.current);photoTime+=dt*.25;drawPhoto(dt)}
   controller.poll(dt)
@@ -790,7 +956,7 @@ function run(){
  }
  const controller=pads()
  pitchLabel();settingsLabels()
- showHome();buttons.forEach((b,j)=>b.classList.toggle('on',p.type===j));frame(performance.now())
+ showHome();frame(performance.now())
  // Fade the loading screen into the title screen.
  $('loading').classList.add('done')
  setTimeout(()=>{$('loading').hidden=true;$('loading').classList.remove('done')},480)

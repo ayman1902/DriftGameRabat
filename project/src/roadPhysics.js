@@ -59,7 +59,11 @@ const lorry={...gt,mass:18000,radius:.52,front:2.2,rear:6,height:1.5,inertia:18,
  ratios:[9,7.6,6.4,5.4,4.6,3.9,3.3,2.8,2.4,2.05,1.75,1.5],torque:[1000,1300,1500,1600,1600,1550,1450,1250],idle:600,red:2100,shift:.3,
  cda:9,lock:.6,downforce:0,rearGrip:1.05,steerRate:.65,flex:2,along:7.5,heavy:true}
 // Indexed by p.car, in the order of the garage.
-const cars=[gt,azur,atlas,taxi,police,rover,d1,formula,hyper,hatch,pickup,van,bus,lorry]
+const sedan={...police,mass:1520,steerRate:1.1,flex:.89}
+const wagon={...gt,mass:1820,mu:1.22,rearGrip:1.085,inertia:2.15,along:1.42}
+const muscle={...atlas,mass:1830,inertia:2.35,flex:1.17,steerRate:.98,torque:atlas.torque.map(n=>n*1.034)}
+const compact={...azur,mass:1210,inertia:1.53,flex:.84,steerRate:1.17}
+const cars=[gt,azur,atlas,sedan,wagon,muscle,d1,formula,hyper,compact,pickup,van,bus,lorry]
 // The garage setup: grip tyres and wing, or a looser rear with more lock.
 const setups={
  grip:c=>({...c,mu:c.mu*1.06,rearGrip:c.rearGrip*1.05,downforce:c.downforce+.14,lock:c.lock*.96}),
@@ -81,13 +85,13 @@ export const massOf=p=>chassis(p).mass
 export const inertiaOf=p=>chassis(p).inertia
 
 export function neutral(p){
- Object.assign(p,{ax:0,ay:0,rollV:0,pitchV:0,wheel:0,lever:.42,steer:0,slip:0,side:0,rate:0,lean:0,heave:0,brake:0,brakeHold:false,driftActive:false,handsOff:0,
+ Object.assign(p,{ax:0,ay:0,rollV:0,pitchV:0,wheel:0,lever:.42,steer:0,slip:0,side:0,rate:0,lean:0,heave:0,brake:0,brakeHold:false,kick:0,burnout:false,driftActive:false,handsOff:0,
   slide:0,drift:0,driftSide:0,combo:0,points:0,grace:0,chain:0,throttle:p.type===2?.42:0,rollRate:0,pitchRate:0,flightPath:0,frame:null,climb:0,returning:false,
   rudder:0,descendingTurn:false,gearDown:false,grounded:false,crashed:false,warning:"",runwayStart:"",
   lift:0,vy:0,air:false,nose:0,stun:0,damage:0,ground:null,onKerb:0,
   wheelie:0,wheelieRate:0,pressure:0,beta:0,roadLift:0,suspensionV:0,betaRate:0,
   gear:1,shift:0,shiftLock:0,rpm:chassis(p).idle,redline:chassis(p).red,
-  rearSpeed:0,frontSpeed:0,spin:0,scrub:0,grip:1,loadG:1,alpha:0,stall:false,recovery:false,brakeAir:0,speedBrake:false,energyRate:0,boost:false})
+  rearSpeed:0,frontSpeed:0,spin:0,scrub:0,grip:1,loadG:1,alpha:0,stall:false,recovery:false,brakeAir:0,speedBrake:false,vectorTime:0,vectorLock:0,noseAngle:0,energyRate:0,boost:false})
 }
 
 // Automatic box with gear hysteresis and a short torque interruption.
@@ -167,13 +171,18 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  const beta=Math.atan2(v-lr*r,Math.max(Math.abs(u),2))*Math.sign(u||1)*curve(Math.abs(u),2,5)
  p.betaRate=approach(p.betaRate,(beta-(p.beta||0))/dt,30,dt);p.beta=beta
 
- // Only the handbrake can initiate a drift. The latch survives a quick
+ // High torque can break traction at full lock. Grip setups stay planted.
+ if(gas===0&&Math.abs(p.steer)>.45)p.kick=.55
+ else p.kick=Math.max(0,(p.kick||0)-dt)
+ const powerSlide=(p.kick>0&&(p.setup==='drift'||([2,5].includes(p.car)&&p.setup!=='grip')))&&
+  p.throttle>.92&&Math.abs(p.steer)>.86&&u>8&&u<29&&turn*p.steer>0
+ // The latch survives a quick
  // steering transition, but a decaying assist cannot restart a slide.
  p.handsOff=turn?0:p.handsOff+dt
- const active=!bike&&!c.heavy&&u>6&&!braking&&(
-   (locked&&turn!==0)||(p.driftActive&&p.drift>0&&gas>0&&p.handsOff<.3))
+ const active=!bike&&!c.heavy&&u>(p.driftActive?4.8:6)&&!braking&&(
+   (locked&&turn!==0)||powerSlide||(p.driftActive&&p.drift>0&&gas>0&&p.handsOff<.18))
  p.driftActive=active
- p.drift=approach(p.drift,active?1:0,active?10:gas>0?2.4:4.5,dt)
+ p.drift=approach(p.drift,active?1:0,active?8:gas>0?5.4:6.5,dt)
  if(Math.abs(beta)>.06)p.driftSide=-Math.sign(beta)
  else if(turn)p.driftSide=Math.sign(turn)
 
@@ -193,21 +202,21 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  const shaped=Math.sign(p.steer)*Math.abs(p.steer)**(1+.1*fast)
  // A drift build has an angle kit: the extra lock (up to ~58 degrees) is
  // countersteer range for the caster, not more steer into the turn.
- const lock=bike?c.lock:c.lock+(1.01-c.lock)*p.drift
+ const lock=bike?c.lock:c.lock+(1.01-c.lock)*p.drift+(p.upgrades?.lock?.17:0)
  let wheel=shaped*Math.min(c.lock,limit)
  // Caster self-alignment: when the rear steps out the wheels follow the
  // direction of travel, which is the countersteer a real car gives you.
  if(!bike&&u>3){
   // Align with the front axle's direction of travel, not the body's.
   const front=Math.atan2(v+lf*r,Math.abs(u))
-  const caster=(.8+.15*p.drift)*curve(Math.abs(beta),.05,.15)
+  const caster=(.8+.38*p.drift)*curve(Math.abs(beta),.05,.15)
   wheel+=caster*front
  }
  wheel=clamp(wheel,-lock,lock)
  p.wheel=approach(p.wheel,wheel,agile&&reversing?44:32,dt)
 
  // Drive and engine braking at the rear wheel.
- let engine=transmission(p,c,dt,locked)
+ let engine=transmission(p,c,dt,locked)*(1+.095*(p.upgrades?.stage||0))
  // Light stability control: trims power when the car slides unintentionally.
  if(!bike&&u>0)engine*=1-(real?.75:.85)*curve(Math.abs(beta),.05,.15)*(1-p.drift)
  const engineBrake=(.35+.94*p.rpm/c.red)*Math.tanh(u/4)
@@ -226,23 +235,21 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  const muF=c.mu*p.grip*(1-.065*transfer*transfer)
  // Drift tyres: the rear lets go more readily while sliding so throttle keeps
  // the car sideways instead of hooking up.
- const muR=c.mu*p.grip*c.rearGrip*(1-.048*transfer*transfer)*(1-.13*p.drift)
+ const muR=c.mu*p.grip*c.rearGrip*(p.upgrades?.diff?1-.09*Math.abs(p.steer):1)*(1-.048*transfer*transfer)*(1-.13*p.drift)
  const fMax=muF*nf,rMax=muR*nr*longitudinal
 
- // Drift angle hold: a bounded yaw moment towards a target body slip.
- // Steering into the slide widens it, steering out of it straightens up.
- let assist=0
- if(p.drift>.01&&!bike){
-  const k=turn*p.driftSide
-  // Neutral ~26 degrees, up to ~47 into the turn, back near straight out of it.
-  const target=k>=0?.46+.36*k:.46+.4*k
-  const want=-p.driftSide*target
-  assist=p.drift*clamp(-9.5*(want-beta)+3.4*p.betaRate,-6.5,6.5)*(real?.62:1)
- }
-
+ // Rear slip and yaw feedback. Countersteering relaxes the angle request
+ // immediately. At high speed a smaller angle gives more room to recover.
+ const steerInto=p.steer*p.driftSide
+ const control=curve(a0,16,38)
+ const loose=p.setup==='drift'
+ const target=(loose?.31:.29)+(loose?.28:.25)*steerInto
+ const desired=-p.driftSide*target*(1-.39*control)*p.throttle
+ const assist=bike?0:p.drift*clamp(18*(beta-desired)+2.55*p.betaRate,-6,6)
+ const maxYaw=(loose?1.36:1.26)*Math.max(1,c.mu/1.3)*(1-.53*control)
  // Integrate the chassis in substeps so stiff tyre forces stay stable.
  const n=Math.ceil(dt*600),h=dt/n,inv=bike?14:18
- const slipLimit=.06-.032*Math.abs(p.steer)*(1-p.drift)+.77*p.drift
+ const slipLimit=.06-.032*Math.abs(p.steer)*(1-p.drift)+(loose?.59:.46)*p.drift
  // Reversing follows the wheels like a parking manoeuvre up to ~25 km/h.
  const travel=u<0?curve(-u,7,12):curve(Math.abs(u),1.2,3.5)
  const stability=(u<0?0:real?3.4:4.2)*(1-p.drift)*curve(Math.abs(u),4,9)
@@ -286,22 +293,19 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
 
   const rough=off?c.offDrag||1:0
   const drag=(c.roll*g+.52*rough)*Math.tanh(u/.5)+(.5*1.225*c.cda/c.mass+.0023*rough)*u*Math.abs(u)
-  // Drift momentum: a held slide on throttle keeps its speed, as a drift
-  // build's power and wheelspin would, instead of scrubbing to a stop.
+  // Tyres and drag determine speed. Limit corner assistance by the
+  // available lateral grip, leaving the direction to the driver's steering.
   const spd=Math.hypot(u,v)
-  const carry=bike||spd<3?0:(real?3.1:3.6)*p.drift*Math.max(0,gas)*curve(Math.abs(beta),.08,.45)/spd
-  let fxTotal=fbx+rx+nitro-drag-g*Math.sin(p.pitch||0)+carry*u
-  let fyTotal=fby+ry+carry*v
-  // In a drift the steering also bends the car's path: held into the slide it
-  // carries a whole corner sideways, eased off it opens the line up.
+  let fxTotal=fbx+rx+nitro-drag-g*Math.sin(p.pitch||0)
+  let fyTotal=fby+ry
   let swing=0
   if(p.drift>.01&&!bike&&spd>3){
-   const k=turn*p.driftSide
-   const want=p.driftSide*(k>=0?.9+.62*k:.9+.78*k)
+   const rateLimit=Math.min(maxYaw,g*c.mu*p.grip*1.21/spd)
+   const targetRate=rateLimit*(.46*p.driftSide+.54*p.steer)
    const path=(fyTotal*u-fxTotal*v)/(spd*spd)
-   const extra=clamp(want-path,-1.8,1.8)*p.drift*curve(spd,4,9)*(1-(p.stun||0))
+   const extra=clamp(targetRate-path,-.66,.66)*p.drift*curve(spd,4,9)*(1-(p.stun||0))
    fxTotal-=extra*v;fyTotal+=extra*u
-   swing=extra*3.2
+   swing=extra*1.8-4.5*p.drift*(r-clamp(r,-maxYaw,maxYaw))
   }
   // Sideslip damper (a mild ESC yaw controller): resists the body rotating
   // faster or slower than its path. Off while drifting and at walking pace.
@@ -326,7 +330,8 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
   sumX+=fxTotal;sumY+=fyTotal;frontLat+=fy
  }
  p.stun=Math.max(0,(p.stun||0)-dt*1.1)
- r=clamp(r,-2.6,2.6)
+ const yawLimit=2.6+(maxYaw-2.6)*p.drift
+ r=clamp(r,-yawLimit,yawLimit)
  const speed=Math.hypot(u,v)
  if((braking||locked||gas===0)&&speed<.18){u=v=r=rim=0}
  // Cap extreme side angles for keyboard recovery while conserving speed.
@@ -337,6 +342,8 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  if(!u&&!v)p.speed=0
  p.side=v
  p.slip=-Math.asin(clamp(p.side/Math.max(Math.abs(p.speed),3),-1,1))
+ p.burnout=gas===-2&&!bike&&!c.heavy&&a0<1.2&&!off
+ if(p.burnout){rim=18;p.rpm=Math.max(p.rpm,4750)}
  p.rearSpeed=rim
  p.spin=(rim-u)/Math.max(4,Math.abs(u))
  const theta=r*dt
@@ -365,7 +372,7 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
  ;[p.roadLift,p.suspensionV]=spring(p.roadLift,p.suspensionV,(fl+fr+rl+rr)/4,12*stiff,.54)
  p.roadLift=clamp(p.roadLift,-.1,.12)
  const a=Math.abs(p.speed)
- p.scrub=curve(Math.hypot(p.side-lr*p.rate,p.rearSpeed-u),1.8,8.7)*curve(a,2,9)
+ p.scrub=p.burnout?1:curve(Math.hypot(p.side-lr*p.rate,p.rearSpeed-u),1.8,8.7)*curve(a,2,9)
  p.slide=!bike&&u>5&&Math.abs(p.slip)>.137&&p.drift>.15?Math.sign(p.slip):0
  // World motion: forward is -z at zero yaw, left is -x.
  const s=Math.sin(p.yaw),co=Math.cos(p.yaw)

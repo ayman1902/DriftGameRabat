@@ -17,8 +17,21 @@ export function alignJet(p){
  p.climb=p.speed*Math.sin(p.flightPath)
 }
 
+// Vectoring changes nose attitude relative to the velocity frame.
+// Lift and the drag penalty remain part of the normal energy integration.
+export function pitchBreak(p){
+ if(![0,8].includes(p.plane)||p.type!==2||p.grounded||p.crashed||p.gearDown)return false
+ if(p.vectorLock>0||p.speed<82||p.speed>230||p.y<165)return false
+ p.vectorTime=1.95;p.vectorLock=5
+ return true
+}
 export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false,rudder=0){
  if(!p.frame)alignJet(p)
+ p.vectorLock=Math.max(0,(p.vectorLock||0)-dt)
+ p.vectorTime=level||p.gearDown?0:Math.max(0,(p.vectorTime||0)-dt)
+ const phase=1-p.vectorTime/1.95
+ const vector=p.vectorTime>0?Math.sin(Math.PI*phase)**2:0
+ p.noseAngle=damp(p.noseAngle||0,vector*(p.plane===8?1.58:1.39),14,dt)
  const q=p.frame,v=Math.max(1,p.speed)
  const plane=craft(p),jet=plane.perf,loading=jet.loading,fighter=plane.kind==="fighter"
  normal.set(0,1,0).applyQuaternion(q)
@@ -66,8 +79,8 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false,rudder
  // A bank redirects lift into the turn. Compensate for the lost vertical
  // component in ordinary turns, without dividing by zero at knife edge.
  const cosBank=normal.y/Math.max(.0001,horizontal)
- const trim=horizontal*Math.sign(cosBank)/Math.max(.42,Math.abs(cosBank))
- const coordinated=(1-Math.abs(roll))*smooth(Math.abs(cosBank),.25,.57)
+ const trim=horizontal*Math.sign(cosBank)/Math.max(.38,Math.abs(cosBank))
+ const coordinated=(1-Math.abs(roll))*smooth(Math.abs(cosBank),.22,.45)
  const base=normal.y+(trim-normal.y)*coordinated
  // Fly-by-wire path hold: with the stick centred the jet keeps the climb or
  // dive angle it was left at, so a dive stays a dive. X levels it out.
@@ -85,6 +98,7 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false,rudder
  else if(turn)p.descendingTurn=true
  if(p.descendingTurn)demand=Math.max(.45*horizontal,demand)
  if(assisted)demand=base+clamp(-gamma*1.85,-.46,.66)*v/g
+ if(vector)demand=Math.min(maxLoad,demand+vector*(p.plane===8?3.3:3))
  const separation=(1-smooth(v,stallSpeed*.88,stallSpeed*1.39))*smooth(demand-maxLoad,0,.75)
  p.stall=separation>.12||v<stallSpeed*.96
  const lift=clamp(demand,minLoad,maxLoad)*(1-.29*separation)
@@ -99,13 +113,15 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false,rudder
  p.rudder=damp(p.rudder||0,pedal,10,dt)
  const lateral=p.rudder*Math.min(1.18,pressure*.32)
  const yawRate=(right.y+lateral)*g/v
- rotation.setFromEuler(angles.set(p.pitchRate*dt,yawRate*dt,p.rollRate*dt))
+ // Counter the Euler bank drift from a climbing turn when the stick is released.
+ const hold=stop&&!pull&&!rudder&&horizontal>.55?forward.y*(Math.sin(p.bank)*p.pitchRate+Math.cos(p.bank)*yawRate)/horizontal:0
+ rotation.setFromEuler(angles.set(p.pitchRate*dt,yawRate*dt,(p.rollRate-hold)*dt))
  q.multiply(rotation).normalize()
  const cl=p.loadG/pressure
  // Induced drag rises with lift squared. Tight pulls cost more speed,
  // particularly near the lift limit. Unloading lets the engine rebuild it.
  const induced=fighter?.071+.011*smooth(Math.abs(cl),.82,peak):.055
- const drag=g*pressure*(.045+induced*cl*cl+.018*p.rudder**2+.17*separation+.13*p.brakeAir+(p.gearDown?.039:0))
+ const drag=vector*v*.34+g*pressure*(.045+induced*cl*cl+.018*p.rudder**2+.17*separation+.13*p.brakeAir+(p.gearDown?.039:0))
  const thrust=(jet.thrust*p.throttle**2+(p.boost?7:0))*(1-.72*smooth(v,...jet.fade))*rho/1.225
  // Integrate the same midpoint path for gravity and altitude. In an
  // unpowered glide v²/2 + g*h then falls by exactly the work of drag.

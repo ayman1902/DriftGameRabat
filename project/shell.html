@@ -280,29 +280,161 @@ button.row:hover{background:#263255}
 #photoFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 #photoFlash.go{animation:photoFlash .45s ease-out}
 @keyframes photoFlash{from{opacity:.85}to{opacity:0}}
+#wheel,#replay{position:fixed;z-index:30;color:#fff6e7;background:#0e1016ed;font:700 15px 'Segoe UI'}
+#wheel{inset:0;margin:auto;border-radius:50%;width:min(78vh,75vw);height:min(78vh,75vw);box-shadow:0 0 0 100vmax #07080b80;border:1px solid #ff5746}
+#wheel button,#wheel b{position:absolute;transform:translate(-50%,-50%);font-size:clamp(10px,1.6vh,17px);white-space:nowrap}
+#wheel b{left:50%;top:50%;text-align:center;letter-spacing:.12em}
+#wheel button{border-radius:5px;padding:.7em;background:#1f242b}
+#wheel .picked{background:#cc3529;color:white}
+#replay{bottom:4%;left:50%;transform:translateX(-50%);width:min(90%,780px);padding:16px 24px;border-radius:8px;line-height:2;text-align:center}
+#replay progress{display:block;width:100%;height:6px;accent-color:#ff5548}
+body{--mint:#ff6456;--glass:#11141ce6;--cream:#fff7e9;--soft:#c7c6c9;--line:#ffffff25}
+#home{background:linear-gradient(90deg,#0c0e12fc,#111317db 23%,transparent 55%),linear-gradient(0deg,#08090de6,transparent 34%,transparent 82%,#08090d9e)}
+#home .intro{width:clamp(320px,26vw,465px);top:51%}
+#home h1{margin:0 0 3vh;width:min(100%,49vh)}
+#home .actions button,#home .quick button,#home .segmented,#home .segmented button,.pauseList button,dialog,.pauseCard,.rrCard{border-radius:5px}
+#home .actions button{background:#171a20bd;border-color:#ffffff21;min-height:clamp(36px,6.3vh,64px)}
+#home .actions button:hover,#home .actions button:focus-visible{background:#36383c}
+#home .actions #play,.primary{background:#db342c!important;border-color:#ff594e!important}
+#home .actions #play{letter-spacing:-.025em;font-size:clamp(18px,1.54vw,30px)}
+#home .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#home .pair button{padding:5px 12px;gap:6px;font-size:clamp(13px,1vw,17px)}
+#home .actions #play:hover,.primary:hover{background:#f3483f!important}
+.eyebrow,.groups h3,#rrType{color:#ff776c}
+.rrCard{border-top:3px solid #ff493e;box-shadow:0 15px 45px #0004;background:#101217ea}
+dialog,.pauseCard{background:#15171d}
+#config .groups{display:block;min-height:min(390px,56vh)}
+#prefTabs{display:flex;margin:12px 22px 0;overflow:auto;gap:4px}
+#prefTabs button{flex:1;padding:14px 8px;background:#25272e;border-radius:3px}
+#prefTabs .picked{background:#bf342e}
+#config h3{display:none}
+#config .row{margin:5px 0;background:#1e2128;border-radius:4px}
+#config .row:hover{background:#34383f}
+#config strong{color:#fff2dd}
+@media(max-height:650px){#home h1{width:36vh;margin-bottom:1.5vh}#home .actions button{min-height:32px}#home .actions #play{min-height:44px}}
+#duel,#target,#reticle{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-50%);text-shadow:1px 1px 4px #000;font:800 clamp(11px,1vw,16px) 'Segoe UI';white-space:pre}
+#duel{left:50%;top:19%;background:#10161fcc;border-bottom:2px solid #f04939;padding:.65em 1em}
+#target{color:#fff;transform:translate(-50%,15px);background:#ac3026d9;padding:3px 8px}
+#target:before{content:'';position:absolute;width:27px;height:27px;top:-30px;left:calc(50% - 15px);border:2px solid #ff664e}
+#target.locked{background:#116348}
+#target.locked:before{border-color:#46ffb6;border-radius:50%}
+#reticle{color:#caffe8;font-size:25px}
+@media(max-height:760px){#home .actions button{min-height:5.6vh}#home .actions em{display:none}#home h1{width:40vh}}
+#mods{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:9px}
+#mods button{background:#ffffff13;padding:7px 3px;border-radius:3px;font:600 11px 'Segoe UI'}
+#mods button:hover{background:#bd372f}
+#tune{border-radius:6px;background:#13161def}
+#tabs button.chosen,#lineup button.chosen{border-color:#ff5a4b;background:#4d211e;color:#fff}
+#bindings{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#bindings button{padding:10px;background:#2a2f36;border-radius:4px}
+#bindings button:hover{background:#9a3027}
+#nightRun{position:absolute;top:16%;left:50%;transform:translateX(-50%);background:#0f1421eb;padding:12px 18px;border-bottom:2px solid #ff5144;white-space:pre;font-weight:800}
+#garage #spec{width:25vw;left:3vw;bottom:26vh}
+#garage #vehicleTitle{font-size:clamp(23px,3vw,58px)}
+#garage #rotate{inset:15vh 24vw 20vh 27vw}
+#garage #tune{width:22vw;top:16vh;max-height:60vh;right:2.3vw;padding:11px}
+#garage #tune .swatches{flex-wrap:wrap;gap:4px}
+#garage #tune .swatches button{width:clamp(12px,1.37vw,24px);height:clamp(12px,1.37vw,24px)}
+#garage #lineup{bottom:2.6vh;padding:4px 3vw 8px}
+#garage #lineup button{height:clamp(62px,12vh,98px);border-radius:6px}
+#garage #tabs button{border-radius:5px}
+#garage #choose{font-size:clamp(12px,1.12vw,19px);padding:12px}
+#garage #mods button{font-size:clamp(10px,.78vw,14px)}
+@media(max-height:720px){
+ #garage #garageTitle{top:14px}#garage #tabs{top:44px}
+ #garage #tabs button{padding:4px 9px}#garage #garageHint{display:none}
+ #garage #leave{top:8px}
+ #garage #tune{top:14vh;max-height:64vh;width:24vw;right:1.6vw}
+ #garage #spec{bottom:28vh}
+ #garage #tune .segmented button{font-size:10px}
+ #garage #mods button{padding:4px 2px}
+}
+@media(max-height:550px){#garage #values{display:none}#garage #category{font-size:10px}#garage #tabs{top:39px}}
+/* 3.1 launch and mode picker */
+#loading{display:block;background:linear-gradient(90deg,#080d15f5,#0c101880 36%,transparent 67%),linear-gradient(0deg,#080b13ed,transparent 50%),url('data:image/jpeg;base64,<!--CORNICHE-->') center/cover;z-index:100}
+.loadWord,.loadFoot{position:absolute;left:6vw;right:6vw;color:#fff9ea}
+.loadWord{top:28%}
+.loadWord small,.loadFoot b{font:800 clamp(11px,1.05vw,18px) 'Segoe UI';letter-spacing:.22em;text-transform:uppercase}
+.loadWord b{display:block;margin-top:.18em;font:italic 1000 min(9.6vw,17vh)/.84 'Arial Black',Arial;letter-spacing:-.09em}
+.loadWord em,#home h1 em{color:#ff503a}
+.loadFoot{bottom:9vh}
+.loadFoot div{display:flex;align-items:center;justify-content:space-between}
+#loading #loadingTip{font-size:clamp(12px,1vw,17px);color:#fff9ea;font-weight:500}
+.loadFoot i{display:block;height:4px;background:#ffffff44;margin-top:20px;overflow:hidden}
+.loadFoot i:after{content:'';display:block;width:40%;height:100%;background:#ff503a;animation:scan 1.45s ease-in-out infinite}
+@keyframes scan{from{transform:translateX(-100%)}to{transform:translateX(255%)}}
+#home{--pad:4.7vw;background:linear-gradient(90deg,#080d14fc,#0c111ad9 27%,transparent 54%),linear-gradient(0deg,#070a11f7,transparent 40%,transparent 79%,#070b13a6)}
+#home .intro{width:min(35vw,61vh);top:47%}
+#home h1{width:auto;font:italic 1000 min(4.1vw,7.2vh)/1 'Arial Black',Arial;letter-spacing:-.085em;white-space:nowrap;margin:0 0 4vh}
+#home .eyebrow{font-size:clamp(9px,.7vw,13px);color:#c9cacf}
+#home .segmented{background:#080c11a8;padding:3px;margin-bottom:1.7vh}
+#home .segmented button{border:0;font-size:clamp(11px,.91vw,17px)}
+#home .actions{display:grid;grid-template-columns:1fr 1fr;gap:1vh}
+#home .actions button,#home .actions #play{display:flex;justify-content:space-between;gap:3px;border:none;border-radius:4px;min-height:10.5vh;background:#1d242ded;font:800 clamp(15px,1.37vw,25px)/1 'Segoe UI';padding:1.3vh 1.2vw;box-shadow:inset 0 1px #ffffff1a}
+#home .actions #play{grid-column:1/-1;min-height:12vh;background:linear-gradient(110deg,#dc3529,#af211c)!important;font-size:clamp(19px,2vw,34px)}
+#home .actions em{display:block;margin-top:.55vh;font:500 clamp(10px,.86vw,16px) 'Segoe UI';color:#bdc6d2}
+#home #play em{color:#fff1dc}
+#home .actions button:hover,#home .actions button:focus-visible{background:#374352;transform:translateX(3px);box-shadow:inset 4px 0 #ff573f}
+#home .actions kbd{font-size:clamp(10px,.77vw,14px);padding:3px 6px}
+#home .rrCard{width:35vw;bottom:14vh;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;text-shadow:0 2px 7px #000}
+#home #rrName{font-size:clamp(25px,2.5vw,46px)}
+#home #rrType{color:#fff1da;letter-spacing:.15em}
+#home .rrCard p,#home .rrKeys{display:none}
+#home #rrStats{margin-top:1.3vh;justify-content:center}
+#home .dock{position:absolute;bottom:4%;left:var(--pad);display:flex;gap:2vw;align-items:center}
+#home .dock button,#home #exitHome{background:none;padding:9px 0;border:none;font-size:clamp(12px,1.1vw,19px)}
+#home .dock button:hover,#home #exitHome:hover{color:#ff765e}
+#home .hintbar{left:auto;right:var(--pad);bottom:4%;display:flex;align-items:center;gap:1.6vw}
+#home #rrVersion{color:#e3dbd0}
+#home .quick button{background:#10151ce8;font-size:clamp(11px,.92vw,17px)}
+#home #homeMusic{border-color:#ffa99c85}
+#hud #musicHud{width:auto;display:flex;align-items:center;padding:0 15px;color:#ffdbb7;white-space:nowrap}
+#config,#musicBox{border-radius:10px;background:#10151c;box-shadow:0 18px 100px #000b}
+#config{width:min(920px,94vw)}
+#config[open]{display:grid;grid-template-columns:24% 1fr;grid-template-rows:auto 1fr}
+#config .dialogHead{grid-column:1/-1}
+#config #prefTabs{display:flex;flex-direction:column;margin:0;gap:5px;background:#0c1016;padding:22px 10px}
+#prefTabs button{flex:none;background:transparent;text-align:left;padding:15px 12px;font-size:clamp(13px,1.1vw,18px)}
+#prefTabs button.picked{box-shadow:inset 3px 0 #ff503a;background:#242a34}
+#config .groups{min-height:min(440px,64vh);max-height:68vh;overflow-y:auto}
+#config .row{border:0;border-bottom:1px solid #ffffff14;background:none;min-height:46px;padding:8px 10px;font-size:15px}
+#config strong{color:#ff9b85}
+#musicBox section{padding:24px}
+#musicBox h3{font-size:28px;margin:8px 0 18px}
+#musicBox button{padding:13px;border-radius:5px;background:#242b35;font-size:15px}
+#musicBox #spotify{background:#e9f7ec;color:#121917;font-weight:800}
+#musicBox p{color:#c8d1df;line-height:1.55}
+#sources,#playerTransport{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}
+#musicBox .chosen,#musicBox button:hover{background:#b43026;color:white}
+@media(max-width:880px){#home .intro{width:42vw}#home .rrLocation{font-size:0}#home .quick button{padding:0 8px}#home #homeMusic{font-size:13px}#home .actions em{display:none}#home .actions button{font-size:13px}#home .rrCard{display:block;width:40vw}#home #rrStats{display:none}#home .actions kbd{display:none}#home .dock kbd{display:none}}
+@media(max-height:540px){#home .actions em{display:none}#home .quick button{height:30px}#home .eyebrow{display:none}#home h1{margin-bottom:2vh}}
+#mach{position:absolute;right:3vw;top:12.5vh;padding:7px 11px;color:#ccffe9;border-radius:4px;background:#0e181ed6;white-space:pre;font:700 clamp(10px,.92vw,16px) Consolas,monospace}
+@media(max-height:660px){#musicBox section{padding:12px 20px}#musicBox .dialogHead{padding:8px 18px}#musicBox h3{font-size:20px;margin:4px 0}#musicBox button{padding:8px;font-size:13px}#musicBox p{margin:5px 0;font-size:12px}#sources,#playerTransport{margin-top:7px}}
 </style></head><body>
+<div id="wheel" hidden><b>QUICK SWITCH<br>← &nbsp; →<br>Release Tab</b></div>
+<div id="replay" hidden>REPLAY &nbsp; · &nbsp; <span id="replayTime"></span><progress id="progress" max="1"></progress>Space &nbsp; Pause　 ← → &nbsp; Seek　 C &nbsp; Camera　 S &nbsp; Slow　 H &nbsp; Hide　 U &nbsp; Exit</div>
 <canvas id="view"></canvas>
 <main id="home" hidden aria-label="Rabat Rush main menu">
  <header><div class="rrLocation"><i class="rrMark"></i>RABAT · MOROCCO</div>
- <div class="quick"><button id="district" title="Choose the Rabat quarter"><svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span></span></button><button id="lightKey" title="Time of day · Y"><svg viewBox="0 0 24 24"><path d="M2 18h20M5 21h14M4 15a8 8 0 0 1 16 0M12 2v2M3 6l2 2M21 6l-2 2"/></svg><span></span></button><button id="weatherKey" title="Weather · K"><svg viewBox="0 0 24 24"><path d="M7 15a4 4 0 010-8 5 5 0 019.6 1.5A3.3 3.3 0 0116 15zM8 18l-1 2M12 18l-1 2M16 18l-1 2"/></svg><span></span></button><button id="screenKey" aria-label="Toggle fullscreen" title="Fullscreen · F"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div></header>
+ <div class="quick"><button id="district" title="Choose the Rabat quarter"><svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span></span></button><button id="lightKey" title="Time of day · Y"><svg viewBox="0 0 24 24"><path d="M2 18h20M5 21h14M4 15a8 8 0 0 1 16 0M12 2v2M3 6l2 2M21 6l-2 2"/></svg><span></span></button><button id="weatherKey" title="Weather · K"><svg viewBox="0 0 24 24"><path d="M7 15a4 4 0 010-8 5 5 0 019.6 1.5A3.3 3.3 0 0116 15zM8 18l-1 2M12 18l-1 2M16 18l-1 2"/></svg><span></span></button><button id="homeMusic">♫ Music  ·  6</button><button id="screenKey" aria-label="Toggle fullscreen" title="Fullscreen · F"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div></header>
  <div class="intro">
- <h1 aria-label="Rabat Rush"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 473.26 222" aria-hidden="true"><defs><linearGradient id="rrSunHome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC24A"/><stop offset=".5" stop-color="#FF6A2B"/><stop offset="1" stop-color="#E5302A"/></linearGradient></defs><path fill="#FFF4E2" fill-rule="evenodd" d="M43.26 4L89.26 4L103.43 22L97.9 48L86.99 57L94.08 66L89.83 86L68 104L60 104L67.65 68L37.65 68L30 104L4 104L21.43 22ZM47 24L77 24L72.12 47L42.12 47ZM150.26 4L198.26 4L180.83 86L159 104L151 104L157.38 74L127.38 74L121 104L95 104L109.03 38ZM159 24L168 24L161.63 54L131.63 54L133.54 45ZM225.26 4L271.26 4L285.43 22L280.75 44L270.63 54L276.93 62L271.83 86L250 104L186 104L203.43 22ZM229 24L259 24L254.75 44L224.75 44ZM220.5 64L250.5 64L246.25 84L216.25 84ZM332.26 4L380.26 4L362.83 86L341 104L333 104L339.38 74L309.38 74L303 104L277 104L291.03 38ZM341 24L350 24L343.63 54L313.63 54L315.54 45ZM403.26 4L469.26 4L465 24L438 24L424.83 86L403 104L395 104L412 24L385 24L386.28 18Z"/><path fill="url(#rrSunHome)" fill-rule="evenodd" d="M43.26 118L89.26 118L103.43 136L97.9 162L86.99 171L94.08 180L89.83 200L68 218L60 218L67.65 182L37.65 182L30 218L4 218L21.43 136ZM47 138L77 138L72.12 161L42.12 161ZM134.26 118L142.26 118L125.25 198L155.25 198L172.26 118L198.26 118L180.83 200L159 218L111 218L98.4 202L112.43 136ZM225.26 118L289.26 118L285 138L229 138L224.75 158L262.75 158L276.93 176L271.83 200L250 218L186 218L190.25 198L246.25 198L250.5 178L212.5 178L198.33 160L203.43 136ZM316.26 118L324.26 118L315.75 158L345.75 158L354.26 118L380.26 118L362.83 200L341 218L333 218L341.5 178L311.5 178L303 218L277 218L294.43 136Z"/></svg>
- </h1>
- <div class="eyebrow">Start at</div>
- <div id="roadModes" class="segmented"><button data-road="last" hidden>Last spot</button><button data-road="corniche" class="picked">Corniche</button><button data-road="park">Drift Park</button><button data-road="random">Surprise</button><button data-road="trip">Road trip</button></div>
+ <h1>RABAT <em>RUSH</em></h1>
+ <div class="eyebrow">START LOCATION</div>
+ <div id="roadModes" class="segmented"><button data-road="last" hidden>Last spot</button><button data-road="corniche" class="picked">Corniche</button><button data-road="park">Drift Park</button><button data-road="random">Surprise</button></div>
  <div id="startModes" class="segmented" hidden><button data-mode="air" class="picked">In the air</button><button data-mode="departure">Runway</button><button data-mode="approach">Landing</button><button data-mode="catapult" data-navy>Carrier takeoff</button><button data-mode="skijump" data-navy>Ski jump</button><button data-mode="trap" data-navy>Deck landing</button></div>
  <div class="actions">
-  <button id="play" class="primary"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 3L21 12L5 21Z"/></svg><span>PLAY<em id="playInfo"></em></span><kbd>Enter</kbd></button>
-  <button id="browse"><svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13M7 21V11h10v10M7 15h10M7 18h10"/></svg><span>Garage<em>Cars, jets, helicopters, boats, navy</em></span><kbd>G</kbd></button>
-  <button id="sights"><svg viewBox="0 0 24 24"><path d="M5 21V9l2-2V4h2v2h2V4h2v2h2V4h2v3l2 2v12M3 21h18M10 21v-4a2 2 0 014 0v4M9 11h6"/></svg><span>Famous Rabat<em>Monuments, and a drive to each</em></span></button>
-  <button id="howto"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 115 .5c0 1.5-2.500 1.8-2.500 3.5M12 17v.5"/></svg><span>How to play</span></button>
-  <button id="prefs"><svg viewBox="0 0 24 24"><path d="M3 6h4m5 0h9M3 12h10m5 0h3M3 18h5m5 0h8"/><circle cx="9.5" cy="6" r="2"/><circle cx="15.5" cy="12" r="2"/><circle cx="10.5" cy="18" r="2"/></svg><span>Settings</span></button>
+  <button id="play"><span>Free roam<em id="playInfo"></em></span><kbd>Enter ↵</kbd></button>
+  <button id="driftNow"><span>Drift Park<em>Practice</em></span><kbd>B</kbd></button>
+  <button id="nightNow"><span>Midnight<em>60 s ghost run</em></span><kbd>4</kbd></button>
+  <button id="flyNow"><span>Free flight<em>Explore the coast</em></span><kbd>3</kbd></button>
+  <button id="duelNow"><span>Air combat<em>1 vs 1</em></span><kbd>5</kbd></button>
  </div></div>
+ <div class="dock"><button id="browse">Garage &nbsp; <kbd>G</kbd></button><button id="sights">Landmarks</button><button id="prefs">Settings</button><button id="howto">Controls</button></div>
  <div class="rrCard">
   <div class="cardHead"><button id="prevCar" class="step" aria-label="Previous vehicle">‹</button><div><small id="rrType"></small><strong id="rrName"></strong></div><button id="nextCar" class="step" aria-label="Next vehicle">›</button></div>
   <p id="rrInfo"></p><div id="rrStats"></div><div class="rrKeys" id="rrKeys"></div>
  </div>
- <footer class="hintbar"><div><kbd>←</kbd><kbd>→</kbd> Change vehicle &nbsp;&nbsp; <kbd>↑</kbd><kbd>↓</kbd> Menu &nbsp;&nbsp; <kbd>Y</kbd> Time of day &nbsp;&nbsp; <kbd>K</kbd> Weather &nbsp;&nbsp; <kbd>F</kbd> Fullscreen</div><div><button id="exitHome" hidden>Quit game</button><span id="rrVersion"></span></div></footer>
+ <footer class="hintbar"><button id="exitHome" hidden>Exit</button><span id="rrVersion"></span></footer>
 </main>
 <dialog id="famous">
  <div class="dialogHead"><h2>Famous Rabat</h2><button data-close>Done <kbd>Esc</kbd></button></div>
@@ -315,29 +447,44 @@ button.row:hover{background:#263255}
  <div class="guideBody"><ul id="guideList"></ul>
   <div class="guideFoot"><span id="guideStep"></span><button id="guideNext" autofocus></button></div></div>
 </dialog>
+<dialog id="musicBox">
+ <div class="dialogHead"><h2>Music</h2><button data-close>Done <kbd>Esc</kbd></button></div>
+ <section><div class="eyebrow">Current source</div><h3 id="sourceName"></h3>
+ <button id="spotify">Open Spotify ↗</button>
+ <p id="musicHelp"></p>
+ <div id="playerTransport"><button data-media="prev">7 · Previous</button><button data-media="toggle">8 · Play / Pause</button><button data-media="next">9 · Next</button></div>
+ <div id="sources"></div></section>
+</dialog>
 <dialog id="config">
  <div class="dialogHead"><h2>Settings</h2><span class="hint"><kbd>↑</kbd><kbd>↓</kbd> move &nbsp; <kbd>←</kbd><kbd>→</kbd> change</span><button data-close>Done <kbd>Esc</kbd></button></div>
- <div class="groups">
-  <section><h3>Display</h3>
+ <div id="prefTabs"></div><div class="groups">
+  <section><h3>Graphics</h3>
+   <button class="row" id="shadows"><span>Sun shadows</span><strong></strong></button>
+   <button class="row" id="reflections"><span>Live paint reflections</span><strong></strong></button>
    <button class="row" id="quality"><span>Graphics</span><strong></strong></button>
+   <label class="row" id="customScale" hidden><span>Render scale <b id="scaleLabel"></b></span><input aria-label="Render scale" id="resolution" type="range" min="50" max="100" step="5"></label>
    <button class="row" id="daytime"><span>Time of day</span><strong></strong></button>
    <button class="row" id="weather"><span>Weather</span><strong></strong></button>
    <button class="row" id="full"><span>Fullscreen</span><strong>F</strong></button>
    <label class="row"><span>Field of view <span id="fovValue"></span></span><input type="range" id="prefFov" min="-8" max="14" step="2"></label>
    <button class="row" id="prefShake"><span>Camera motion</span><strong></strong></button>
   </section>
-  <section><h3>On screen</h3>
+  <section><h3>Controls</h3>
+   <button class="row" id="layout"><span>Keyboard</span><strong></strong></button>
+   <button class="row" id="transition"><span>Switch animation</span><strong></strong></button>
+   <button class="row" id="mouseFly"><span>Mouse flight · hold left button</span><strong></strong></button><div id="bindings"></div><button class="row" id="defaults">Restore default keys</button><button class="row" id="pitchMode"><span>Jet pitch</span><strong></strong></button>
+   </section><section><h3>Interface</h3>
+   <button class="row" id="meter"><span>FPS counter</span><strong></strong></button>
    <button class="row" id="prefUnits"><span>Speed units</span><strong></strong></button>
    <button class="row" id="prefMinimap"><span>Minimap</span><strong></strong></button>
    <button class="row" id="prefHud"><span>Large text</span><strong></strong></button>
-   <h3>Driving</h3>
+   </section><section><h3>Gameplay</h3><button id="difficulty" class="row"><span>Enemy pilot</span><strong></strong></button>
+   <button class="row" id="traffic"><span>Traffic</span><strong></strong></button>
    <button class="row" id="driving"><span>Driving style</span><strong></strong></button>
-   <h3>Flying</h3>
-   <button class="row" id="pitchMode"><span>Jet pitch</span><strong></strong></button>
-   <h3>Sound</h3>
+   </section><section><h3>Audio</h3><button class="row" id="radio"><span>Radio · 6</span><strong></strong></button>
    <button class="row" id="sound"><span>Sound effects</span><strong></strong></button>
    <label class="row"><span>Volume</span><input aria-label="Sound effects volume" id="volume" type="range" min="0" max="100" value="26"></label>
-   <label class="row"><span>Menu music</span><input aria-label="Music volume" id="musicVol" type="range" min="0" max="100" step="10"></label>
+   <label class="row"><span>Music and radio</span><input aria-label="Music volume" id="musicVol" type="range" min="0" max="100" step="10"></label>
    <label class="row"><span>Engines</span><input aria-label="Engine volume" id="engineVol" type="range" min="0" max="100" step="10"></label>
    <label class="row"><span>City, weather and sea</span><input aria-label="World volume" id="worldVol" type="range" min="0" max="100" step="10"></label>
    <button class="row" id="clicks"><span>Menu sounds</span><strong></strong></button>
@@ -352,19 +499,22 @@ button.row:hover{background:#263255}
  <div class="dialogHead"><h2>Choose a quarter</h2><button data-close>Close <kbd>Esc</kbd></button></div>
  <div id="quarterList"></div>
 </dialog>
-<div id="hud" hidden>
-<div class="brand"><div><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 858.26 108" aria-hidden="true" style="display:block;width:clamp(150px,13vw,240px);height:auto;margin-bottom:6px"><defs><linearGradient id="rrSunHud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC24A"/><stop offset=".5" stop-color="#FF6A2B"/><stop offset="1" stop-color="#E5302A"/></linearGradient></defs><path fill="#FFF4E2" fill-rule="evenodd" d="M43.26 4L89.26 4L103.43 22L97.9 48L86.99 57L94.08 66L89.83 86L68 104L60 104L67.65 68L37.65 68L30 104L4 104L21.43 22ZM47 24L77 24L72.12 47L42.12 47ZM150.26 4L198.26 4L180.83 86L159 104L151 104L157.38 74L127.38 74L121 104L95 104L109.03 38ZM159 24L168 24L161.63 54L131.63 54L133.54 45ZM225.26 4L271.26 4L285.43 22L280.75 44L270.63 54L276.93 62L271.83 86L250 104L186 104L203.43 22ZM229 24L259 24L254.75 44L224.75 44ZM220.5 64L250.5 64L246.25 84L216.25 84ZM332.26 4L380.26 4L362.83 86L341 104L333 104L339.38 74L309.38 74L303 104L277 104L291.03 38ZM341 24L350 24L343.63 54L313.63 54L315.54 45ZM403.26 4L469.26 4L465 24L438 24L424.83 86L403 104L395 104L412 24L385 24L386.28 18Z"/><path fill="url(#rrSunHud)" fill-rule="evenodd" d="M517.26 4L563.26 4L577.43 22L571.9 48L560.99 57L568.08 66L563.83 86L542 104L534 104L541.65 68L511.65 68L504 104L478 104L495.43 22ZM521 24L551 24L546.12 47L516.12 47ZM608.26 4L616.26 4L599.25 84L629.25 84L646.26 4L672.26 4L654.83 86L633 104L585 104L572.4 88L586.43 22ZM699.26 4L763.26 4L759 24L703 24L698.75 44L736.75 44L750.93 62L745.83 86L724 104L660 104L664.25 84L720.25 84L724.5 64L686.5 64L672.33 46L677.43 22ZM790.26 4L798.26 4L789.75 44L819.75 44L828.26 4L854.26 4L836.83 86L815 104L807 104L815.5 64L785.5 64L777 104L751 104L768.43 22Z"/></svg><small>Rabat · Corniche</small></div></div>
-<nav><button id="openGarage" title="Garage · G">G &nbsp; Garage</button><div id="rides">
-<button title="1 · Veloce GT" aria-label="Car">1<svg viewBox="0 0 40 24"><path d="M1 16l2-5 7-2 6-5h11l6 5 5 1 1 7h-4a5 5 0 00-10 0H14a5 5 0 00-10 0H1zm13-7h7V6h-4zm9 0h7l-4-3h-3z" fill-rule="evenodd"/><circle cx="9" cy="17" r="3.8"/><circle cx="30" cy="17" r="3.8"/></svg></button>
-<button title="2 · Koi RS" aria-label="Motorbike">2<svg viewBox="0 0 40 24"><g stroke="currentColor" stroke-width="3" fill="none"><circle cx="8" cy="16" r="6"/><circle cx="32" cy="16" r="6"/><path d="M32 16L26 3h-5M8 16l7-8"/></g><path d="M3 4l13 3q6-6 11-1l-5 12H15zM26 6l5-4 2 6z"/></svg></button>
-<button title="3 · Raptor 22" aria-label="Jet">3<svg viewBox="0 0 34 28"><path d="M17 0l3 7 2 3 3 1 8 9-11-1 4 7-9-2-9 2 4-7-11 1 8-9 3-1 2-3z"/></svg></button>
-</div><button id="unstick" aria-label="Reset ride" title="Stuck? Reset ride · R">↻</button><button id="pause" aria-label="Pause and settings" title="Pause · Esc"></button></nav>
+<div id="hud" hidden><div id="nightRun" hidden></div><div id="mach" hidden></div><div id="duel" hidden></div><div id="target" hidden></div><div id="reticle" hidden>⊕</div><div id="fps" hidden style="position:absolute;left:2vw;top:13vh;background:#111b;padding:8px;font:600 13px monospace"></div>
+<div class="brand"><div><svg style="width:145px;display:block;margin-bottom:6px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 127" role="img" aria-label="Rabat Rush">
+<g transform="translate(27 8) skewX(-15)" fill="#fff8eb">
+<path fill-rule="evenodd" d="M0 0H91L104 13V43L91 55L107 78H72L56 56H32V78H0V40H71L75 36V23L71 19H0Z"/>
+<path fill="#ff493e" d="M109 0H200L213 13V43L200 55L216 78H181L165 56H141V78H109V40H180L184 36V23L180 19H109Z"/>
+<path d="M0 24H54L42 35H0ZM109 24H163L151 35H109Z"/>
+<text x="232" y="36" font-family="Arial Black,Arial" font-weight="900" font-size="49" letter-spacing="4">RABAT</text>
+<text x="232" y="78" fill="#ff493e" font-family="Arial Black,Arial" font-weight="900" font-size="49" letter-spacing="12">RUSH</text></g>
+<path fill="#ff493e" d="M5 105H214L204 114H3Z"/><text x="234" y="115" font-family="Arial" font-size="15" font-weight="700" letter-spacing="5" fill="#fff8eb">V3  /  MOROCCO</text></svg><small>Rabat · Corniche</small></div></div>
+<nav><button id="openGarage" title="Garage · G">G &nbsp; Garage</button><button id="musicHud" title="Music · 6">♫ Music &nbsp; <span id="musicState">Music</span> &nbsp; 6</button><button id="unstick" aria-label="Reset ride" title="Stuck? Reset ride · R">↻</button><button id="pause" aria-label="Pause and settings" title="Pause · Esc"></button></nav>
 <div id="guide" hidden><span id="symbol"></span><div><strong id="turn"></strong><span id="remaining"></span></div></div><div id="local"><canvas id="map" width="400" height="400"></canvas><div id="location"></div></div>
 <div id="flight" hidden><div id="horizon"></div><div id="vector"></div><div id="flightState"></div><div id="energy" hidden></div></div><div id="dash"><span id="gear">N</span><span id="num">000</span><span id="unit">KM/H</span><div id="nitro"></div><div id="boost"><div id="fill"></div></div><div id="stat"></div><div id="tach"><div id="tachbar"></div></div></div>
 <div id="airInfo" hidden></div><div id="hint"></div><div id="trip" hidden></div><div id="toast" hidden></div>
 </div>
 <div id="periscope" hidden></div>
-<div id="coast" hidden><small>ROAD TRIP</small><b id="tripNext"></b><span id="tripLeft"></span><i><u id="tripBar"></u></i></div>
+
 <div id="garage" hidden>
  <div id="garageTitle">RABAT RUSH <span>RABAT &nbsp; / &nbsp; GARAGE</span></div>
  <button id="leave">‹ &nbsp;Back <kbd>Esc</kbd></button><div id="rotate"></div>
@@ -372,7 +522,7 @@ button.row:hover{background:#263255}
  <div id="tune">
   <h3>Paint <kbd>P</kbd></h3><div class="swatches" id="paintSwatches"></div>
   <div id="wheelBox"><h3>Wheels <kbd>O</kbd></h3><div class="swatches" id="rimSwatches"></div></div>
-  <div id="setupBox"><h3>Setup</h3><div class="segmented" id="setupRow"></div></div>
+  <div id="setupBox"><h3>Setup</h3><div class="segmented" id="setupRow"></div></div><div id="mods"></div>
  </div>
  <div id="garageHint">← → &nbsp; Browse &nbsp; · &nbsp; ↑ ↓ &nbsp; Category &nbsp; · &nbsp; Drag to rotate &nbsp; · &nbsp; Enter</div>
  <div id="tabs"></div>
@@ -396,7 +546,7 @@ button.row:hover{background:#263255}
   <button id="pauseSights">Famous Rabat</button>
   <button id="openPhoto">Photo mode<kbd>O</kbd></button>
   <button id="resetRide">Reset ride<kbd>R</kbd></button>
-  <button id="menuSettings">Settings</button>
+  <button id="pauseMusic">Music <kbd>6</kbd></button><button id="menuSettings">Settings</button>
   <button id="restartGame">Restart game</button>
   <button id="goHome">Main menu</button>
   <button id="quit" hidden>Quit game</button>
@@ -422,24 +572,9 @@ button.row:hover{background:#263255}
  </div>
 </div></div>
 <section id="error" hidden><h2>RABAT RUSH &nbsp; / &nbsp; Rabat</h2><h1 id="reason"></h1><p id="advice"></p><code id="detail"></code><button id="retry"></button></section>
-<div id="loading"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-<defs><linearGradient id="ldSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141a3c"/><stop offset=".45" stop-color="#5a3d68"/><stop offset=".72" stop-color="#e0705a"/><stop offset=".86" stop-color="#ffc277"/></linearGradient>
-<linearGradient id="ldSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8c5470"/><stop offset="1" stop-color="#161636"/></linearGradient></defs>
-<rect width="1600" height="900" fill="url(#ldSky)"/>
-<circle cx="760" cy="590" r="128" fill="#ffd9a0"/>
-<g fill="#3a2247"><rect x="590" y="598" width="40" height="32"/><rect x="636" y="595" width="40" height="35"/><rect x="682" y="573" width="40" height="57"/><rect x="728" y="574" width="40" height="56"/><rect x="774" y="596" width="40" height="34"/><rect x="820" y="585" width="40" height="45"/><rect x="866" y="595" width="40" height="35"/><path d="M-20 640V520H60V500H96V520H128V500H164V520H196V474H214V452H232V474H250V452H268V474H286V452H304V474H322V452H340V640H372V560H404V544H430V560H456V544H482V560H508V544H534V560H600V640Z"/><rect x="892" y="587" width="14" height="43"/><rect x="889" y="583" width="20" height="7"/><rect x="926" y="604" width="14" height="26"/><rect x="923" y="600" width="20" height="7"/><rect x="960" y="587" width="14" height="43"/><rect x="957" y="583" width="20" height="7"/><rect x="994" y="570" width="14" height="60"/><rect x="991" y="566" width="20" height="7"/><rect x="1028" y="604" width="14" height="26"/><rect x="1025" y="600" width="20" height="7"/><rect x="1062" y="604" width="14" height="26"/><rect x="1059" y="600" width="20" height="7"/><rect x="1266" y="570" width="14" height="60"/><rect x="1263" y="566" width="20" height="7"/><rect x="1300" y="606" width="14" height="24"/><rect x="1297" y="602" width="20" height="7"/><rect x="1334" y="588" width="14" height="42"/><rect x="1331" y="584" width="20" height="7"/><rect x="1368" y="570" width="14" height="60"/><rect x="1365" y="566" width="20" height="7"/><rect x="1402" y="606" width="14" height="24"/><rect x="1399" y="602" width="20" height="7"/><rect x="1436" y="570" width="14" height="60"/><rect x="1433" y="566" width="20" height="7"/><rect x="1470" y="606" width="14" height="24"/><rect x="1467" y="602" width="20" height="7"/><rect x="1105" y="262" width="128" height="368"/><rect x="1098" y="250" width="142" height="16"/></g>
-<path d="M1119 348V304A12 12 0 0 1 1143 304V348ZM1157 348V304A12 12 0 0 1 1181 304V348ZM1195 348V304A12 12 0 0 1 1219 304V348ZM1121 450V392A20 20 0 0 1 1161 392V450ZM1177 450V392A20 20 0 0 1 1217 392V450ZM1119 540V490A12 12 0 0 1 1143 490V540ZM1157 540V490A12 12 0 0 1 1181 490V540ZM1195 540V490A12 12 0 0 1 1219 490V540ZM1121 606V582A20 20 0 0 1 1161 582V606ZM1177 606V582A20 20 0 0 1 1217 582V606Z" fill="#8a4a62"/>
-<rect y="630" width="1600" height="130" fill="url(#ldSea)"/>
-<g stroke="#ffc98f" stroke-width="3" stroke-linecap="round" opacity=".45"><path d="M1128 656h168"/><path d="M121 656h204"/><path d="M253 656h117"/><path d="M1291 667h209"/><path d="M126 667h207"/><path d="M1199 667h161"/><path d="M101 678h116"/><path d="M95 678h202"/><path d="M272 678h134"/><path d="M858 689h96"/><path d="M1107 689h90"/><path d="M1169 689h138"/><path d="M1147 700h106"/><path d="M211 700h208"/><path d="M1169 700h108"/><path d="M762 711h84"/><path d="M1121 711h76"/><path d="M1155 711h75"/><path d="M1267 722h112"/><path d="M1016 722h196"/><path d="M875 722h140"/><path d="M953 733h209"/><path d="M928 733h152"/><path d="M613 733h123"/></g>
-<g fill="#1a1029"><path d="M63 790Q79.0 603.0 103 450L110 450Q91.6 620.0 79 790Z"/><path d="M106 450Q46.78333333333333 457.93333333333334 -39.349999999999994 495.9Q41.400000000000006 465.8666666666666 106 461.3333333333333Z"/><path d="M106 450Q62.36666666666667 393.1066666666667 -1.0999999999999943 416.34Q58.400000000000006 430.50666666666666 106 461.3333333333333Z"/><path d="M106 450Q94.78 360.6933333333333 78.46000000000001 376.56Q93.76 412.82666666666665 106 461.3333333333333Z"/><path d="M106 450Q134.05 373.16 174.85000000000002 391.86Q136.6 419.62666666666667 106 461.3333333333333Z"/><path d="M106 450Q163.34666666666666 423.0266666666667 246.76000000000002 453.06Q168.56 446.82666666666665 106 461.3333333333333Z"/><path d="M106 450Q149.63333333333333 472.8933333333334 213.1 514.26Q153.6 474.02666666666664 106 461.3333333333333Z"/><path d="M106 450Q73.58666666666667 485.36000000000007 26.439999999999998 529.56Q70.64 480.82666666666665 106 461.3333333333333Z"/><path d="M179 800Q180.0 662.5 159 550L166 550Q186.6 675.0 195 800Z"/><path d="M162 550Q118.45833333333333 555.8333333333334 55.124999999999986 583.75Q114.5 561.6666666666666 162 558.3333333333334Z"/><path d="M162 550Q129.91666666666666 508.1666666666667 83.24999999999999 525.25Q127.0 535.6666666666666 162 558.3333333333334Z"/><path d="M162 550Q153.75 484.3333333333333 141.75 496.0Q153.0 522.6666666666666 162 558.3333333333334Z"/><path d="M162 550Q182.625 493.49999999999994 212.625 507.25Q184.5 527.6666666666666 162 558.3333333333334Z"/><path d="M162 550Q204.16666666666669 530.1666666666667 265.5 552.25Q208.0 547.6666666666666 162 558.3333333333334Z"/><path d="M162 550Q194.08333333333334 566.8333333333334 240.75 597.25Q197.0 567.6666666666666 162 558.3333333333334Z"/><path d="M162 550Q138.16666666666666 576.0 103.5 608.5Q136.0 572.6666666666666 162 558.3333333333334Z"/><path d="M1455 800Q1451.5 602.0 1417 440L1424 440Q1456.3 620.0 1471 800Z"/><path d="M1420 440Q1357.3 448.40000000000003 1266.1 488.6Q1351.6 456.8 1420 452.0Z"/><path d="M1420 440Q1373.8 379.76 1306.6 404.36Q1369.6 419.36 1420 452.0Z"/><path d="M1420 440Q1408.12 345.44 1390.84 362.24Q1407.04 400.64 1420 452.0Z"/><path d="M1420 440Q1449.7 358.64 1492.9 378.44Q1452.4 407.84 1420 452.0Z"/><path d="M1420 440Q1480.72 411.44 1569.04 443.24Q1486.24 436.64 1420 452.0Z"/><path d="M1420 440Q1466.2 464.24 1533.4 508.04Q1470.4 465.44 1420 452.0Z"/><path d="M1420 440Q1385.68 477.44 1335.76 524.24Q1382.56 472.64 1420 452.0Z"/><path d="M1553 790Q1565.0 652.5 1577 540L1584 540Q1576.0 665.0 1569 790Z"/><path d="M1580 540Q1536.4583333333333 545.8333333333334 1473.125 573.75Q1532.5 551.6666666666666 1580 548.3333333333334Z"/><path d="M1580 540Q1547.9166666666667 498.1666666666667 1501.25 515.25Q1545.0 525.6666666666666 1580 548.3333333333334Z"/><path d="M1580 540Q1571.75 474.3333333333333 1559.75 486.0Q1571.0 512.6666666666666 1580 548.3333333333334Z"/><path d="M1580 540Q1600.625 483.5 1630.625 497.25Q1602.5 517.6666666666666 1580 548.3333333333334Z"/><path d="M1580 540Q1622.1666666666667 520.1666666666667 1683.5 542.25Q1626.0 537.6666666666666 1580 548.3333333333334Z"/><path d="M1580 540Q1612.0833333333333 556.8333333333334 1658.75 587.25Q1615.0 557.6666666666666 1580 548.3333333333334Z"/><path d="M1580 540Q1556.1666666666667 566.0 1521.5 598.5Q1554.0 562.6666666666666 1580 548.3333333333334Z"/></g>
-<path d="M0 742H1600V900H0Z" fill="#15101f"/><path d="M0 742H1600" stroke="#f2e4cc" stroke-width="5"/>
-</svg>
- <div class="ldTitle"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 858.26 108" aria-hidden="true" style="display:block;width:min(86vw,900px);height:auto;margin:auto;filter:drop-shadow(0 .6vh 2vh #0009)"><defs><linearGradient id="rrSunLoad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC24A"/><stop offset=".5" stop-color="#FF6A2B"/><stop offset="1" stop-color="#E5302A"/></linearGradient></defs><path fill="#FFF4E2" fill-rule="evenodd" d="M43.26 4L89.26 4L103.43 22L97.9 48L86.99 57L94.08 66L89.83 86L68 104L60 104L67.65 68L37.65 68L30 104L4 104L21.43 22ZM47 24L77 24L72.12 47L42.12 47ZM150.26 4L198.26 4L180.83 86L159 104L151 104L157.38 74L127.38 74L121 104L95 104L109.03 38ZM159 24L168 24L161.63 54L131.63 54L133.54 45ZM225.26 4L271.26 4L285.43 22L280.75 44L270.63 54L276.93 62L271.83 86L250 104L186 104L203.43 22ZM229 24L259 24L254.75 44L224.75 44ZM220.5 64L250.5 64L246.25 84L216.25 84ZM332.26 4L380.26 4L362.83 86L341 104L333 104L339.38 74L309.38 74L303 104L277 104L291.03 38ZM341 24L350 24L343.63 54L313.63 54L315.54 45ZM403.26 4L469.26 4L465 24L438 24L424.83 86L403 104L395 104L412 24L385 24L386.28 18Z"/><path fill="url(#rrSunLoad)" fill-rule="evenodd" d="M517.26 4L563.26 4L577.43 22L571.9 48L560.99 57L568.08 66L563.83 86L542 104L534 104L541.65 68L511.65 68L504 104L478 104L495.43 22ZM521 24L551 24L546.12 47L516.12 47ZM608.26 4L616.26 4L599.25 84L629.25 84L646.26 4L672.26 4L654.83 86L633 104L585 104L572.4 88L586.43 22ZM699.26 4L763.26 4L759 24L703 24L698.75 44L736.75 44L750.93 62L745.83 86L724 104L660 104L664.25 84L720.25 84L724.5 64L686.5 64L672.33 46L677.43 22ZM790.26 4L798.26 4L789.75 44L819.75 44L828.26 4L854.26 4L836.83 86L815 104L807 104L815.5 64L785.5 64L777 104L751 104L768.43 22Z"/></svg><span lang="ar">الرباط</span></div>
- <div class="ldFoot">
-  <div class="ldRoad"><i></i></div>
-  <p id="loadingText">Loading Rabat…</p>
-  <p id="loadingTip">Tap Space as you turn in to start a drift.</p>
- </div>
+<div id="loading">
+ <div class="loadWord"><small>المغرب &nbsp; / &nbsp; RABAT · MOROCCO</small><b>RABAT<br><em>RUSH</em></b></div>
+ <div class="loadFoot"><div><b id="loadingText">Loading Rabat…</b><span id="loadingTip"></span></div><i></i></div>
 </div>
 <!--LICENSE-->
 <!--GAME-->

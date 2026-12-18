@@ -158,7 +158,9 @@ export function toast(s){
  clearTimeout(timer)
  timer=setTimeout(()=>$('toast').hidden=true,2600)
 }
-export function hints(fly,p){
+import {labels} from './input.js'
+export function hints(...args){writeHints(...args);$('hint').innerHTML=labels($('hint').innerHTML)}
+function writeHints(fly,p){
  if(p?.type===3){
   $('hint').innerHTML='<kbd>W S</kbd> Power <kbd>A D</kbd> Helm'+(boats[p.boat]?.dives?' <kbd>Space</kbd> Dive <kbd>X</kbd> Surface':' <kbd>Shift</kbd> Full power')+' <kbd>C</kbd> Camera <kbd>M</kbd> Map'
   $('hint').hidden=false;clearTimeout(timer2);timer2=null;return
@@ -168,7 +170,7 @@ export function hints(fly,p){
   $('hint').hidden=false;clearTimeout(timer2);timer2=null;return
  }
  const pitch=p?.aircraftPitch===false?'↑ Climb   ↓ Dive':'↓ Pull up   ↑ Dive'
- const plane='<kbd>'+pitch+'</kbd> <kbd>← →</kbd> Bank <kbd>W S</kbd> Power'+(p&&sportJet(p)?' <kbd>A D</kbd> Roll':'')+(p&&craft(p).kind==='fighter'?' <kbd>, .</kbd> Yaw <kbd>Z</kbd> Airbrake':'')+' <kbd>V</kbd> Gear <kbd>J L</kbd> Runway'
+ const plane='<kbd>'+pitch+'</kbd> <kbd>← →</kbd> Bank <kbd>W S</kbd> Power'+(p&&sportJet(p)?' <kbd>A D</kbd> Roll':'')+(p&&craft(p).kind==='fighter'?' <kbd>, .</kbd> Yaw <kbd>Z</kbd> Airbrake':'')+' <kbd>V</kbd> Gear <kbd>5</kbd> Duel <kbd>6</kbd> Music'
  $('hint').innerHTML=(fly?plane:p?.type===1?'<kbd>W + X</kbd> Wheelie <kbd>S</kbd> Brake <kbd>A D</kbd> Steer':'<kbd>W</kbd> Gas <kbd>S</kbd> Brake <kbd>A D</kbd> Steer <kbd>Space</kbd> Drift <kbd>Shift</kbd> Nitro')+' <kbd>M</kbd> Map'
  $('hint').hidden=false;clearTimeout(timer2);timer2=null
 }
