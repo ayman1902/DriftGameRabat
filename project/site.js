@@ -1,3 +1,4 @@
+import {softwareGarage} from './src/softwareGarage.js'
 import * as T from 'three'
 import {rides,blob} from './src/rides.js'
 import {slots,playable,lineup} from './src/vehicles.js'
@@ -18,7 +19,9 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!navigator.connectio
 }
 function coast(){
  const canvas=stage.querySelector('canvas')
- const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'low-power'})
+ const gl=canvas.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'low-power'})
+ if(!gl)return
+ const renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:true})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(41,1,.08,550)
  scene.fog=new T.FogExp2(0xffc294,.0081)
  scene.add(new T.HemisphereLight(0xfff2e7,0xab8292,1.68))
@@ -174,7 +177,7 @@ function coast(){
 }
 
 function showroom(){
- const canvas=garage.querySelector('canvas'),studio=canvas.parentElement
+ let canvas=garage.querySelector('canvas'),studio=canvas.parentElement
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(35,1,.05,150)
  const display=new T.Group(),body=new T.Group(),shadow=blob(4.9,7.4)
  display.add(body,shadow);scene.add(display)
@@ -184,28 +187,39 @@ function showroom(){
   key.position.set(x,y,z);scene.add(key)
  }
  let renderer,index=0,list=[],angle=0,drag,dragStart
- try{
-  renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'})
-  collection??=rides()
-  studio.classList.add('ready')
- }catch{
-  studio.hidden=true
-  garage.querySelector('.showcase').style.gridTemplateColumns='1fr'
+ let software,queued=false
+ function switchRenderer(){
+  // Once a canvas has owned a GPU context it can't become a 2D canvas.
+  const fresh=canvas.cloneNode(false)
+  canvas.replaceWith(fresh);canvas=fresh;drag=null;renderer=null
+  bind()
+  try{software=softwareGarage(canvas,body)}
+  catch{studio.classList.remove('ready')}
  }
  function draw(){
-  if(!renderer||!canvas.clientHeight)return
-  const w=canvas.clientWidth,h=canvas.clientHeight
-  if(cam.aspect!==w/h||canvas.height!==Math.floor(h*renderer.getPixelRatio())){
-   renderer.setPixelRatio(Math.min(devicePixelRatio,1.65))
-   renderer.setSize(w,h,false)
-   cam.aspect=w/h;cam.updateProjectionMatrix()
-  }
+  const w=studio.clientWidth,h=studio.clientHeight
+  if(!w||!h||!list.length)return
+  cam.aspect=w/h;cam.updateProjectionMatrix()
   const air=slots[list[index]][0]===2
   const dist=Math.max(air?6.1:5.65,(air?11.7:10.4)/cam.aspect)
   cam.position.set(0,air?dist*.6:1+dist*.24,dist)
   cam.lookAt(0,air?1: .7,0)
   display.rotation.y=angle
-  renderer.render(scene,cam)
+  if(renderer){
+   try{
+    const ratio=Math.min(devicePixelRatio,1.65)
+    if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio)){
+     renderer.setPixelRatio(ratio)
+     renderer.setSize(w,h,false)
+    }
+    renderer.render(scene,cam)
+   }catch{switchRenderer()}
+  }
+  if(software)software(cam,w,h)
+  studio.classList.toggle('ready',!!(renderer||software))
+ }
+ function schedule(){
+  if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;draw()})}
  }
  function show(n){
   index=(n+list.length)%list.length
@@ -214,7 +228,8 @@ function showroom(){
   for(const [key,text] of Object.entries({model:name,category:kind,note,position:String(index+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0')}))id(key).textContent=text
   id('stats').replaceChildren(...stats.map(stat=>Object.assign(document.createElement('span'),{textContent:stat})))
   Array.from(id('roster').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
-  if(!renderer)return
+  id('fallback').src=air?'img/v3-acro.png':'img/v3-corniche.jpg'
+  id('fallback').alt=air?'Rabat Rush flight preview':'Rabat Rush driving preview'
   body.clear();body.scale.setScalar(1);body.position.set(0,0,0)
   for(const child of collection.models[slot].children){
    if(['nitro','condensation'].includes(child.name))continue
@@ -244,17 +259,27 @@ function showroom(){
  }
  id('cars').onclick=()=>category(0);id('jets').onclick=()=>category(2)
  id('next').onclick=()=>show(index+1);id('prev').onclick=()=>show(index-1)
- canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e.clientX;dragStart=angle}
- canvas.onpointermove=e=>{
-  if(drag==null)return
-  angle=dragStart+(e.clientX-drag)*.012;draw()
- }
- canvas.onlostpointercapture=()=>{drag=null}
- canvas.onkeydown=e=>{
-  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
-   e.preventDefault();angle+=e.key==='ArrowLeft'?-.22:.22;draw()
+ function bind(){
+  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e.clientX;dragStart=angle}
+  canvas.onpointermove=e=>{
+   if(drag==null)return
+   angle=dragStart+(e.clientX-drag)*.012;schedule()
+  }
+  canvas.onlostpointercapture=()=>{drag=null}
+  canvas.onkeydown=e=>{
+   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    e.preventDefault();angle+=e.key==='ArrowLeft'?-.22:.22;draw()
+   }
   }
  }
+ collection??=rides()
+ try{
+  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'})
+  if(!gl)throw Error('WebGL2 unavailable')
+  renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true})
+  canvas.addEventListener('webglcontextlost',()=>{if(renderer){switchRenderer();schedule()}})
+  bind()
+ }catch{switchRenderer()}
  category(0)
  new ResizeObserver(draw).observe(studio)
 }
