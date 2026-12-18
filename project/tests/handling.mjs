@@ -161,17 +161,22 @@ for(let car=0;car<7;car++)for(const real of [true,false]){
 }
 console.log('Drift only from the handbrake: OK')
 
-// A held slide at 70 km/h should take a broad half-turn, not spin the car around.
+// A clean corner holds grip. Locking the rear for too long allows a spin.
 for(let car=0;car<7;car++){
  const p=start(car);p.real=true;p.speed=50/3.6;syncRoadSpeed(p)
  let t=0
  while(Math.abs(p.yaw)<Math.PI/2&&t<5){drive(p,1/120,1,1);t+=1/120}
- assert(t<1.95,'Car '+car+' took '+t.toFixed(1)+' s to turn a street corner')
+ assert(t<2.5,'Car '+car+' took '+t.toFixed(1)+' s to turn a street corner')
  const q=start(car);q.real=true;q.speed=70/3.6;syncRoadSpeed(q)
- drive(q,.35,1,1,true);drive(q,3.15,1,1)
- assert(q.yaw>Math.PI*.8&&q.yaw<Math.PI*1.18&&q.drift>.5,'Car '+car+' drift outside the half-turn envelope: '+Math.round(q.yaw*57.3)+' deg')
+ let spun=false,backwards=false
+ for(let i=0;i<300;i++){
+  drive(q,1/120,1,1,true)
+  spun||=q.spinning
+  backwards||=q.speed< -1
+ }
+ assert(spun&&backwards&&q.yaw>Math.PI/2,'Locked rear did not rotate through 90 degrees on car '+car)
 }
-console.log('Quick corners and full drifts: OK')
+console.log('Grip corners and spinouts passed')
 
 // Both hard stops and gentle trail braking leave grip mode engaged.
 for(let car=0;car<14;car++)for(const setup of ['stock','grip','drift']){

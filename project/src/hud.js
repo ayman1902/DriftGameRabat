@@ -170,7 +170,7 @@ function writeHints(fly,p){
   $('hint').hidden=false;clearTimeout(timer2);timer2=null;return
  }
  const pitch=p?.aircraftPitch===false?'↑ Climb   ↓ Dive':'↓ Pull up   ↑ Dive'
- const plane='<kbd>'+pitch+'</kbd> <kbd>← →</kbd> Bank <kbd>W S</kbd> Power'+(p&&sportJet(p)?' <kbd>A D</kbd> Roll':'')+(p&&craft(p).kind==='fighter'?' <kbd>, .</kbd> Yaw <kbd>Z</kbd> Airbrake':'')+' <kbd>V</kbd> Gear <kbd>5</kbd> Duel <kbd>6</kbd> Music'
+ const plane='<kbd>'+pitch+'</kbd> <kbd>← →</kbd> Rudder <kbd>W S</kbd> Power'+(p&&sportJet(p)?' <kbd>A D</kbd> Roll':'')+(p&&craft(p).kind==='fighter'?' <kbd>Ctrl</kbd> Limiter <kbd>Z</kbd> Airbrake':'')+' <kbd>V</kbd> Gear <kbd>5</kbd> Duel <kbd>6</kbd> Music'
  $('hint').innerHTML=(fly?plane:p?.type===1?'<kbd>W + X</kbd> Wheelie <kbd>S</kbd> Brake <kbd>A D</kbd> Steer':'<kbd>W</kbd> Gas <kbd>S</kbd> Brake <kbd>A D</kbd> Steer <kbd>Space</kbd> Drift <kbd>Shift</kbd> Nitro')+' <kbd>M</kbd> Map'
  $('hint').hidden=false;clearTimeout(timer2);timer2=null
 }

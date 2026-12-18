@@ -237,7 +237,7 @@ export function audioSystem(){
   v.whine.tune(fly?(heli?620:liner?200:430)+speed/167*265+load*(heli?160:975):1100,fly?.046+.036*load:0)
   v.jet.tune(0,fly?heli?.2:.6+load*.8+Math.min(.5,p.brakeAir*.41):0,(liner?238:355)+load*882+s*354,.17)
   const burner=fly&&!heli&&p.boost?1:0
-  v.roar.tune(0,burner*1.15,150+s*120,.14)
+  v.roar.tune(0,(fly&&!heli?.32+load*load*.94:0)+burner*1.28,175+s*135,.14)
   if(burner&&t>next.crackle){next.crackle=t+rand(.03,.11);hit(engineBus,{type:'bandpass',f:rand(300,1400),amp:rand(.2,.6),decay:.05})}
   if(fly&&p.grounded&&!wasGrounded&&!heli)for(const delay of [0,.12])hit(worldBus,{type:'bandpass',f:1500,q:5,amp:1.1,decay:.22,delay})
   wasGrounded=!fly||p.grounded
@@ -245,7 +245,7 @@ export function audioSystem(){
   const airLoad=fly?Math.min(1,Math.max(0,(Math.abs(p.loadG||1)-2)/6)+(p.noseAngle||0)*.55):0
   const shock=fly?Math.max(0,1-Math.abs(mach-.99)/.095):0
   v.buffet.tune(0,(airLoad*.87+shock*.92)*(inside?.68:1),120+mach*190+airLoad*73,.08)
-  v.wind.tune(0,(.04+(fly?Math.min(1.4,mach**1.55*1.6):s*s*.95))*(inside?.6:1),310+s*1120+mach*900)
+  v.wind.tune(0,(.04+(fly?Math.min(1.65,mach**1.2*1.85):s*s*.95))*(inside?.6:1),310+s*1120+mach*900)
   const slide=fly?0:p.scrub*(1-.55*rain),wobble=Math.sin(t*27)
   v.skid.tune(0,slide*1.3,1090+speed*6+wobble*123)
   v.skid2.tune(0,slide*.8,700+speed*3-wobble*70)

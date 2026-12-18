@@ -190,11 +190,36 @@ export function rides(){
 
  const ready={'F-22 Raptor':jet,'F-35 Lightning':single}
  const build=fleet(assemble,materials,jets)
- const vapor=new T.ConeGeometry(7.8,7.2,32,1,true).rotateX(-pi/2)
+ // A feathered sheet over each wing, in the same frame as the airframe.
+ const sheet=new T.PlaneGeometry(1,1,8,8)
  const plane=v=>{
   const m=ready[aircraft[v].name]||build(aircraft[v].name)
-  const cloud=new T.Mesh(vapor,new T.MeshBasicMaterial({color:0xe0f8ff,transparent:true,side:T.DoubleSide,depthWrite:false}))
-  cloud.name='condensation';cloud.visible=false;cloud.position.z=1.8;m.add(cloud)
+  const cloud=new T.Group(),[span,height,aft]=aircraft[v].tip
+  const vapor=new T.ShaderMaterial({
+   transparent:true,depthWrite:false,side:T.DoubleSide,
+   uniforms:{density:{value:0},phase:{value:0}},
+   vertexShader:`varying vec2 st;
+    void main(){st=uv;vec3 pt=position;pt.z+=.09*sin(3.14159*uv.y);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(pt,1.);}`,
+   fragmentShader:`varying vec2 st; uniform float density,phase;
+    void main(){float span=sin(3.14159*st.x);
+    float along=st.y+.12*sin(3.14159*st.x);
+    float falloff=smoothstep(0.,.64,along)*(1.-smoothstep(.68,1.,along));
+    float wisps=.84+.1*sin(42.*st.x+7.*st.y+phase)+.06*sin(73.*st.x+phase*1.4);
+    gl_FragColor=vec4(.94,.97,1.,density*span*falloff*wisps);}`
+  })
+  for(const side of [-1,1]){
+   const wing=new T.Mesh(sheet,vapor)
+   wing.position.set(side*span*.52,height+.22,aft*.42)
+   wing.rotation.set(-pi/2,0,-side*.46)
+   wing.scale.set(span*.99,span*.99,2)
+   cloud.add(wing)
+   const strand=new T.Mesh(sheet,vapor)
+   strand.position.set(side*span*.93,height+.12,aft+span*.62)
+   strand.rotation.x=-pi/2;strand.scale.set(.34,span*1.62,.6)
+   cloud.add(strand)
+  }
+  cloud.name='condensation';cloud.visible=false;m.add(cloud)
   return m
  }
  return {models:slots.map(([type,v],i)=>!playable.includes(i)?new T.Group():type===0?cars[v]:plane(v)),lamps,jets}

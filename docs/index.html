@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rabat Rush — V3.1 preview | Driving and flight for Windows</title>
+<title>Rabat Rush — V3.2 preview | Driving and flight for Windows</title>
 <meta name="description" content="Drift the Corniche, chase your ghost at midnight and fly a fighter over Rabat. A free offline Windows game by Ayman Belhaj.">
 <meta property="og:image" content="https://ayman1902.github.io/DriftGameRabat/img/v3-corniche.jpg">
-<link rel="icon" href="brand/rush-v3.svg">
+<link rel="icon" href="brand/rush-v32.svg">
 <style>
 *{box-sizing:border-box}
 :root{--red:#ff5246;--edge:max(6vw,calc((100vw - 1390px)/2))}
@@ -54,26 +54,54 @@ nav{display:none}.row{display:block}.grid,dl{grid-template-columns:1fr}
 section:not(.hero){padding-block:44px}
 header img{width:123px}header{gap:12px}header .cta{font-size:13px;padding:11px 14px;gap:9px}
 }
+header{position:relative;z-index:2;background:#0c1016}
+.journey{position:relative}
+.hero{position:relative;isolation:isolate;overflow:hidden}
+.hero h1{font-size:clamp(42px,5.45vw,112px)}
+.hero canvas,.hero:after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-2}
+.hero canvas,.hero aside{display:none}
+.journey.live{height:245vh}
+.live .hero{position:sticky;top:0;min-height:0;height:100vh;background:radial-gradient(circle at 81% 26%,#fff4c0 0 3%,#ffd992 3.4%,transparent 16%),linear-gradient(#4e6189,#eb9890 24%,#ffca92 46%,#ffc294 55%,#926176 75%)}
+.live canvas,.live aside{display:block}
+.live .hero:after{content:"";z-index:-1;background:linear-gradient(90deg,#070e1bdf,#0d1321ab 27%,transparent 61%),linear-gradient(0deg,#0a0e17cc,transparent 25%)}
+.flying .hero:after{background:linear-gradient(0deg,#0a0e17b0,transparent 30%)}
+.hero>div{transition:opacity .35s,transform .45s}
+.flying .hero>div{opacity:0;pointer-events:none;transform:translateY(-1.2em)}
+.hero>div:focus-within{opacity:1;pointer-events:auto}
+.hero aside{position:absolute;bottom:5vh;left:var(--edge);right:var(--edge);font:700 12px/1.4 Arial,sans-serif;letter-spacing:.15em}
+.hero aside b:nth-child(2),.flying aside b:first-child{display:none}
+.flying aside b:nth-child(2){display:inline}
+.hero aside span{float:right;letter-spacing:.04em}
+@media(max-width:840px){
+ .live .hero{height:100svh;padding-bottom:10vh}
+ .live .hero:after{background:linear-gradient(0deg,#0b1019fa,#0b1019df 32%,transparent 68%)}
+ .hero h1{font-size:clamp(32px,10.3vw,64px)}
+ .hero aside{bottom:3vh;font-size:10px}
+ .live .hero p{font-size:16px;margin:14px 0}
+ .live small{font-size:12px}
+}
+@media(max-height:620px){.hero aside,.live small{display:none}.live .hero{padding-block:2vh}.hero h1{font-size:8vh}.hero p{margin:8px 0}}
 </style>
 </head>
 <body>
-<header><a href="#top"><img src="brand/rush-v3.svg" alt="Rabat Rush"></a>
+<header><a href="#top"><img src="brand/rush-v32.svg" alt="Rabat Rush"></a>
 <nav><a href="#modes">Game modes</a><a href="#controls">Controls</a><a href="#music">Music</a><a href="https://github.com/ayman1902/DriftGameRabat/tree/feat/rabat-handling">Source ↗</a></nav>
 <a class="cta" href="#play">Get the game <span>↓</span></a></header>
 <main>
-<section class="hero"><div>
-<div class="tag">V3.1 preview &nbsp; / &nbsp; Rabat, Morocco</div>
-<h1>Take Rabat<br><em>for a spin.</em></h1>
-<p>Slide along the Corniche at sunset. Tap Tab to fly a fighter above the same stretch of coast.</p>
-<a class="cta" href="#modes">Explore V3.1 <span>↓</span></a>
+<div class="journey"><section class="hero"><canvas aria-hidden="true"></canvas><div>
+<div class="tag">V3.2 preview &nbsp; / &nbsp; Rabat, Morocco</div>
+<h1>Own the road.<br><em>Take the sky.</em></h1>
+<p>Drift past the Oudayas at sunset. One tap of Tab puts you in a fighter over Rabat.</p>
+<a class="cta" href="#play">Play on Windows <span>↓</span></a>
 <small>Free &nbsp; · &nbsp; Windows x64 &nbsp; · &nbsp; Plays offline</small>
-</div></section>
+</div><aside aria-hidden="true"><b>01　 /　 THE OUDAYAS</b><b>02　 /　 HASSAN TOWER</b><span>Scroll to fly ↓</span></aside></section></div>
+<script src="coast.js" defer></script>
 <section id="modes">
 <div class="row"><div><div class="tag">In-game screenshots</div><h2>Pick your run</h2></div>
 <p>Choose from ten cars and eight aircraft. The streets and building footprints come from OpenStreetMap.</p></div>
 <div class="grid">
 <figure><img src="img/v3-drift.png" loading="lazy" alt="Rear tyres tracing twin black lines on the Drift Park tarmac"><figcaption><span class="tag">01 / Drift Park</span><h3>Link the corners</h3><p>Tap the handbrake as you turn. Release it to regain grip, then ease back onto the throttle and link your next slide.</p></figcaption></figure>
-<figure><img src="img/v3-acro.png" loading="lazy" alt="Fighter rolling above Rabat and the Atlantic"><figcaption><span class="tag">02 / Air combat</span><h3>Find your rival</h3><p>Press 5 for a duel over the Atlantic. Fly the F-22 or Su-35 to trade speed for a sudden nose-up pitch break.</p></figcaption></figure>
+<figure><img src="img/v3-acro.png" loading="lazy" alt="Fighter rolling above Rabat and the Atlantic"><figcaption><span class="tag">02 / Air combat</span><h3>Find your rival</h3><p>Press 5 for a duel over the Atlantic. In the F-22 or Su-35, hold Ctrl and use pitch and throttle to pull the nose up yourself.</p></figcaption></figure>
 <figure><img src="img/v3-night.png" loading="lazy" alt="Palm trees and illuminated shops along the Corniche"><figcaption><span class="tag">03 / Midnight</span><h3>Beat your ghost</h3><p>Warm up on the night streets, then press 4 for a minute in Drift Park. Your best scoring run comes back as a ghost.</p></figcaption></figure>
 <figure><img src="img/v3-replay.png" loading="lazy" alt="Roadside replay of the red Veloce GT"><figcaption><span class="tag">04 / Replay</span><h3>See it again</h3><p>Review your last 20 seconds. Switch from a chase view to a roadside camera or watch the line from above.</p></figcaption></figure>
 </div></section>
@@ -87,7 +115,9 @@ header img{width:123px}header{gap:12px}header .cta{font-size:13px;padding:11px 1
 <div><dt><kbd>G</kbd></dt><dd>Open the garage</dd></div>
 <div><dt><kbd>U</kbd></dt><dd>Enter or leave replay</dd></div>
 <div><dt><kbd>6</kbd></dt><dd>Open the music menu</dd></div>
-<div><dt><kbd>T</kbd></dt><dd>Pitch break with gear up above 165 m at 300–825 km/h</dd></div>
+<div><dt><kbd>Ctrl</kbd></dt><dd>Hold to override the limiter with gear up in the F-22 and Su-35</dd></div>
+<div><dt><kbd>H</kbd></dt><dd>Hold for full flight instruments</dd></div>
+<div><dt><kbd>↑ ↓</kbd> <kbd>← →</kbd></dt><dd>Pitch and rudder</dd></div>
 <div><dt><kbd>X</kbd></dt><dd>Level the aircraft</dd></div>
 <div><dt><kbd>Esc</kbd></dt><dd>Pause and adjust settings</dd></div>
 </dl></section>
@@ -98,8 +128,8 @@ header img{width:123px}header{gap:12px}header .cta{font-size:13px;padding:11px 1
 <p>External player mode silences the radio while you hear the engine and the city. The playback buttons control whichever media app is active in Windows.</p></div>
 </section>
 <section id="play"><div class="tag">Windows 10 and 11</div><h2>Ready to drive?</h2>
-<p>Build the V3.1 preview from source or visit Windows releases for published versions. You’ll need Windows x64 and Microsoft Edge WebView2.</p>
-<a class="cta" href="https://github.com/ayman1902/DriftGameRabat/releases">View Windows releases <span>↗</span></a><a class="source" href="https://github.com/ayman1902/DriftGameRabat/tree/feat/rabat-handling#build-from-source">Build V3.1 from source ↗</a></section>
+<p>Build the V3.2 preview from source or visit Windows releases for published versions. You’ll need Windows x64 and Microsoft Edge WebView2.</p>
+<a class="cta" href="https://github.com/ayman1902/DriftGameRabat/releases">View Windows releases <span>↗</span></a><a class="source" href="https://github.com/ayman1902/DriftGameRabat/tree/feat/rabat-handling#build-from-source">Build V3.2 from source ↗</a></section>
 </main>
-<footer><span>Rabat Rush · A game by Ayman Belhaj</span><a href="https://www.openstreetmap.org/copyright">Map data © OpenStreetMap contributors</a><a href="#top">Back to top ↑</a></footer>
+<footer><span>Rabat Rush · A game by Ayman Belhaj</span><a href="https://www.openstreetmap.org/copyright">Map data © OpenStreetMap contributors</a><a href="three-LICENSE.txt">Three.js license</a><a href="#top">Back to top ↑</a></footer>
 </body></html>

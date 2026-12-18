@@ -19,7 +19,7 @@ internal static class Program {
     private static extern bool SetProcessDPIAware();
     public static readonly string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DriftRabatV3");
     public static bool Testing;
-    public static string Output = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"output","v31-test");
+    public static string Output = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"output","v32-test");
     public static byte[] Resource(string id) {
         using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(id))
         using (var buffer = new MemoryStream()) {
@@ -305,12 +305,14 @@ internal sealed class GameWindow : Form {
             await HoldFor(130);
             if(!(await core.ExecuteScriptAsync("document.getElementById('stat').textContent")).Contains("RAPTOR")) throw new Exception("Browsing changed the remembered jet");
             var startAltitude = await core.ExecuteScriptAsync("Number(document.getElementById('view').dataset.altitude)");
-            await core.ExecuteScriptAsync("key('ArrowLeft');key('ArrowDown')");
-            await HoldFor(1550);
+            await core.ExecuteScriptAsync("key('KeyA');key('ArrowDown')");
+            await HoldFor(350);
+            await core.ExecuteScriptAsync("key('KeyA','keyup')");
+            await HoldFor(1200);
             string high=await core.ExecuteScriptAsync("Number(document.getElementById('view').dataset.altitude)");
             int bank=Int32.Parse(await core.ExecuteScriptAsync("Math.round(Number(document.getElementById('view').dataset.roll)*57.3)"));
             if(bank<35 || Int32.Parse(high)<Int32.Parse(startAltitude)+15) throw new Exception("Simultaneous bank and climb failed");
-            await core.ExecuteScriptAsync("key('ArrowLeft','keyup');key('ArrowDown','keyup');key('KeyX')");
+            await core.ExecuteScriptAsync("key('KeyA','keyup');key('ArrowDown','keyup');key('KeyX')");
             // The jet holds its bank and climb: level out before diving.
             await HoldFor(2600);
             high=await core.ExecuteScriptAsync("Number(document.getElementById('view').dataset.altitude)");
@@ -325,22 +327,22 @@ internal sealed class GameWindow : Form {
             }
             await core.ExecuteScriptAsync("key('ArrowUp','keyup')");
             var jet = await core.ExecuteScriptAsync("document.getElementById('stat').textContent");
-            await core.ExecuteScriptAsync("key('KeyR');key('KeyT')");
+            await core.ExecuteScriptAsync("key('KeyR');key('ControlLeft');key('ArrowDown')");
             await HoldFor(830);
-            if(await core.ExecuteScriptAsync("document.getElementById('mach').textContent.includes('RECOVERY')")!="true") throw new Exception("High-angle pitch break failed");
+            if(await core.ExecuteScriptAsync("Number(document.getElementById('view').dataset.alpha)>.5 && !document.getElementById('airReadout').hidden")!="true") throw new Exception("High-angle pitch break failed");
             using(var shot=File.Create(Path.Combine(Program.Output,"vector.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
-            await core.ExecuteScriptAsync("key('KeyT','keyup');key('KeyR');key('KeyQ')");
+            await core.ExecuteScriptAsync("key('ControlLeft','keyup');key('ArrowDown','keyup');key('KeyR');key('KeyA')");
             await HoldFor(1080);
             var roll = await core.ExecuteScriptAsync("Math.round(Math.abs(Number(document.getElementById('view').dataset.roll))*57.3)");
             using(var shot=File.Create(Path.Combine(Program.Output,"acro.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
-            await core.ExecuteScriptAsync("key('KeyQ','keyup');key('KeyZ')");
+            await core.ExecuteScriptAsync("key('KeyA','keyup');key('KeyZ');key('KeyH')");
             await HoldFor(680);
             var energy = await core.ExecuteScriptAsync("document.getElementById('energy').hidden ? '' : document.getElementById('energy').textContent");
             if(!energy.Contains("ENERGY -") || !(await core.ExecuteScriptAsync("document.getElementById('flightState').textContent")).Contains("AIR BRAKE"))
                 throw new Exception("Fighter airbrake or energy display failed: "+energy);
-            await core.ExecuteScriptAsync("key('KeyZ','keyup');key('KeyJ')");
+            await core.ExecuteScriptAsync("key('KeyH','keyup');key('KeyZ','keyup');key('KeyJ')");
             await HoldFor(260);
             using(var shot=File.Create(Path.Combine(Program.Output,"runway.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
@@ -360,7 +362,7 @@ internal sealed class GameWindow : Form {
             await core.ExecuteScriptAsync("key('Space','keyup')");
             // In Realistic mode a reversal near peak slip can straighten
             // the car. Let the slide settle under power before changing lock.
-            await HoldFor(2450);
+            await HoldFor(1350);
             string drift = await core.ExecuteScriptAsync("document.getElementById('trip').textContent");
             using (var shot = File.Create(Path.Combine(Program.Output,"drift.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);

@@ -1,9 +1,8 @@
-import {craft} from './vehicles.js'
 import * as T from 'three'
 import {paint} from './art.js'
 import {nearby,inside} from './island.js'
 
-// Recycle the same small pool for tire smoke and wingtip vapor.
+// Recycle the same small pool for tyre smoke and spray.
 export function effects(scene){
  const orientation=new T.Quaternion(),angles=new T.Euler()
  // A soft, lumpy puff so tyre smoke billows instead of glowing.
@@ -26,17 +25,16 @@ export function effects(scene){
   // Wet roads throw spray off the back wheels at speed.
   const spray=!fly&&p.type!==3&&p.wet&&!sliding&&Math.abs(p.speed)>13
   elapsed+=dt
-  if(elapsed>.019&&(fly&&(p.loadG>1.6||p.boost)||sliding||spray)){
+  if(elapsed>.019&&!fly&&(sliding||spray)){
    elapsed=0
    for(const sign of [-1,1]){
     const s=pool[n++%pool.length]
-    s.visible=true;s.age=0;s.vapor=fly
-    s.material.color.set(fly?0xb7eeff:p.off?0xd9bd92:0xf1eeea)
+    s.visible=true;s.age=0
+    s.material.color.set(p.off?0xd9bd92:0xf1eeea)
     s.material.rotation=Math.random()*6.28
-    s.heat=fly?1:spray?Math.min(.5,Math.abs(p.speed)*.009):Math.min(1,(p.scrub-.4)*1.8)*(p.wet?.45:1)
+    s.heat=spray?Math.min(.5,Math.abs(p.speed)*.009):Math.min(1,(p.scrub-.4)*1.8)*(p.wet?.45:1)
     s.drift=[(Math.random()-.5)*1.6,(Math.random()-.5)*1.6]
-    const tip=fly?craft(p).tip:null
-    s.position.set(sign*(fly?tip[0]:p.type===1?.12:.94),fly?tip[1]:.2,fly?tip[2]:p.type===1?.91:1.6)
+    s.position.set(sign*(p.type===1?.12:.94),.2,p.type===1?.91:1.6)
       .applyQuaternion(p.frame||orientation.setFromEuler(angles.set(p.pitch,p.yaw,p.bank,'YXZ')))
     s.position.x+=p.x;s.position.y+=p.y;s.position.z+=p.z
    }
@@ -46,19 +44,19 @@ export function effects(scene){
   if(!fly&&p.damage>1&&smoking>.2-p.damage*.035){
    smoking=0
    const s=pool[n++%pool.length]
-   s.visible=true;s.age=0;s.vapor=false;s.material.color.set(0x45464b)
+   s.visible=true;s.age=0;s.material.color.set(0x45464b)
    s.heat=Math.min(1,p.damage*.4);s.drift=[(Math.random()-.5)*.7,(Math.random()-.5)*.7]
    const ahead=p.type===1?.5:1.55
    s.position.set(p.x-Math.sin(p.yaw)*ahead,p.y+.75,p.z-Math.cos(p.yaw)*ahead)
   }
   for(const s of pool){
    if(!s.visible)continue
-   s.age+=dt*(s.vapor?1.85:.6)
+   s.age+=dt*.6
    if(s.age>=1){s.visible=false;continue}
-   s.position.y+=dt*(s.vapor?.05:.9*(1-s.age*.6))
-   if(!s.vapor){s.position.x+=dt*s.drift[0];s.position.z+=dt*s.drift[1];s.material.rotation+=dt*s.drift[0]*.4}
-   s.material.opacity=s.vapor?(1-s.age)*.64:Math.min(1,s.age*7)*(1-s.age)**1.4*.55*s.heat
-   s.scale.setScalar(s.vapor?3+s.age*4:.9+Math.sqrt(s.age)*4.4)
+   s.position.y+=dt*.9*(1-s.age*.6)
+   s.position.x+=dt*s.drift[0];s.position.z+=dt*s.drift[1];s.material.rotation+=dt*s.drift[0]*.4
+   s.material.opacity=Math.min(1,s.age*7)*(1-s.age)**1.4*.55*s.heat
+   s.scale.setScalar(.9+Math.sqrt(s.age)*4.4)
   }
  }
 }

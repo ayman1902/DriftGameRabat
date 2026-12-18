@@ -4,9 +4,9 @@ export const value=(id,text)=>document.getElementById(id).querySelector('strong'
 
 export function controlSets(pullDown,bomber=false){
  const [pull,dive]=pullDown?['↓','↑']:['↑','↓']
- const jet=[['← →','Bank and turn'],[pull+' / '+dive,'Pull up / dive'],['W / S','Throttle'],['A / D','Roll'],['X','Level the wings'],['V','Landing gear']]
- jet.push(['T','F-22 / Su-35 pitch break'],['5','Dogfight / free flight'],['Space / E','Cannon / missile'],['Q / F','Target / flares'])
- if(!bomber)jet.push([', / .','Rudder'],['Z','Airbrake'],['Shift','Afterburner'])
+ const jet=[['← →','Rudder'],[pull+' / '+dive,'Pull up / dive'],['W / S','Throttle'],['A / D','Roll'],['X','Level the wings'],['V','Landing gear']]
+ jet.push(['Ctrl + '+pull,'Manual high angle · F-22 / Su-35'],['H','Hold for instruments'],['5','Dogfight / free flight'],['Space / E','Cannon / missile'],['Q / F','Target / flares'])
+ if(!bomber)jet.push(['Z','Airbrake'],['Shift','Afterburner'])
  return {
   car:['Cars',[['W / S','Gas, brake, reverse'],['A / D','Steer'],['Space','Handbrake drift'],['Shift','Nitro'],['T','Auto cruise'],['B','Go to the Drift Park'],['E','Horn'],['R','Reset ride']]],
   bike:['Motorbike',[['W / S','Gas and brake'],['A / D','Lean and steer'],['W + X','Wheelie'],['Space','Drift'],['Shift','Nitro'],['R','Reset ride']]],
@@ -15,7 +15,7 @@ export function controlSets(pullDown,bomber=false){
   heli:['Helicopters',[['W / S','Forward / back'],['A / D','Turn'],['Space / Shift','Climb / descend'],['Q / E','Slide sideways'],['R','Reset ride']]],
   boat:['Boats',[['W / S','Power ahead / astern'],['A / D','Helm'],['Shift','Full power'],['C','Camera, on board'],['R','Back to the start']]],
   sub:['Submarine',[['W / S','Power ahead / astern'],['A / D','Helm'],['Space','Dive'],['X','Surface'],['C','Camera and periscope'],['R','Back to the start']]],
-  any:['Anywhere',[['Tab','Quick switch · hold for wheel'],['4','Midnight drift challenge'],['U','Replay'],['6','Music / external player'],['7 8 9','Previous / play / next'],['C','Camera'],['M','Map'],['Esc','Pause or go back'],['H','Hide HUD'],['Y','Time of day'],['K','Weather'],['O','Photo mode'],['N','Mute'],['F','Fullscreen']]],
+  any:['Anywhere',[['Tab','Quick switch · hold for wheel'],['4','Midnight drift challenge'],['U','Replay'],['6','Music / external player'],['7 8 9','Previous / play / next'],['C','Camera'],['M','Map'],['Esc','Pause or go back'],['H','Hide road HUD / hold for flight instruments'],['Y','Time of day'],['K','Weather'],['O','Photo mode'],['N','Mute'],['F','Fullscreen']]],
   pad:['Controller',[['Left stick','Steer or fly'],['RT / LT','Gas / brake'],['A','Drift or climb'],['B','Nitro / back'],['LB / RB','Roll'],['Back','Camera'],['D-pad right','Horn / siren'],['Start','Pause']]]
  }
 }

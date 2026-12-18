@@ -21,6 +21,7 @@ const script=`(async()=>{try{
 }catch(e){document.getElementById('loading').textContent='Could not open Rabat. '+e.message;console.error(e)}})()`
 const html=read('shell.html')
  .replace('<!--CORNICHE-->',fs.readFileSync('../docs/img/v3-corniche.jpg').toString('base64'))
+ .replaceAll('<!--BADGE-->',fs.readFileSync('../docs/brand/rush-v32.svg').toString('base64'))
  .replace('<!--VERSION-->',version)
  .replace('<!--GAME-->',()=>'<script>'+script+'</script>')
  .replace('<!--LICENSE-->',()=>'<!--'+read('../node_modules/three/LICENSE')+'-->')

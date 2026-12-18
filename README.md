@@ -1,16 +1,16 @@
-<p align="center"><img src="docs/brand/rush-v3.svg" alt="Rabat Rush" width="360"></p>
+<p align="center"><img src="docs/brand/rush-v32.svg" alt="Rabat Rush" width="360"></p>
 
-# Rabat Rush · V3.1 preview
+# Rabat Rush · V3.2 preview
 
 Drive the Corniche at sunset, link slides in Drift Park and switch to a fighter above Rabat with **Tab**. Rabat Rush is a free, offline Windows game by Ayman Belhaj.
 
-[V3.1 source](https://github.com/ayman1902/DriftGameRabat/tree/feat/rabat-handling) · [Windows releases](https://github.com/ayman1902/DriftGameRabat/releases) · [Project website](https://ayman1902.github.io/DriftGameRabat/) · [Controls](#controls) · [Build from source](#build-from-source)
+[V3.2 source](https://github.com/ayman1902/DriftGameRabat/tree/feat/rabat-handling) · [Windows releases](https://github.com/ayman1902/DriftGameRabat/releases) · [Project website](https://ayman1902.github.io/DriftGameRabat/) · [Controls](#controls) · [Build from source](#build-from-source)
 
-![V3.1 home screen with the Veloce GT and five game modes](docs/img/v3-title.png)
+![V3.2 home screen with the Veloce GT and five game modes](docs/img/v3-title.png)
 
 ## Play on Windows
 
-Launch **Rabat Rush V3.1** from the desktop shortcut or open **Rabat-Rush-V3.1.exe** in the build folder. The game uses Windows 10 or 11 x64 and [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). It runs without an account or an internet connection. The releases page lists published builds. To try the 3.1 preview, [build the preview branch](#build-from-source).
+Launch **Rabat Rush V3.2** from the desktop shortcut or open **Rabat-Rush-V3.2.exe** in the build folder. The game uses Windows 10 or 11 x64 and [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). It runs without an account or an internet connection. The releases page lists published builds. To try the 3.2 preview, [build the preview branch](#build-from-source).
 
 Press **Enter** for Free Roam, **Esc** to pause and **F11** to switch between fullscreen and windowed play. The V3 desktop profile lives under `%LOCALAPPDATA%\DriftRabatV3`. V2 preferences stay separate.
 
@@ -20,17 +20,20 @@ Press **Enter** for Free Roam, **Esc** to pause and **F11** to switch between fu
 | **Midnight** | **Instant replay** |
 | ![Night driving on the Corniche](docs/img/v3-night.png) | ![Roadside replay camera](docs/img/v3-replay.png) |
 
-## New in 3.1
+## New in 3.2
 
-The new home screen puts driving and flight side by side. The garage and quick switch wheel now focus on cars and aircraft. Drift steering eases off as speed rises, and releasing the handbrake lets the tyres regain grip. On the ground, look for new shop awnings and shutters. In the air, listen for changes in wind noise as you accelerate.
+- **Street driving** has less grip assistance at speed. On Realistic, holding the handbrake or staying hard on the throttle while steering into a slide can spin the car. Countersteer or lift early. Choose Easy under Gameplay for more help.
+- **Expert flight** puts pitch, roll and rudder on separate inputs. The F-22 and Su-35 have a manual high-angle override. Over-wing mist builds under load, with stronger wind and engine sound as speed and power rise.
+- **Flight instruments** show speed and altitude in one corner and warn about stalls, terrain or high G. Hold **H** to see the full panel. Settings → Interface lets you keep it visible.
+- **Fullscreen settings** show your current key layout, a sample flight readout and separate controls for wing mist and mouse flight.
 
 ## Start a run
 
 - **Free Roam** lets you change district, weather and time of day. Open the map with **M** for directions and fast travel.
-- **Drift Park** starts you in a prepared car. Build speed, turn and tap **Space**. Feed in throttle and countersteer to control the angle. Link the next slide within 1.7 seconds. On drift builds and the muscle cars, try lifting and reapplying power mid-turn. Hold throttle and brake together at a stop for a burnout.
+- **Drift Park** starts you in a prepared car. Build speed, turn and tap **Space**. Feed in throttle and countersteer to control the angle. Link the next slide within 1.7 seconds. On drift builds, try lifting and reapplying power mid-turn. Hold throttle and brake together at a stop for a burnout.
 - **Midnight** gives you 60 seconds in Drift Park. Press **4** to retry against your best local ghost. Changing vehicles ends the attempt.
 - **Free Flight** keeps the sky peaceful. Press **5** to start a one-on-one dogfight or leave combat. Choose Rookie, Pilot or Ace under Settings → Gameplay.
-- **Pitch break** lets the F-22 and Su-35 trade speed for a sharp nose-up maneuver. Retract the gear, climb above 165 m and press **T** at 300–825 km/h. Leave room to recover, add power and press **X** to level out. Watch Mach and G on the flight display.
+- **Manual high-angle flight** works in the F-22 and Su-35. Start with altitude to spare, gear up and moderate speed. Hold **Ctrl**, pull with **↓** on the default layout and manage throttle to control the nose. Release the override and ease forward to regain airflow. Too much angle can stall the aircraft. **X** commands level flight.
 - **Quick Switch** uses the selected car and aircraft. Tap **Tab** to take off above the road or return to a nearby street. Hold **Tab**, choose with the arrows or pointer, and release.
 - **Replay** keeps up to 20 seconds of player motion in memory. Press **U**, then **C** for the next camera, **Space** to pause, **← →** to seek, **S** for slow motion and **H** to hide the overlay. Press **U** to resume. The recording tracks the player vehicle. Traffic, opponents, particles and sound are outside the recording. There is no video export.
 
@@ -44,9 +47,9 @@ AZERTY is the default. Under **Settings → Controls**, select QWERTY, swap lett
 | Steer or roll | Q / D | A / D |
 | Handbrake or cannon | Space | Space |
 | Nitro or fighter afterburner | Shift | Shift |
-| Bank, climb and dive | Arrow keys | Arrow keys |
+| Rudder / pitch | ← → / ↑ ↓ | ← → / ↑ ↓ |
 | Airbrake | W | Z |
-| Pitch break | T | T |
+| Hold limiter override / full instruments | Ctrl / H | Ctrl / H |
 | Level wings / landing gear | X / V | X / V |
 | Toggle target / launch missile / flares | A / E / F | Q / E / F |
 | Reset or rematch | R | R |
@@ -86,13 +89,14 @@ cd DriftGameRabat
 npm ci
 npm run verify
 npm run build:v3
-.\Rabat-Rush-V3.1.exe
+.\Rabat-Rush-V3.2.exe
 ```
 
 - `npm run build:v3` writes the portable desktop game to the repository root and creates a Windows desktop shortcut. Earlier versioned builds stay in place.
+- `npm run build:site` bundles the 3D website from `project/site.js` into `docs/coast.js`.
 - `npm run build` writes the standalone WebGL 2 version to `project/Rabat Rush.html`.
 - `npm run verify` runs the simulation tests and checks the offline bundle and map. Legacy boat and carrier tests continue to cover archived source.
-- `.\Rabat-Rush-V3.1.exe --smoke-test` runs the desktop checks offscreen. Inspect `output/v31-test/test.txt`, screenshots, and any `failure.txt`. The smoke test uses a separate test profile and simulates media commands so it leaves real playback alone.
+- `.\Rabat-Rush-V3.2.exe --smoke-test` runs the desktop checks offscreen. Inspect `output/v32-test/test.txt`, screenshots, and any `failure.txt`. The smoke test uses a separate test profile and simulates media commands so it leaves real playback alone.
 - `npm run build:laptop` is the release pipeline build. It writes `Rabat Rush.exe` and can replace a V2 executable in the same directory.
 
 ## Map and credits

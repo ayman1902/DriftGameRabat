@@ -17,21 +17,8 @@ export function alignJet(p){
  p.climb=p.speed*Math.sin(p.flightPath)
 }
 
-// Vectoring changes nose attitude relative to the velocity frame.
-// Lift and the drag penalty remain part of the normal energy integration.
-export function pitchBreak(p){
- if(![0,8].includes(p.plane)||p.type!==2||p.grounded||p.crashed||p.gearDown)return false
- if(p.vectorLock>0||p.speed<82||p.speed>230||p.y<165)return false
- p.vectorTime=1.95;p.vectorLock=5
- return true
-}
 export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false,rudder=0){
  if(!p.frame)alignJet(p)
- p.vectorLock=Math.max(0,(p.vectorLock||0)-dt)
- p.vectorTime=level||p.gearDown?0:Math.max(0,(p.vectorTime||0)-dt)
- const phase=1-p.vectorTime/1.95
- const vector=p.vectorTime>0?Math.sin(Math.PI*phase)**2:0
- p.noseAngle=damp(p.noseAngle||0,vector*(p.plane===8?1.58:1.39),14,dt)
  const q=p.frame,v=Math.max(1,p.speed)
  const plane=craft(p),jet=plane.perf,loading=jet.loading,fighter=plane.kind==="fighter"
  normal.set(0,1,0).applyQuaternion(q)
@@ -98,9 +85,21 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false,rudder
  else if(turn)p.descendingTurn=true
  if(p.descendingTurn)demand=Math.max(.45*horizontal,demand)
  if(assisted)demand=base+clamp(-gamma*1.85,-.46,.66)*v/g
- if(vector)demand=Math.min(maxLoad,demand+vector*(p.plane===8?3.3:3))
+ // Ctrl releases the high-alpha limiter. Stick torque, engine power
+ // and dynamic pressure determine the rotation relative to the flight path.
+ const unlocked=p.override&&!assisted&&!p.gearDown&&!p.grounded&&[0,8].includes(p.plane)
+ const command=unlocked?pull:0
+ const thrustAuthority=(p.plane===8?1.18:1)*(.48+.84*p.throttle+.18*Number(!!p.boost))
+ const airflow=smooth(v,32,88)*(1-.86*smooth(v,155,276))
+ const stiffness=(unlocked?4:13)+Math.min(14,pressure*.75)
+ const moment=command*thrustAuthority*airflow*14-stiffness*p.noseAngle
+ p.noseRate+=(moment-(unlocked?3.9:5.5)*p.noseRate)*dt
+ p.noseAngle=clamp(p.noseAngle+p.noseRate*dt,-.32,1.68)
+ if(p.noseAngle>=1.68||p.noseAngle<=-.32)p.noseRate=0
+ const separated=smooth(Math.abs(p.noseAngle),.24,1.16)
+ if(separated)demand=demand*(1-.92*separated)+thrustAuthority*Math.sin(p.noseAngle)*separated
  const separation=(1-smooth(v,stallSpeed*.88,stallSpeed*1.39))*smooth(demand-maxLoad,0,.75)
- p.stall=separation>.12||v<stallSpeed*.96
+ p.stall=separated>.48||separation>.12||v<stallSpeed*.96
  const lift=clamp(demand,minLoad,maxLoad)*(1-.29*separation)
  p.alpha=damp(p.alpha,lift/(pressure*slope),p.gearDown?8.7:jet.agility+1,dt)
  p.loadG=clamp(p.alpha*pressure*slope,minLoad,maxLoad)
@@ -109,7 +108,7 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false,rudder
  p.pitchRate=(p.loadG-normal.y)*g/v
  // Rudder force acts along the aircraft's lateral axis. At knife edge it
  // can support the aircraft against gravity. Sideslip also costs energy.
- const pedal=fighter&&!assisted?rudder:0
+ const pedal=!assisted?rudder*(fighter?1:.58):0
  p.rudder=damp(p.rudder||0,pedal,10,dt)
  const lateral=p.rudder*Math.min(1.18,pressure*.32)
  const yawRate=(right.y+lateral)*g/v
@@ -121,7 +120,7 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false,rudder
  // Induced drag rises with lift squared. Tight pulls cost more speed,
  // particularly near the lift limit. Unloading lets the engine rebuild it.
  const induced=fighter?.071+.011*smooth(Math.abs(cl),.82,peak):.055
- const drag=vector*v*.34+g*pressure*(.045+induced*cl*cl+.018*p.rudder**2+.17*separation+.13*p.brakeAir+(p.gearDown?.039:0))
+ const drag=v*.43*Math.sin(p.noseAngle)**2+g*pressure*(.045+induced*cl*cl+.018*p.rudder**2+.17*separation+.13*p.brakeAir+(p.gearDown?.039:0))
  const thrust=(jet.thrust*p.throttle**2+(p.boost?7:0))*(1-.72*smooth(v,...jet.fade))*rho/1.225
  // Integrate the same midpoint path for gravity and altitude. In an
  // unpowered glide v²/2 + g*h then falls by exactly the work of drag.

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 644 151" role="img" aria-label="Rabat Rush">
+<defs>
+<pattern id="zellij" width="26" height="26" patternUnits="userSpaceOnUse">
+<path d="M13 1 17 8 25 13 17 17 13 25 9 17 1 13 9 8Z" fill="#40c9be"/>
+<path d="m13 7 6 6-6 6-6-6Z" fill="#132433"/>
+</pattern></defs>
+<path d="m75 1 22 19h30v31l20 23-20 23v31H96l-21 20-23-20H21V97L1 74l20-23V20h31Z" fill="#101929" stroke="#eca86d" stroke-width="4"/>
+<path d="M24 68h16V54h12v54H24Zm70-6h16v-8h10v18h10v32H94Z" fill="#fff7e6"/>
+<path d="M24 83h28v23H24Zm70-4h35v24H94Z" fill="#3689c6"/>
+<path d="M55 34h39v75H55Zm-2-9h43v8H53Z" fill="#f5a464"/>
+<path d="M63 94V78q11-21 23 0v16ZM63 44h6v13h-6zm16 0h6v13h-6z" fill="#122132"/>
+<path d="M25 101h100v22H25Z" fill="url(#zellij)"/>
+<g transform="translate(159 19)"><g transform="translate(27 8) skewX(-15)" fill="#fff8eb">
+<path fill-rule="evenodd" d="M0 0H91L104 13V43L91 55L107 78H72L56 56H32V78H0V40H71L75 36V23L71 19H0Z"/>
+<path fill="#ff493e" d="M109 0H200L213 13V43L200 55L216 78H181L165 56H141V78H109V40H180L184 36V23L180 19H109Z"/>
+<path d="M0 24H54L42 35H0ZM109 24H163L151 35H109Z"/>
+<text x="232" y="36" font-family="Arial Black,Arial" font-weight="900" font-size="49" letter-spacing="4">RABAT</text>
+<text x="232" y="78" fill="#ff493e" font-family="Arial Black,Arial" font-weight="900" font-size="49" letter-spacing="12">RUSH</text></g></g>
+<path d="M167 131Q298 109 414 121T580 117" stroke="#ff5944" stroke-width="6" fill="none"/>
+<path d="m567 121 18-9-13-10 8-2 20 7 33-7-21 13-10 18-8 2 3-15-24 8Z" fill="#fff7e6"/>
+</svg>

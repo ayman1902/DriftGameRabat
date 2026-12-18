@@ -350,7 +350,7 @@ dialog,.pauseCard{background:#15171d}
  #garage #mods button{padding:4px 2px}
 }
 @media(max-height:550px){#garage #values{display:none}#garage #category{font-size:10px}#garage #tabs{top:39px}}
-/* 3.1 launch and mode picker */
+/* 3.2 launch and mode picker */
 #loading{display:block;background:linear-gradient(90deg,#080d15f5,#0c101880 36%,transparent 67%),linear-gradient(0deg,#080b13ed,transparent 50%),url('data:image/jpeg;base64,<!--CORNICHE-->') center/cover;z-index:100}
 .loadWord,.loadFoot{position:absolute;left:6vw;right:6vw;color:#fff9ea}
 .loadWord{top:28%}
@@ -410,6 +410,24 @@ dialog,.pauseCard{background:#15171d}
 @media(max-height:540px){#home .actions em{display:none}#home .quick button{height:30px}#home .eyebrow{display:none}#home h1{margin-bottom:2vh}}
 #mach{position:absolute;right:3vw;top:12.5vh;padding:7px 11px;color:#ccffe9;border-radius:4px;background:#0e181ed6;white-space:pre;font:700 clamp(10px,.92vw,16px) Consolas,monospace}
 @media(max-height:660px){#musicBox section{padding:12px 20px}#musicBox .dialogHead{padding:8px 18px}#musicBox h3{font-size:20px;margin:4px 0}#musicBox button{padding:8px;font-size:13px}#musicBox p{margin:5px 0;font-size:12px}#sources,#playerTransport{margin-top:7px}}
+#hud.minimal :is(#dash,#flight,#mach,#local,#guide,#airInfo,#hint,#trip,.brand){display:none!important}
+#airReadout,#airAlert{position:absolute;right:3vw;bottom:5vh;padding:11px 18px;background:#091320c9;border-left:3px solid #89eee5;color:white;font:700 clamp(14px,1.3vw,24px) Consolas,monospace;letter-spacing:.04em;white-space:pre;border-radius:3px}
+#airAlert{bottom:calc(5vh + 58px);border-color:#ff5a42;color:#ffdfb7}
+#airAlert:empty,#hud:not(.minimal) #airAlert{display:none}
+#config[open]{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0;grid-template-columns:clamp(158px,24vw,390px) minmax(0,1fr);background:linear-gradient(115deg,#202938,#10141b 76%)}
+#config .dialogHead{padding:clamp(12px,3vh,32px) 5vw;background:#0c1119;border-bottom:1px solid #ffffff20}
+#config #prefTabs{padding:3vh 1.5vw;overflow:auto}
+#config #prefTabs button{min-height:45px;border-radius:4px;padding-left:2vw}
+#config .groups{display:block;max-height:none;min-height:0;padding:3vh 5vw;overflow-y:auto}
+#config section{max-width:980px;margin:auto;background:none;padding:0;border:none}
+#config section h3{display:block;font:italic 900 clamp(27px,3vw,52px)/1.15 Arial,sans-serif;color:#fff5e4;margin:0 0 10px;letter-spacing:-.04em}
+#config .row{padding:10px 14px;font-size:clamp(14px,1.1vw,20px);min-height:clamp(40px,6.5vh,75px)}
+#config .row:hover,#config .row:focus-visible{background:#ffffff0e}
+#config .desc{color:#c2cddb;max-width:68ch;line-height:1.5;margin:0 0 2vh;font-size:clamp(14px,1.12vw,19px)}
+#config .keyboardGuide{padding:14px;color:#9fe4dc;white-space:pre-wrap;background:#111a22;font:600 clamp(13px,1.1vw,19px)/1.6 Consolas,monospace;border-left:3px solid}
+#config #bindings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+#config #bindings button{width:100%;padding:12px 16px;border-radius:4px;text-align:left;background:#ffffff0c;color:white}
+#config #bindings button:hover,#config #bindings button:focus{background:#af372b}
 </style></head><body>
 <div id="wheel" hidden><b>QUICK SWITCH<br>← &nbsp; →<br>Release Tab</b></div>
 <div id="replay" hidden>REPLAY &nbsp; · &nbsp; <span id="replayTime"></span><progress id="progress" max="1"></progress>Space &nbsp; Pause　 ← → &nbsp; Seek　 C &nbsp; Camera　 S &nbsp; Slow　 H &nbsp; Hide　 U &nbsp; Exit</div>
@@ -418,7 +436,7 @@ dialog,.pauseCard{background:#15171d}
  <header><div class="rrLocation"><i class="rrMark"></i>RABAT · MOROCCO</div>
  <div class="quick"><button id="district" title="Choose the Rabat quarter"><svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span></span></button><button id="lightKey" title="Time of day · Y"><svg viewBox="0 0 24 24"><path d="M2 18h20M5 21h14M4 15a8 8 0 0 1 16 0M12 2v2M3 6l2 2M21 6l-2 2"/></svg><span></span></button><button id="weatherKey" title="Weather · K"><svg viewBox="0 0 24 24"><path d="M7 15a4 4 0 010-8 5 5 0 019.6 1.5A3.3 3.3 0 0116 15zM8 18l-1 2M12 18l-1 2M16 18l-1 2"/></svg><span></span></button><button id="homeMusic">♫ Music  ·  6</button><button id="screenKey" aria-label="Toggle fullscreen" title="Fullscreen · F"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div></header>
  <div class="intro">
- <h1>RABAT <em>RUSH</em></h1>
+ <h1><img style="width:min(100%,47vh);display:block" alt="Rabat Rush" src="data:image/svg+xml;base64,<!--BADGE-->"></h1>
  <div class="eyebrow">START LOCATION</div>
  <div id="roadModes" class="segmented"><button data-road="last" hidden>Last spot</button><button data-road="corniche" class="picked">Corniche</button><button data-road="park">Drift Park</button><button data-road="random">Surprise</button></div>
  <div id="startModes" class="segmented" hidden><button data-mode="air" class="picked">In the air</button><button data-mode="departure">Runway</button><button data-mode="approach">Landing</button><button data-mode="catapult" data-navy>Carrier takeoff</button><button data-mode="skijump" data-navy>Ski jump</button><button data-mode="trap" data-navy>Deck landing</button></div>
@@ -458,7 +476,7 @@ dialog,.pauseCard{background:#15171d}
 <dialog id="config">
  <div class="dialogHead"><h2>Settings</h2><span class="hint"><kbd>↑</kbd><kbd>↓</kbd> move &nbsp; <kbd>←</kbd><kbd>→</kbd> change</span><button data-close>Done <kbd>Esc</kbd></button></div>
  <div id="prefTabs"></div><div class="groups">
-  <section><h3>Graphics</h3>
+  <section><h3>Graphics</h3><p class="desc">Balanced adjusts resolution during play. Choose Custom to set your own render scale. Reduce shadows and reflections for smoother driving.</p>
    <button class="row" id="shadows"><span>Sun shadows</span><strong></strong></button>
    <button class="row" id="reflections"><span>Live paint reflections</span><strong></strong></button>
    <button class="row" id="quality"><span>Graphics</span><strong></strong></button>
@@ -469,19 +487,24 @@ dialog,.pauseCard{background:#15171d}
    <label class="row"><span>Field of view <span id="fovValue"></span></span><input type="range" id="prefFov" min="-8" max="14" step="2"></label>
    <button class="row" id="prefShake"><span>Camera motion</span><strong></strong></button>
   </section>
-  <section><h3>Controls</h3>
+  <section><h3>Controls</h3><p class="desc">Choose a layout. Pick an action below, then press a letter to swap keys.</p><div class="keyboardGuide" id="flightKeys"></div>
    <button class="row" id="layout"><span>Keyboard</span><strong></strong></button>
    <button class="row" id="transition"><span>Switch animation</span><strong></strong></button>
-   <button class="row" id="mouseFly"><span>Mouse flight · hold left button</span><strong></strong></button><div id="bindings"></div><button class="row" id="defaults">Restore default keys</button><button class="row" id="pitchMode"><span>Jet pitch</span><strong></strong></button>
-   </section><section><h3>Interface</h3>
+   <div id="bindings"></div><button class="row" id="defaults">Restore default keys</button>
+   </section><section><h3>Flight</h3><p class="desc">Hold Ctrl in the F-22 or Su-35 with landing gear up to override the limiter. Pull back and add power to raise the nose. Ease forward to regain airflow. A stall costs altitude.</p>
+   <button class="row" id="wingMist"><span>Wing condensation</span><strong></strong></button>
+   <button class="row" id="mouseFly"><span>Mouse flight · hold left button</span><strong></strong></button><button class="row" id="pitchMode"><span>Jet pitch</span><strong></strong></button>
+   </section><section><h3>Interface</h3><p class="desc">Flight shows speed and altitude. Hold H to see the full instruments. Urgent warnings stay visible.</p>
+   <div class="keyboardGuide" id="displaySample"></div>
+   <button class="row" id="fullInstruments"><span>Always show full instruments</span><strong></strong></button>
    <button class="row" id="meter"><span>FPS counter</span><strong></strong></button>
    <button class="row" id="prefUnits"><span>Speed units</span><strong></strong></button>
    <button class="row" id="prefMinimap"><span>Minimap</span><strong></strong></button>
    <button class="row" id="prefHud"><span>Large text</span><strong></strong></button>
-   </section><section><h3>Gameplay</h3><button id="difficulty" class="row"><span>Enemy pilot</span><strong></strong></button>
+   </section><section><h3>Gameplay</h3><p class="desc">Realistic allows spinouts. Ease off the throttle or countersteer to catch a slide. Easy keeps steering assistance active.</p><button id="difficulty" class="row"><span>Enemy pilot</span><strong></strong></button>
    <button class="row" id="traffic"><span>Traffic</span><strong></strong></button>
    <button class="row" id="driving"><span>Driving style</span><strong></strong></button>
-   </section><section><h3>Audio</h3><button class="row" id="radio"><span>Radio · 6</span><strong></strong></button>
+   </section><section><h3>Audio</h3><p class="desc">Pick an offline station or use your own player. Press 6 during play to open Music.</p><button class="row" id="radio"><span>Radio · 6</span><strong></strong></button>
    <button class="row" id="sound"><span>Sound effects</span><strong></strong></button>
    <label class="row"><span>Volume</span><input aria-label="Sound effects volume" id="volume" type="range" min="0" max="100" value="26"></label>
    <label class="row"><span>Music and radio</span><input aria-label="Music volume" id="musicVol" type="range" min="0" max="100" step="10"></label>
@@ -499,15 +522,8 @@ dialog,.pauseCard{background:#15171d}
  <div class="dialogHead"><h2>Choose a quarter</h2><button data-close>Close <kbd>Esc</kbd></button></div>
  <div id="quarterList"></div>
 </dialog>
-<div id="hud" hidden><div id="nightRun" hidden></div><div id="mach" hidden></div><div id="duel" hidden></div><div id="target" hidden></div><div id="reticle" hidden>⊕</div><div id="fps" hidden style="position:absolute;left:2vw;top:13vh;background:#111b;padding:8px;font:600 13px monospace"></div>
-<div class="brand"><div><svg style="width:145px;display:block;margin-bottom:6px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 127" role="img" aria-label="Rabat Rush">
-<g transform="translate(27 8) skewX(-15)" fill="#fff8eb">
-<path fill-rule="evenodd" d="M0 0H91L104 13V43L91 55L107 78H72L56 56H32V78H0V40H71L75 36V23L71 19H0Z"/>
-<path fill="#ff493e" d="M109 0H200L213 13V43L200 55L216 78H181L165 56H141V78H109V40H180L184 36V23L180 19H109Z"/>
-<path d="M0 24H54L42 35H0ZM109 24H163L151 35H109Z"/>
-<text x="232" y="36" font-family="Arial Black,Arial" font-weight="900" font-size="49" letter-spacing="4">RABAT</text>
-<text x="232" y="78" fill="#ff493e" font-family="Arial Black,Arial" font-weight="900" font-size="49" letter-spacing="12">RUSH</text></g>
-<path fill="#ff493e" d="M5 105H214L204 114H3Z"/><text x="234" y="115" font-family="Arial" font-size="15" font-weight="700" letter-spacing="5" fill="#fff8eb">V3  /  MOROCCO</text></svg><small>Rabat · Corniche</small></div></div>
+<div id="hud" hidden><div id="airReadout" hidden></div><div id="airAlert"></div><div id="nightRun" hidden></div><div id="mach" hidden></div><div id="duel" hidden></div><div id="target" hidden></div><div id="reticle" hidden>⊕</div><div id="fps" hidden style="position:absolute;left:2vw;top:13vh;background:#111b;padding:8px;font:600 13px monospace"></div>
+<div class="brand"><div><img width="162" alt="Rabat Rush" src="data:image/svg+xml;base64,<!--BADGE-->"><small>Rabat · Corniche</small></div></div>
 <nav><button id="openGarage" title="Garage · G">G &nbsp; Garage</button><button id="musicHud" title="Music · 6">♫ Music &nbsp; <span id="musicState">Music</span> &nbsp; 6</button><button id="unstick" aria-label="Reset ride" title="Stuck? Reset ride · R">↻</button><button id="pause" aria-label="Pause and settings" title="Pause · Esc"></button></nav>
 <div id="guide" hidden><span id="symbol"></span><div><strong id="turn"></strong><span id="remaining"></span></div></div><div id="local"><canvas id="map" width="400" height="400"></canvas><div id="location"></div></div>
 <div id="flight" hidden><div id="horizon"></div><div id="vector"></div><div id="flightState"></div><div id="energy" hidden></div></div><div id="dash"><span id="gear">N</span><span id="num">000</span><span id="unit">KM/H</span><div id="nitro"></div><div id="boost"><div id="fill"></div></div><div id="stat"></div><div id="tach"><div id="tachbar"></div></div></div>

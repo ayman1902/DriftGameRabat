@@ -10,7 +10,6 @@ import {sea,openness} from './src/sea.js'
 import {wake,boatOf,isSub,SEA} from './src/boats.js'
 import {disableNavy} from './src/carrier.js'
 import {midnight} from './src/midnight.js'
-import {pitchBreak} from './src/aerobatics.js'
 import {duel} from './src/duel.js'
 import {stations} from './src/radio.js'
 import {replay} from './src/replay.js'
@@ -339,6 +338,7 @@ function run(){
    rebind(listening,letter);listening=null;settingsLabels();return
   }
   const code=binding(e)
+  if(e.ctrlKey&&!paused&&p.type===2)e.preventDefault()
   if(tape.active||tape.menu||(!paused&&!document.querySelector('dialog[open]')&&(code==='Tab'||code==='KeyU'))){
    e.preventDefault()
    if(!e.repeat||code.startsWith('Arrow'))tape.input(code,true)
@@ -432,13 +432,10 @@ function run(){
   if(k==='KeyB'){clearRoute();select(0);reset(places.at(-1));yaw=p.yaw;cam=0;toast('Drift Park   •   Build speed, turn and tap Space')}
   if(k==='KeyR'&&challenge.active){$('nightNow').click();return}
   if(k==='KeyR'){reset();select(p.type);toast('Ride reset')}
-  if(k==='KeyT'){
-   if(p.type!==2){cruise();yaw=p.yaw}
-   else if(pitchBreak(p))toast('Pitch break  ·  X to recover')
-   else toast(p.vectorLock>0?'Recovering  ·  '+Math.ceil(p.vectorLock)+' s':'F-22 / Su-35   ·   Gear up   ·   300–825 km/h   ·   Above 165 m')
-  }
+  if(k==='KeyT'&&p.type!==2){cruise();yaw=p.yaw}
   if(k==='KeyC'){cam=(cam+1)%3;intro=false;orbit=lift=0;toast(['Chase camera','Wide camera','First person'][cam])}
-  if(k==='KeyH'){$('hud').hidden=hide=!hide}
+  if(k==='KeyH'&&p.type===2){$('hud').hidden=hide=false}
+  if(k==='KeyH'&&p.type!==2){$('hud').hidden=hide=!hide}
   if(k==='KeyE'&&p.type!==2){
    sfx.horn(p)
   }
@@ -525,16 +522,19 @@ function run(){
    const speedRatio=sp/Math.max(295,340-p.y*.0036)
    const cloud=model.getObjectByName('condensation')
    if(cloud){
-    const transonic=Math.max(0,1-Math.abs(speedRatio-.985)*12)
-    const pressure=Math.max(0,Math.min(1,(Math.abs(p.loadG)-3.5)/4))
-    cloud.visible=!home&&!p.grounded&&(transonic+pressure>.05)
-    if(cloud.visible){
-     cloud.material.opacity=.26*transonic+.09*pressure
-     cloud.scale.setScalar(.6+.48*transonic+.22*pressure)
-    }
+    const transonic=clamp(1-Math.abs(speedRatio-.98)*14,0,1)
+    const load=clamp((Math.abs(p.loadG)-2.8)/4.8,0,1)
+    const incidence=clamp((p.noseAngle||0)*1.5,0,1)
+    const humidity=weather.kind==='clear'?.78:1
+    const target=settings.wingMist&&!home&&!p.grounded&&!p.crashed?humidity*clamp((sp-48)/65,0,1)*Math.max(transonic*.62,load*.57,incidence*.6):0
+    const u=cloud.children[0].material.uniforms
+    u.density.value=damp(u.density.value,target,12,dt)
+    u.phase.value+=dt*(8+speedRatio*18)
+    cloud.visible=!home&&u.density.value>.012
    }
    $('mach').hidden=p.grounded||home
-   $('mach').textContent='M '+speedRatio.toFixed(2)+'    /    '+(p.loadG||0).toFixed(1)+' G'+([0,8].includes(p.plane)?'    ·    '+(p.vectorLock>0?'RECOVERY '+Math.ceil(p.vectorLock):labels('T PITCH BREAK')):'')
+   $('mach').textContent='M '+speedRatio.toFixed(2)+'    /    '+(p.loadG||0).toFixed(1)+' G'+(p.override?'    ·    LIMITER OFF':'')
+   if(desktop)canvas.dataset.alpha=p.noseAngle
   }else $('mach').hidden=true
   const rideHeight=model.userData.rideHeight||0
   model.position.set(p.x,p.y+p.roadLift+rideHeight,p.z)
@@ -629,7 +629,7 @@ function run(){
    camera.position.y=Math.max(camera.position.y,ground(camera.position.x,camera.position.z)+.59)
    camera.rotateX(hood?-.03+(p.noseAngle||0):-.148)
    if(!hood&&settings.shake){
-    const buffeting=Math.min(.009,Math.max(0,Math.abs(p.loadG)-3)*.0011+(p.noseAngle||0)*.004)
+    const buffeting=Math.min(.004,Math.max(0,Math.abs(p.loadG)-3)*.0011+(p.noseAngle||0)*.004)
     camera.rotateX(buffeting*Math.sin(t*55))
     camera.rotateY(buffeting*.63*Math.sin(t*34))
    }
@@ -712,7 +712,7 @@ function run(){
   $('rrInfo').textContent=lineup[i][2]
   $('rrStats').replaceChildren(...lineup[i].slice(3).map(t=>Object.assign(document.createElement('span'),{textContent:t})))
   $('rrKeys').innerHTML=p.type===2&&isHeli(p)?'<kbd>W</kbd><kbd>S</kbd> forward / back &nbsp; <kbd>A</kbd><kbd>D</kbd> turn &nbsp; <kbd>Space</kbd> up &nbsp; <kbd>Shift</kbd> down'
-   :p.type===2?'<kbd>← →</kbd> bank &nbsp; <kbd>'+(p.aircraftPitch?'↓':'↑')+'</kbd> pull &nbsp; '+(isFighter(p)?'<kbd>A D</kbd> roll &nbsp; <kbd>, .</kbd> yaw<br><kbd>Z</kbd> airbrake &nbsp; ':'')+'<kbd>X</kbd> level &nbsp; <kbd>W S</kbd> power'
+   :p.type===2?'<kbd>← →</kbd> rudder &nbsp; <kbd>'+(p.aircraftPitch?'↓':'↑')+'</kbd> pull &nbsp; '+(isFighter(p)?'<kbd>A D</kbd> roll &nbsp; <kbd>Ctrl</kbd> limiter<br><kbd>Z</kbd> airbrake &nbsp; ':'')+'<kbd>X</kbd> level &nbsp; <kbd>W S</kbd> power'
    :p.type===3?'<kbd>W</kbd><kbd>S</kbd> power &nbsp; <kbd>A</kbd><kbd>D</kbd> helm &nbsp; <kbd>Shift</kbd> full power &nbsp; <kbd>C</kbd> camera'
    :'<kbd>W</kbd> gas &nbsp; <kbd>A</kbd><kbd>D</kbd> steer &nbsp; <kbd>Space</kbd> drift &nbsp; <kbd>Shift</kbd> nitro &nbsp; <kbd>R</kbd> reset'
   $('rrKeys').innerHTML=labels($('rrKeys').innerHTML)
@@ -758,12 +758,15 @@ function run(){
   firstRun()
  }
  let listening=null
- const toggles=[['mouseFly','mouseFly'],['shadows','shadows'],['reflections','reflections'],['transition','transition'],['meter','meter'],['prefMinimap','minimap'],['prefHud','bigHud'],['prefShake','shake']]
+ const toggles=[['wingMist','wingMist'],['fullInstruments','fullInstruments'],['mouseFly','mouseFly'],['shadows','shadows'],['reflections','reflections'],['transition','transition'],['meter','meter'],['prefMinimap','minimap'],['prefHud','bigHud'],['prefShake','shake']]
  function settingsLabels(){
   value('difficulty',['Rookie','Pilot','Ace'][settings.level])
   musicLabels()
   value('traffic',['Light','Normal','Off'][settings.traffic])
   value('layout',settings.layout)
+  $('flightKeys').textContent=labels('W S  Throttle    /    A D  Roll    /    ← →  Rudder    /    ↑ ↓  Pitch')
+  $('displaySample').textContent=(settings.units==='mph'?'247 MPH':'398 KM/H')+'   /   512 M'+(settings.fullInstruments?'    ·    M 0.33    ·    2.4 G    ·    THR 72%':'')
+  $('displaySample').style.fontSize=settings.bigHud?'1.25em':''
   for(const b of $('bindings').children)b.textContent=b.title+'   ·   '+(b.dataset.bind===listening?'Press a letter':labels(b.dataset.bind))
   p.real=settings.driving!=='easy'
   value('driving',p.real?'Realistic':'Easy')
@@ -823,6 +826,7 @@ function run(){
   $('prefTabs').append(b)
   b.onclick=()=>{
    sections.forEach(s=>s.hidden=s!==section)
+   section.parentElement.scrollTop=0
    for(const other of $('prefTabs').children)other.classList.toggle('picked',b===other)
   }
  }
@@ -838,7 +842,7 @@ function run(){
  }
  $('difficulty').onclick=()=>{settings.level=(settings.level+1)%3;save();settingsLabels()}
  $('flyNow').onclick=()=>{select(2);startMode='air';play()}
- for(const [letter,name] of Object.entries({W:'Accelerate',S:'Brake',A:'Left',D:'Right',C:'Camera',U:'Replay',E:'Horn / missile',Z:'Airbrake'})){
+ for(const [letter,name] of Object.entries({W:'Gas / throttle up',S:'Brake / throttle down',A:'Steer / roll left',D:'Steer / roll right',C:'Camera',U:'Replay',E:'Horn / missile',Z:'Airbrake',H:'Instruments',X:'Level wings',V:'Landing gear',R:'Reset'})){
   const b=document.createElement('button')
   b.title=name;b.dataset.bind=letter
   b.onclick=()=>{listening=letter;settingsLabels()}
@@ -935,7 +939,15 @@ function run(){
    if(!home)visit.step()
    t+=dt;between.draw(carry*120,()=>render(dt,t))
    if(t-lastUI>.05){
-    hud(p);lastUI=t;$('fps').hidden=!settings.meter
+    hud(p)
+    const minimal=p.type===2&&!settings.fullInstruments&&!keys.has('KeyH')
+    $('hud').classList.toggle('minimal',minimal)
+    $('airReadout').hidden=!minimal
+    if(minimal){
+     $('airReadout').textContent=$('num').textContent+' '+$('unit').textContent+'    /    '+Math.round(p.y)+' M'
+     $('airAlert').textContent=p.crashed?'RESET  ·  R':p.warning||(p.stall?'STALL':Math.abs(p.loadG)>7.5?'HIGH G':p.override?'LIMITER OFF':'')
+    }
+    lastUI=t;$('fps').hidden=!settings.meter
     if(desktop){canvas.dataset.traffic=traffic.length;canvas.dataset.people=people.length;canvas.dataset.time=t;canvas.dataset.altitude=Math.round(p.y);canvas.dataset.climb=Math.round(p.climb);canvas.dataset.roll=p.bank}
    }
    if(raw<.5)elapsed+=raw,ticks++

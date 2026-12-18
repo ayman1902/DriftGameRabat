@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {pitchBreak,sportFlight} from '../src/aerobatics.js'
+import {sportFlight} from '../src/aerobatics.js'
 import {settings} from '../src/settings.js'
 import {binding,labels,rebind} from '../src/input.js'
 import {choice,playable,slots} from '../src/vehicles.js'
@@ -75,21 +75,35 @@ console.log('V3 controls, roster, power slides, burnouts, air combat and Midnigh
 for(const car of [0,1,2,3,4,5,6,8,9,10]){
  const p={type:0,car,setup:[1,6,9].includes(car)?'drift':'stock',real:true,speed:0,pitch:0,yaw:0,x:0,z:0}
  neutral(p);p.speed=70/3.6;syncRoadSpeed(p)
- for(let i=0;i<290;i++)wheels(p,1/120,1,1,i<32,false)
+ for(let i=0;i<178;i++)wheels(p,1/120,1,1,i<32,false)
  assert(p.slip>.24&&p.slip<.68&&p.yaw<Math.PI,'Unexpected drift angle '+car)
  const before=p.speed
  for(let i=0;i<160;i++)wheels(p,1/120,0,0,false,false)
  assert(Math.abs(p.slip)<.05&&p.speed<before&&p.drift<.01,'Driver could not settle '+car)
 }
+// Full power after initiation can rotate beyond recovery. Without
+// initiation exactly the same inputs should keep a normal bend planted.
+for(const car of [0,1,2,3,4,5,6,8,9,10])for(const handbrake of [false,true]){
+ const p={type:0,car,setup:[1,6,9].includes(car)?'drift':'stock',real:true,speed:0,pitch:0,yaw:0,x:0,z:0}
+ neutral(p);p.speed=70/3.6;syncRoadSpeed(p)
+ let lost=false
+ for(let i=0;i<480;i++){
+  wheels(p,1/120,1,1,handbrake&&i<32,false)
+  lost||=p.spinning
+  if(!handbrake)assert(Math.abs(p.slip)<.16&&!p.driftActive,'Unwanted slide '+car)
+ }
+ assert.equal(lost,handbrake,'Spin envelope '+car)
+}
 for(const plane of [0,8]){
  const p={type:2,plane,speed:132,y:530,x:0,z:0,yaw:0,pitch:0,bank:0}
  neutral(p)
- assert(pitchBreak(p))
- let peak=0
- for(let i=0;i<300;i++){
-  sportFlight(p,1/120,0,0,0,0)
-  peak=Math.max(peak,p.noseAngle)
- }
- assert(peak>1.3&&p.speed<110&&p.noseAngle<.01&&!pitchBreak(p))
+ p.override=true
+ for(let i=0;i<70;i++)sportFlight(p,1/120,0,0,0,0)
+ assert.equal(p.noseAngle,0,'Override alone must not start a maneuver')
+ for(let i=0;i<106;i++)sportFlight(p,1/120,1,0,1,0)
+ assert(p.noseAngle>1.1&&p.speed<132&&p.stall,'Expected pilot-induced separation')
+ p.override=false
+ for(let i=0;i<240;i++)sportFlight(p,1/120,1,0,0,0)
+ assert(Math.abs(p.noseAngle)<.025)
 }
-console.log('Drift recovery and pitch break energy checks passed')
+console.log('Drift recovery and manual high angle flight passed')
