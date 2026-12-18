@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 127" role="img" aria-label="Rabat Rush">
+<g transform="translate(27 8) skewX(-15)" fill="#fff8eb">
+<path fill-rule="evenodd" d="M0 0H91L104 13V43L91 55L107 78H72L56 56H32V78H0V40H71L75 36V23L71 19H0Z"/>
+<path fill="#ff493e" d="M109 0H200L213 13V43L200 55L216 78H181L165 56H141V78H109V40H180L184 36V23L180 19H109Z"/>
+<path d="M0 24H54L42 35H0ZM109 24H163L151 35H109Z"/>
+<text x="232" y="36" font-family="Arial Black,Arial" font-weight="900" font-size="49" letter-spacing="4">RABAT</text>
+<text x="232" y="78" fill="#ff493e" font-family="Arial Black,Arial" font-weight="900" font-size="49" letter-spacing="12">RUSH</text></g>
+<path fill="#ff493e" d="M5 105H214L204 114H3Z"/><text x="234" y="115" font-family="Arial" font-size="15" font-weight="700" letter-spacing="5" fill="#fff8eb">V3  /  MOROCCO</text></svg>
