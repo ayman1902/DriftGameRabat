@@ -107,7 +107,7 @@ export function hud(p){
  $('local').style.visibility=settings.minimap?'':'hidden'
  $('hud').dataset.big=settings.bigHud
  $('num').textContent=String(v).padStart(3,'0')
- $('gear').textContent=fly?'✈':p.speed<-.3?'R':p.brakeHold?'B':v===0?'N':p.gear
+ $('gear').textContent=fly?'✈':p.speed<-.3?'R':p.brakeHold?'B':p.manual?'M'+p.gear:v===0?'N':p.gear
  const name=lineup[vehicleIndex(p)][0].toUpperCase()
  $('stat').textContent=name+(heli?'   •   ALT '+Math.round(p.y)+' M':fly?'   •   THR '+Math.round(p.lever*100)+'%   •   ALT '+Math.round(p.y)+' M':'   •   '+(p.wheelie>.06?'WHEELIE  ·  '+Math.round(p.wheelie*57.3)+'°':p.type===3?(p.dive>2?'DEPTH '+Math.round(p.dive)+' M':p.boost?'FULL POWER':'HDG '+String(Math.round(((-p.yaw*180/Math.PI)%360+360)%360)%360).padStart(3,'0')+'°'):p.brakeHold||p.type===1&&p.brake?'BRAKING':p.brake?'HANDBRAKE':p.off?'OFF ROAD':Math.round(p.rpm/10)*10+' RPM'))
  $('tach').hidden=fly

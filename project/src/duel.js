@@ -118,7 +118,7 @@ export function duel(scene,models,p,keys,sound){
    const gap=target?desired.subVectors(target,s.position):null
    if(gap&&gap.addScaledVector(a.dir,-T.MathUtils.clamp(gap.dot(a.dir),0,step)).length()<(bullet?12:19)){
     s.visible=false;sound.combat('shot')
-    if(enemy){life=Math.max(0,life-25-skill*10);alarm=0}
+    if(enemy){life=Math.max(0,life-25-skill*10);p.engineLoss=Math.min(.45,(100-life)*.0045);alarm=0}
     else hp=Math.max(0,hp-(bullet?(p.plane===5?24:10):55))
    }
    s.position.addScaledVector(a.dir,step)

@@ -447,7 +447,7 @@ dialog,.pauseCard{background:#15171d}
   <button id="flyNow"><span>Free flight<em>Explore the coast</em></span><kbd>3</kbd></button>
   <button id="duelNow"><span>Air combat<em>1 vs 1</em></span><kbd>5</kbd></button>
  </div></div>
- <div class="dock"><button id="browse">Garage &nbsp; <kbd>G</kbd></button><button id="sights">Landmarks</button><button id="prefs">Settings</button><button id="howto">Controls</button></div>
+ <div class="dock"><button id="pilotNow" style="color:#ffa680">Pilot career <kbd>2</kbd> <span id="pilotRank"></span></button><button id="browse">Garage &nbsp; <kbd>G</kbd></button><button id="sights">Landmarks</button><button id="prefs">Settings</button><button id="howto">Controls</button></div>
  <div class="rrCard">
   <div class="cardHead"><button id="prevCar" class="step" aria-label="Previous vehicle">‹</button><div><small id="rrType"></small><strong id="rrName"></strong></div><button id="nextCar" class="step" aria-label="Next vehicle">›</button></div>
   <p id="rrInfo"></p><div id="rrStats"></div><div class="rrKeys" id="rrKeys"></div>
@@ -522,7 +522,12 @@ dialog,.pauseCard{background:#15171d}
  <div class="dialogHead"><h2>Choose a quarter</h2><button data-close>Close <kbd>Esc</kbd></button></div>
  <div id="quarterList"></div>
 </dialog>
-<div id="hud" hidden><div id="airReadout" hidden></div><div id="airAlert"></div><div id="nightRun" hidden></div><div id="mach" hidden></div><div id="duel" hidden></div><div id="target" hidden></div><div id="reticle" hidden>⊕</div><div id="fps" hidden style="position:absolute;left:2vw;top:13vh;background:#111b;padding:8px;font:600 13px monospace"></div>
+<style>
+#sortie{position:absolute;top:4vh;left:3vw;padding:9px 12px;color:#adffed;background:#081826d9;border-left:3px solid #5bffdb;font:600 clamp(11px,1vw,16px) monospace;white-space:pre-wrap;max-width:52vw;line-height:1.45}
+@media(max-width:920px){#sortie{top:12vh;max-width:90vw;font-size:11px}}
+#pit:not([hidden])~:is(#airReadout,#airAlert){display:none}
+</style>
+<div id="hud" hidden><canvas id="pit" hidden style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas><div id="sortie" hidden></div><div id="airReadout" hidden></div><div id="airAlert"></div><div id="nightRun" hidden></div><div id="mach" hidden></div><div id="duel" hidden></div><div id="target" hidden></div><div id="reticle" hidden>⊕</div><div id="fps" hidden style="position:absolute;left:2vw;top:13vh;background:#111b;padding:8px;font:600 13px monospace"></div>
 <div class="brand"><div><img width="162" alt="Rabat Rush" src="data:image/svg+xml;base64,<!--BADGE-->"><small>Rabat · Corniche</small></div></div>
 <nav><button id="openGarage" title="Garage · G">G &nbsp; Garage</button><button id="musicHud" title="Music · 6">♫ Music &nbsp; <span id="musicState">Music</span> &nbsp; 6</button><button id="unstick" aria-label="Reset ride" title="Stuck? Reset ride · R">↻</button><button id="pause" aria-label="Pause and settings" title="Pause · Esc"></button></nav>
 <div id="guide" hidden><span id="symbol"></span><div><strong id="turn"></strong><span id="remaining"></span></div></div><div id="local"><canvas id="map" width="400" height="400"></canvas><div id="location"></div></div>

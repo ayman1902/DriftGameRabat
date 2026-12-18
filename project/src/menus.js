@@ -5,10 +5,10 @@ export const value=(id,text)=>document.getElementById(id).querySelector('strong'
 export function controlSets(pullDown,bomber=false){
  const [pull,dive]=pullDown?['↓','↑']:['↑','↓']
  const jet=[['← →','Rudder'],[pull+' / '+dive,'Pull up / dive'],['W / S','Throttle'],['A / D','Roll'],['X','Level the wings'],['V','Landing gear']]
- jet.push(['Ctrl + '+pull,'Manual high angle · F-22 / Su-35'],['H','Hold for instruments'],['5','Dogfight / free flight'],['Space / E','Cannon / missile'],['Q / F','Target / flares'])
+ jet.push(['2','Pilot career / next mission'],['0','Formation wingman'],['T','Wingtip paint'],['C','Chase / wide / cockpit / flyby'],['Ctrl + '+pull,'Manual high angle · F-22 / Su-35'],['H','Hold for instruments'],['5','Dogfight / free flight'],['Space / E','Cannon / missile'],['Q / F','Target / flares'])
  if(!bomber)jet.push(['Z','Airbrake'],['Shift','Afterburner'])
  return {
-  car:['Cars',[['W / S','Gas, brake, reverse'],['A / D','Steer'],['Space','Handbrake drift'],['Shift','Nitro'],['T','Auto cruise'],['B','Go to the Drift Park'],['E','Horn'],['R','Reset ride']]],
+  car:['Cars',[['W / S','Gas, brake, reverse'],['A / D','Steer'],['Space','Handbrake drift'],['Shift','Nitro'],['T','Auto cruise'],['0','Manual / automatic'],['PgUp / PgDn','Shift up / down'],['B','Go to the Drift Park'],['E','Horn'],['R','Reset ride']]],
   bike:['Motorbike',[['W / S','Gas and brake'],['A / D','Lean and steer'],['W + X','Wheelie'],['Space','Drift'],['Shift','Nitro'],['R','Reset ride']]],
   fighter:[bomber?'Bomber':'Fighter jets',jet],
   liner:['Airliners',[['A / D','Bank and turn'],[pull+' / '+dive,'Climb / descend'],['W / S','Throttle'],['X','Level the wings'],['V','Landing gear'],['J / L','Take off / landing']]],

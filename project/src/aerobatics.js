@@ -6,7 +6,7 @@ const smooth=(x,a,b)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 const damp=(x,target,k,dt)=>x+(target-x)*(1-Math.exp(-k*dt))
 const g=9.81,slope=5.15,peak=1.61
 const normal=new Vector3(),right=new Vector3(),forward=new Vector3()
-const rotation=new Quaternion(),angles=new Euler(0,0,0,'YXZ')
+const incidence=new Quaternion(),rotation=new Quaternion(),angles=new Euler(0,0,0,'YXZ')
 const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x))
 
 // The frame follows air velocity, not the camera or an Euler pitch limit.
@@ -14,17 +14,22 @@ const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x))
 export function alignJet(p){
  if(!p.frame)p.frame=new Quaternion()
  p.frame.setFromEuler(angles.set(p.flightPath,p.yaw,p.bank))
+ p.bodyFrame=null
  p.climb=p.speed*Math.sin(p.flightPath)
 }
 
 export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false,rudder=0){
  if(!p.frame)alignJet(p)
  const q=p.frame,v=Math.max(1,p.speed)
+ const vectorJet=p.plane===0||p.plane===8
  const plane=craft(p),jet=plane.perf,loading=jet.loading,fighter=plane.kind==="fighter"
  normal.set(0,1,0).applyQuaternion(q)
  right.set(1,0,0).applyQuaternion(q)
  forward.set(0,0,-1).applyQuaternion(q)
  const rho=1.225*Math.exp(-Math.max(p.y,0)/9900)
+ p.flightSeconds=(p.flightSeconds||0)+dt
+ // Low frequency gusts are spatially coherent and increase in rain.
+ const gust=p.wet&&!p.gearDown?.018*Math.sin(.009*p.x+.017*p.z+1.7*p.flightSeconds)+.009*Math.sin(5.2*p.flightSeconds):0
  const pressure=.5*rho*v*v/loading
  const stallSpeed=Math.sqrt(2*loading/(rho*peak))
  const authority=smooth(v/stallSpeed,.77,1.75)
@@ -101,8 +106,22 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false,rudder
  const separation=(1-smooth(v,stallSpeed*.88,stallSpeed*1.39))*smooth(demand-maxLoad,0,.75)
  p.stall=separated>.48||separation>.12||v<stallSpeed*.96
  const lift=clamp(demand,minLoad,maxLoad)*(1-.29*separation)
- p.alpha=damp(p.alpha,lift/(pressure*slope),p.gearDown?8.7:jet.agility+1,dt)
- p.loadG=clamp(p.alpha*pressure*slope,minLoad,maxLoad)
+ // Body pitch and yaw have rotational inertia relative to the velocity
+ // frame. Integrate short-period incidence dynamics instead of snapping
+ // the model to the lift command. Keep approach trim for the runway.
+ if(vectorJet&&!p.gearDown){
+  const frequency=(p.plane===0?29:25)*(.74+.26*authority)
+  const trimAlpha=clamp(lift/(pressure*slope),-.27,.37)
+  p.alphaRate+=((trimAlpha-p.alpha)*frequency**2-1.76*frequency*p.alphaRate)*dt
+  p.alpha+=p.alphaRate*dt
+  const sideTarget=(assisted?0:rudder)*(p.plane===8?.119:.084)*(1-.4*authority)-.012*p.rollRate
+  p.slipYawRate+=((sideTarget-p.slipYaw)*87-11*p.slipYawRate)*dt
+  p.slipYaw+=p.slipYawRate*dt
+ }else{
+  p.alphaRate=p.slipYaw=p.slipYawRate=0
+  p.alpha=damp(p.alpha,lift/(pressure*slope),p.gearDown?8.7:jet.agility+1,dt)
+ }
+ p.loadG=clamp((p.alpha+gust)*pressure*slope,minLoad,maxLoad)
  // Resolve gravity in all three local axes. A pull at 90 degrees of bank
  // bends the path sideways. Inverted, the same pull bends it downwards.
  p.pitchRate=(p.loadG-normal.y)*g/v
@@ -110,18 +129,21 @@ export function sportFlight(p,dt,power,turn,pull,floor,roll=0,level=false,rudder
  // can support the aircraft against gravity. Sideslip also costs energy.
  const pedal=!assisted?rudder*(fighter?1:.58):0
  p.rudder=damp(p.rudder||0,pedal,10,dt)
- const lateral=p.rudder*Math.min(1.18,pressure*.32)
+ const lateral=p.rudder*Math.min(1.18,pressure*.32)+p.slipYaw*.85
  const yawRate=(right.y+lateral)*g/v
  // Counter the Euler bank drift from a climbing turn when the stick is released.
  const hold=stop&&!pull&&!rudder&&horizontal>.55?forward.y*(Math.sin(p.bank)*p.pitchRate+Math.cos(p.bank)*yawRate)/horizontal:0
  rotation.setFromEuler(angles.set(p.pitchRate*dt,yawRate*dt,(p.rollRate-hold)*dt))
  q.multiply(rotation).normalize()
+ if(!p.bodyFrame)p.bodyFrame=new Quaternion()
+ p.bodyFrame.copy(q).multiply(incidence.setFromEuler(angles.set(p.alpha-.0365+p.noseAngle,p.slipYaw,0,'YXZ'))).normalize()
  const cl=p.loadG/pressure
  // Induced drag rises with lift squared. Tight pulls cost more speed,
  // particularly near the lift limit. Unloading lets the engine rebuild it.
  const induced=fighter?.071+.011*smooth(Math.abs(cl),.82,peak):.055
- const drag=v*.43*Math.sin(p.noseAngle)**2+g*pressure*(.045+induced*cl*cl+.018*p.rudder**2+.17*separation+.13*p.brakeAir+(p.gearDown?.039:0))
- const thrust=(jet.thrust*p.throttle**2+(p.boost?7:0))*(1-.72*smooth(v,...jet.fade))*rho/1.225
+ const drag=v*.43*Math.sin(p.noseAngle)**2+g*pressure*(.045+induced*cl*cl+.16*p.slipYaw**2+.018*p.rudder**2+.17*separation+.13*p.brakeAir+(p.gearDown?.039:0))
+ const vectorLoss=vectorJet?Math.max(0,Math.cos(p.noseAngle)):1
+ const thrust=vectorLoss*(1-(p.engineLoss||0))*(jet.thrust*p.throttle**2+(p.boost?7:0))*(1-.72*smooth(v,...jet.fade))*rho/1.225
  // Integrate the same midpoint path for gravity and altitude. In an
  // unpowered glide v²/2 + g*h then falls by exactly the work of drag.
  const oldVertical=forward.y

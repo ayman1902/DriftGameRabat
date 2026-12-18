@@ -98,9 +98,12 @@ export function cockpit(camera){
   c.fillText(Math.round(Math.abs(p.speed)*3.6),256,112)
   c.font='bold 23px Arial';c.fillStyle='#bdc6d3';c.fillText('KM/H',256,147)
   c.font='bold 36px Arial';c.fillStyle='#72efdc'
-  c.fillText(p.speed<-.3?'R':p.gear,99,107)
+  c.fillText(p.speed<-.3?'R':(p.manual?'M':'D')+p.gear,99,107)
   c.fillStyle=p.brake?'#ff454c':'#e9eee9';c.font='bold 22px Arial'
   c.fillText(p.brake?'BRAKE':Math.round(p.rpm),404,101)
+  c.fillStyle=ratio>.94?'#ff5544':'#90acbf';c.font='bold 16px Arial'
+  c.fillText(p.manual?'MANUAL':'AUTO',99,141)
+  c.fillText(p.manual&&ratio>.94?'SHIFT UP':'RPM',404,141)
   canvas.needsUpdate=true
  }
 }

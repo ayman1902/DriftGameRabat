@@ -35,6 +35,10 @@ import {tramCars} from './src/tram.js'
 import {skyWater} from './src/art.js'
 import {world} from './src/world.js'
 import {rides,blob} from './src/rides.js'
+import {cloudBanks} from './src/clouds.js'
+import {shiftGear} from './src/roadPhysics.js'
+import {airframes,instruments} from './src/airframe.js'
+import {squadron} from './src/squadron.js'
 import {$,drawMap,hud,map,hints,toast} from './src/hud.js'
 import {p,keys,readController,change,airportStart,step,traffic,cruise,autopilot,reset,angle,damp} from './src/sim.js'
 import {famous} from './src/famous.js'
@@ -64,6 +68,7 @@ function run(){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.shadowMap.autoUpdate=false
  let sx=Infinity,sz=Infinity,shading=false
+ const banks=cloudBanks(scene)
  const sky=skyWater(scene,{sea,openness}), landscape=world(scene), {models,lamps,jets}=rides()
  const weather={kind:weathers[settings.weather]?settings.weather:'clear',rain:0}
  for(const model of models)model.traverse(o=>{if(o.isMesh)o.receiveShadow=true})
@@ -169,13 +174,31 @@ function run(){
  const sfx=audioSystem()
  const challenge=midnight(scene,p,models,toast)
  const battle=duel(scene,models,p,keys,sfx)
+ const sorties=squadron(scene,p,models,toast)
+ const fighterDetails=airframes(models),pit=instruments($('pit'))
+ let passTime=-1
+ const passPoint=new T.Vector3()
+ function mission(n){
+  keys.clear();clearRoute()
+  if(n>2){sorties.stop();toast('Free flight  ·  2 Flight school');return}
+  const index=p.type===2&&[0,8].includes(p.plane)?p.plane:[0,8].includes(savedPlane)?savedPlane:0
+  select(2,index);startMode='air'
+  if(home)play()
+  if(n===2)airportStart('approach')
+  else reset(['Air course',0,0,0])
+  orbit=lift=cam=0;intro=false;hide=false;$('hud').hidden=paused
+  sorties.start(n);yaw=p.yaw
+  toast(n===2?'Reduced power  ·  Land and brake with S':'Fly through the green gates  ·  0 Formation')
+ }
+ $('pilotNow').onclick=()=>mission(0)
  function applyTune(){
   const look=p.type===0?tuneOf(vehicleIndex(p)):{}
   p.setup=p.type===0?(look.setup||([1,6,9].includes(p.car)?'drift':'stock')):undefined
   p.upgrades=look
  }
  function select(i,variant){
-  challenge.stop();battle.clear();change(i,variant);intro=false;orbit=lift=0;yaw=p.yaw
+  passTime=-1;if(i!==2&&cam===3)cam=0
+  sorties.stop();challenge.stop();battle.clear();change(i,variant);intro=false;orbit=lift=0;yaw=p.yaw
   p.siren=false
   applyTune()
   Object.assign(settings,{type:p.type,car:p.car,plane:p.plane,boat:p.boat});save()
@@ -295,7 +318,7 @@ function run(){
  $('openMap').onclick=()=>openMap('pause');$('mapBack').onclick=mapBack
  // Recovery when something goes wrong: put the ride back on the road, or
  // reload the whole game.
- const resetRide=()=>{keys.clear();reset();select(p.type);toast('Ride reset')}
+ const resetRide=()=>{if(sorties.mode>=0){mission(sorties.mode);return}keys.clear();reset();select(p.type);toast('Ride reset')}
  $('unstick').onclick=e=>{e.currentTarget.blur();resetRide()}
  $('resetRide').onclick=()=>{resetRide();pause(false)}
  $('restartGame').onclick=()=>location.reload()
@@ -308,6 +331,7 @@ function run(){
   select(type,id){clearRoute();select(type,id);cam=0;yaw=p.yaw;flightFrame=null;keys.clear()},
   pause(v){pause(v);$('pauseMenu').hidden=true},
   draw(fly,model){
+   $('pit').hidden=true;
    interior(false,p,t);shadow.visible=false
    landscape(camera,fly?1700:850);sky(camera,t,light);renderer.render(scene,camera)
   }
@@ -375,6 +399,7 @@ function run(){
   if(['Space','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(e.code))e.preventDefault()
   if(e.repeat)return
   let k=code
+  if(k==='Digit2'&&(home||!paused)&&$('garage').hidden&&!photo.active){e.preventDefault();mission(sorties.mode+1);return}
   if(k==='Digit4'&&$('garage').hidden&&(home||!paused)){$('nightNow').click();return}
   if(k==='Digit6'&&(home||!$('pauseMenu').hidden)&&$('garage').hidden){openMusic();return}
   if(k==='KeyN'){mute();return}
@@ -414,7 +439,10 @@ function run(){
   if(k==='KeyY'){setTime(period+1);if(!paused)toast(periods[period][0]);return}
   if(k==='KeyK'){nextWeather();if(!paused)toast(weathers[weather.kind].name);return}
   if(!paused&&p.type===2){
-   if(k==='Digit5'){if(battle.active)battle.clear();else battle.start();return}
+   if(k==='KeyR'&&sorties.mode>=0){mission(sorties.mode);return}
+   if(k==='Digit0'&&p.frame&&!p.grounded&&!p.crashed){sorties.formation();return}
+   if(k==='KeyT'){sorties.paint();return}
+   if(k==='Digit5'){sorties.stop();if(battle.active)battle.clear();else battle.start();return}
    if(battle.active&&k==='KeyR'){reset();battle.start();return}
    if(k==='KeyE'){keys.add('Missile');return}
    if(battle.active&&k==='KeyQ'){battle.action(k);return}
@@ -422,6 +450,14 @@ function run(){
   if(k==='KeyJ'||k==='KeyL'){flyFrom(k==='KeyJ'?'departure':'approach');return}
   if(k==='KeyI'){switchPitch();return}
   if(paused)return
+  if(p.type===0&&!p.cruise){
+   if(k==='Digit0'){p.manual=!p.manual;toast(p.manual?'Manual  ·  Page Up / Page Down to shift':'Automatic gearbox');return}
+   if(p.manual&&(k==='PageUp'||k==='PageDown')){
+    e.preventDefault()
+    if(!shiftGear(p,k==='PageUp'?1:-1))toast('Shift unavailable')
+    return
+   }
+  }
   if(k==='Digit6'){openMusic();return}
   if(k==='KeyV'&&p.type===2&&!isHeli(p)&&!p.grounded&&!p.crashed){
    p.gearDown=!p.gearDown;p.returning=false;toast(p.gearDown?'Gear down  ·  Approach trim':'Gear up')
@@ -433,7 +469,7 @@ function run(){
   if(k==='KeyR'&&challenge.active){$('nightNow').click();return}
   if(k==='KeyR'){reset();select(p.type);toast('Ride reset')}
   if(k==='KeyT'&&p.type!==2){cruise();yaw=p.yaw}
-  if(k==='KeyC'){cam=(cam+1)%3;intro=false;orbit=lift=0;toast(['Chase camera','Wide camera','First person'][cam])}
+  if(k==='KeyC'){cam=(cam+1)%(p.type===2&&p.frame?4:3);passTime=-1;intro=false;orbit=lift=0;toast(['Chase camera','Wide camera','First person','Tower flyby'][cam])}
   if(k==='KeyH'&&p.type===2){$('hud').hidden=hide=false}
   if(k==='KeyH'&&p.type!==2){$('hud').hidden=hide=!hide}
   if(k==='KeyE'&&p.type!==2){
@@ -510,7 +546,8 @@ function run(){
   const fly=p.type===2,bike=p.type===1,sp=Math.abs(p.speed),hood=cam===2
   const index=vehicleIndex(p),ride=craft(p),liner=fly&&ride.kind==='airliner',heli=fly&&ride.kind==='heli'
   models.forEach((m,i)=>m.visible=i===index&&!hood)
-  field(p);foam(p,dt);
+  banks(fly&&!home&&quality!==2,t,light)
+  field(p,dt);foam(p,dt);fighterDetails(p,t,sorties.accent);pit(p,fly&&hood&&!home&&!photo.active,t)
   if(fly)for(const part of models[index].children)if(part.name==='rotor')part.rotation[part.userData.axis]+=dt*part.userData.speed*(p.grounded?.35+.4*(p.rotor??1):1)
   if(!fly){
    const flames=models[index].getObjectByName('nitro')
@@ -541,8 +578,8 @@ function run(){
   let tilt=fly?0:p.lean
   model.rotation.set(p.pitch+(fly?0:p.heave+(p.nose||0)),p.yaw,p.bank+tilt,'YXZ')
   if(p.frame&&fly){
-   model.quaternion.copy(p.frame)
-   model.rotateX(p.grounded?0:p.alpha-.0365+(p.noseAngle||0))
+   model.quaternion.copy(!p.grounded&&p.bodyFrame?p.bodyFrame:p.frame)
+   if(!p.bodyFrame&&!p.grounded)model.rotateX(p.alpha-.0365+(p.noseAngle||0))
   }
   for(const wheel of model.userData.wheels){
    const front=wheel.position.z<0
@@ -627,7 +664,8 @@ function run(){
    if(!hood)camera.rotateZ(-rollOffset-.42*Math.sin(p.bank-rollOffset)*Math.cos(p.flightPath))
    camera.position.set(0,height,back).applyQuaternion(camera.quaternion).add(model.position)
    camera.position.y=Math.max(camera.position.y,ground(camera.position.x,camera.position.z)+.59)
-   camera.rotateX(hood?-.03+(p.noseAngle||0):-.148)
+   if(hood&&p.bodyFrame)camera.quaternion.copy(p.bodyFrame).multiply(trim.setFromEuler(angles.set(-lift,orbit,0)))
+   camera.rotateX(hood?-.03:-.148)
    if(!hood&&settings.shake){
     const buffeting=Math.min(.004,Math.max(0,Math.abs(p.loadG)-3)*.0011+(p.noseAngle||0)*.004)
     camera.rotateX(buffeting*Math.sin(t*55))
@@ -662,9 +700,20 @@ function run(){
    camera.lookAt(p.x,p.y+(afloat?ship.len*.04:fly?0:bike?.88:.72*long),p.z)
    camera.setViewOffset(innerWidth,innerHeight,-innerWidth*(fly?.14:.13),innerHeight*(fly?.09:.13),innerWidth,innerHeight)
   }
+  if(fly&&!home&&cam===3&&p.frame){
+   if(passTime<0||t-passTime>4.6){
+    passTime=t;passPoint.set(42,12,-Math.max(90,p.speed*2.3)).applyQuaternion(p.frame).add(model.position)
+    passPoint.y=Math.max(28,passPoint.y)
+   }
+   camera.position.copy(passPoint);camera.up.set(0,1,0);camera.lookAt(model.position)
+  }
   if(!home&&visit.view(camera,t))camera.clearViewOffset()
   camera.near=fly?1.25:afloat?.4:.12
   camera.fov=damp(camera.fov,(hood&&!fly?69:intro?52:56)+Math.min(hood?7:16,sp*(fly?.105:.355))+(p.boost?7:0)+settings.fov,4,dt);camera.updateProjectionMatrix()
+  if(!home&&fly&&cam===3&&p.frame){
+   camera.fov=clamp(2*Math.atan(22/Math.max(1,camera.position.distanceTo(model.position)))*180/Math.PI,8,56)
+   camera.updateProjectionMatrix()
+  }
   if(home){camera.fov=fly?43:44;camera.updateProjectionMatrix()}
   const air=weathers[weather.kind]
   scene.fog.density=fly?.00055*air.aloft:afloat||p.trip?.00075*air.thicken:(quality===2?.0026:.00172)*air.thicken
@@ -676,7 +725,7 @@ function run(){
   if(!home)sfx.run(p,traffic,t,dt,cam,surroundings(t))
   if(desktop&&sfx.peak>0)canvas.dataset.audio='active'
   if(!home){avoidWalls(camera,p,dt);particles(dt,p);tracks(p,t,model.userData.wheels)}
-  if(!home){challenge.update(dt);tape.record(t,dt,index);if(fly)battle.update(dt,camera)}
+  if(!home){challenge.update(dt);tape.record(t,dt,index);if(fly){battle.update(dt,camera);sorties.update(dt)}}
   const detailed=settings.shadows&&quality!==2&&!fly
   if(shading!==detailed||Math.hypot(sx-p.x,sz-p.z)>34){
    shading=detailed;sx=p.x;sz=p.z
@@ -693,6 +742,7 @@ function run(){
  const spawnQuarter=()=>data.quarters.find(q=>q[0]===settings.quarter)||data.quarters[0]
  function showHome(){
   if(!home){savedCar=p.car;savedPlane=p.plane}
+  sorties.stop();$('pilotRank').textContent=sorties.title
   challenge.stop();battle.clear();tape.reset();home=paused=true;cam=0;hide=false;keys.clear();drag=null;clearRoute();sfx.pause(true)
   $('home').hidden=false;$('menu').hidden=$('pauseMenu').hidden=$('hud').hidden=$('toast').hidden=true
   reset(roadMode==='last'?['Last spot',...settings.last]:spawnQuarter().slice(1));select(p.type)
@@ -937,6 +987,16 @@ function run(){
    while(carry>=1/120){between.remember();step(1/120);clutter.step(p,1/120);carry-=1/120}
    feel(dt)
    if(!home)visit.step()
+   // Resizing clears the framebuffer. Always resize before drawing the next frame.
+   if(raw<.5)elapsed+=raw,ticks++
+   if(elapsed>=2){
+     fps=ticks/elapsed;ticks=elapsed=0
+     $('fps').textContent=Math.round(fps)+' FPS   /   '+canvas.width+' × '+canvas.height
+     if(quality===1){
+      let next=clamp(scale+(fps<52?-.08:fps>58?.04:0),.6,1)
+      if(next!==scale){scale=next;size()}
+     }
+   }
    t+=dt;between.draw(carry*120,()=>render(dt,t))
    if(t-lastUI>.05){
     hud(p)
@@ -950,15 +1010,7 @@ function run(){
     lastUI=t;$('fps').hidden=!settings.meter
     if(desktop){canvas.dataset.traffic=traffic.length;canvas.dataset.people=people.length;canvas.dataset.time=t;canvas.dataset.altitude=Math.round(p.y);canvas.dataset.climb=Math.round(p.climb);canvas.dataset.roll=p.bank}
    }
-   if(raw<.5)elapsed+=raw,ticks++
-   if(elapsed>=2){
-     fps=ticks/elapsed;ticks=elapsed=0
-     $('fps').textContent=Math.round(fps)+' FPS   /   '+canvas.width+' × '+canvas.height
-     if(quality===1){
-      let next=clamp(scale+(fps<52?-.08:fps>58?.04:0),.6,1)
-      if(next!==scale){scale=next;size()}
-     }
-   }
+
   }
   if(tape.active)tape.frame(dt)
   if(paused&&!$('garage').hidden)garage.draw(dt)

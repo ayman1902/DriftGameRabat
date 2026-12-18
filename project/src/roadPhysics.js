@@ -90,17 +90,26 @@ export function neutral(p){
   rudder:0,descendingTurn:false,gearDown:false,grounded:false,crashed:false,warning:"",runwayStart:"",
   lift:0,vy:0,air:false,nose:0,stun:0,damage:0,ground:null,onKerb:0,
   wheelie:0,wheelieRate:0,pressure:0,beta:0,roadLift:0,suspensionV:0,betaRate:0,
-  gear:1,shift:0,shiftLock:0,rpm:chassis(p).idle,redline:chassis(p).red,
-  rearSpeed:0,frontSpeed:0,spin:0,scrub:0,grip:1,loadG:1,alpha:0,stall:false,recovery:false,brakeAir:0,speedBrake:false,override:false,noseRate:0,noseAngle:0,energyRate:0,boost:false})
+  gear:1,manual:false,shift:0,shiftLock:0,rpm:chassis(p).idle,redline:chassis(p).red,
+  rearSpeed:0,frontSpeed:0,spin:0,scrub:0,grip:1,loadG:1,alpha:0,stall:false,recovery:false,brakeAir:0,speedBrake:false,override:false,noseRate:0,alphaRate:0,slipYaw:0,slipYawRate:0,bodyFrame:null,engineLoss:0,flightSeconds:0,noseAngle:0,energyRate:0,boost:false})
 }
 
+// Sequential shifts share the automatic transmission's ratios and clutch.
+export function shiftGear(p,direction){
+ if(!p.manual||p.type!==0||p.shift>0||p.speed<-.3)return false
+ const c=chassis(p),next=p.gear+Math.sign(direction)
+ if(next<1||next>c.ratios.length)return false
+ if(direction<0&&Math.abs(p.speed)*radToRPM*c.ratios[next-1]/c.radius>c.red)return false
+ p.gear=next;p.shift=c.shift;p.shiftLock=.32
+ return true
+}
 // Automatic box with gear hysteresis and a short torque interruption.
 // The tachometer, audio and drive torque use the same crankshaft speed.
 function transmission(p,c,dt,locked){
  const road=Math.abs(p.speed)*radToRPM/c.radius
  p.shift=Math.max(0,p.shift-dt);p.shiftLock=Math.max(0,p.shiftLock-dt)
  let i=p.gear-1
- if(!p.shiftLock&&!locked){
+ if(!p.manual&&!p.shiftLock&&!locked){
   const fraction=road*c.ratios[i]/c.red
   // Hold a lower gear while sliding so the throttle can still steer the car.
   const next=i+1<c.ratios.length&&fraction>(p.drift>.25?.8:.91)?i+1:
@@ -373,14 +382,14 @@ export function wheels(p,dt,gas,turn,handbrake,off,pull=false){
   const next=v+dt*(omega*omega*(target-x)-2*zeta*omega*v)
   return [x+next*dt,next]
  }
- const stiff=1/Math.sqrt(flex)
+ const stiff=(p.setup==='grip'?1.12:p.setup==='drift'?1.06:1)/Math.sqrt(flex)
  if(bike){
   ;[p.lean,p.rollV]=spring(p.lean,p.rollV,Math.atan(p.ay/g)*.97,11.6,.65)
  }else{
   ;[p.lean,p.rollV]=spring(p.lean,p.rollV,clamp(-p.ay*.0085*flex,-.12,.12)+(fr+rr-fl-rl)/3.2,11.2*stiff,.48)
  }
  ;[p.heave,p.pitchV]=spring(p.heave,p.pitchV,clamp(p.ax*(bike?.005:.006)*flex,-.075,.055)+(bike?0:(fl+fr-rl-rr)/2/L),10.4*stiff,.46)
- ;[p.roadLift,p.suspensionV]=spring(p.roadLift,p.suspensionV,(fl+fr+rl+rr)/4,12*stiff,.54)
+ ;[p.roadLift,p.suspensionV]=spring(p.roadLift,p.suspensionV,(fl+fr+rl+rr)/4,12*stiff,p.suspensionV>0?.47:.66)
  p.roadLift=clamp(p.roadLift,-.1,.12)
  const a=Math.abs(p.speed)
  p.scrub=p.burnout?1:curve(Math.hypot(p.side-lr*p.rate,p.rearSpeed-u),1.8,8.7)*curve(a,2,9)

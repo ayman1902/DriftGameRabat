@@ -19,7 +19,7 @@ internal static class Program {
     private static extern bool SetProcessDPIAware();
     public static readonly string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DriftRabatV3");
     public static bool Testing;
-    public static string Output = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"output","v32-test");
+    public static string Output = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"output","v33-test");
     public static byte[] Resource(string id) {
         using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(id))
         using (var buffer = new MemoryStream()) {
@@ -362,12 +362,19 @@ internal sealed class GameWindow : Form {
             await core.ExecuteScriptAsync("key('Space','keyup')");
             // In Realistic mode a reversal near peak slip can straighten
             // the car. Let the slide settle under power before changing lock.
-            await HoldFor(1350);
+            await HoldFor(1300);
+            // Release the wheel while capturing so PNG encoding cannot extend full lock.
+            await core.ExecuteScriptAsync("key('KeyA','keyup')");
             string drift = await core.ExecuteScriptAsync("document.getElementById('trip').textContent");
             using (var shot = File.Create(Path.Combine(Program.Output,"drift.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
-            await core.ExecuteScriptAsync("key('KeyA','keyup');key('KeyD')");
-            await HoldFor(1750);
+            // Initiate the opposite slide with the handbrake, as in the player guide.
+            await core.ExecuteScriptAsync("key('KeyD')");
+            await HoldFor(540);
+            await core.ExecuteScriptAsync("key('Space')");
+            await HoldFor(270);
+            await core.ExecuteScriptAsync("key('Space','keyup')");
+            await HoldFor(740);
             string combo = await core.ExecuteScriptAsync("document.getElementById('trip').textContent");
             await core.ExecuteScriptAsync("key('KeyD','keyup');key('KeyW','keyup');key('KeyN');document.getElementById('pause').click()");
             string driftFps = await core.ExecuteScriptAsync("document.getElementById('performance').textContent");
@@ -480,6 +487,27 @@ internal sealed class GameWindow : Form {
             await Task.Delay(350);
             using(var shot=File.Create(Path.Combine(Program.Output,"tuning.png")))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            await core.ExecuteScriptAsync("document.getElementById('choose').click();key('Digit2')");
+            await HoldFor(550);
+            if(await core.ExecuteScriptAsync("document.getElementById('sortie').hidden")!="false") throw new Exception("course unavailable");
+            using(var shot=File.Create(Path.Combine(Program.Output,"course.png")))
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            await core.ExecuteScriptAsync("key('KeyC');key('KeyC');key('Digit0')");
+            await HoldFor(550);
+            if(await core.ExecuteScriptAsync("document.getElementById('pit').hidden")!="false") throw new Exception("instruments unavailable");
+            using(var shot=File.Create(Path.Combine(Program.Output,"instruments.png")))
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            await core.ExecuteScriptAsync("key('KeyC')");
+            await HoldFor(550);
+            if(await core.ExecuteScriptAsync("document.getElementById('sortie').hidden")!="false") throw new Exception("flyby unavailable");
+            using(var shot=File.Create(Path.Combine(Program.Output,"flyby.png")))
+                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,shot);
+            await core.ExecuteScriptAsync("key('Digit2')");
+            await HoldFor(400);
+            if(await core.ExecuteScriptAsync("document.getElementById('sortie').textContent.includes('SPRINT')")!="true") throw new Exception("Sprint unavailable");
+            await core.ExecuteScriptAsync("key('Digit2')");
+            await HoldFor(400);
+            if(await core.ExecuteScriptAsync("document.getElementById('sortie').textContent.includes('ENGINE FAILURE')")!="true") throw new Exception("Approach unavailable");
             if(await core.ExecuteScriptAsync("window.smokeError||''")!="\"\"") throw new Exception(await core.ExecuteScriptAsync("window.smokeError"));
             File.WriteAllLines(Path.Combine(Program.Output,"test.txt"),new string[]{speed,jet,fps,drift,combo,driftFps,sound,route,high,low,descent.ToString(),"Brake speed "+stopped,"Roll angle "+roll,"Airbrake "+energy,"Street in rain "+streetFps});
             if(Int32.Parse(stopped)>1 || Int32.Parse(roll)<84) throw new Exception("Service brake or aerobatic roll failed");

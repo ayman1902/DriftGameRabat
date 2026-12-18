@@ -1,14 +1,14 @@
 {
   "name": "drift",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "An offline 3D driving and flight game set in Rabat, Morocco",
   "main": "project/game.js",
   "scripts": {
     "build": "node project/build.cjs",
     "build:site": "node project/build-site.cjs",
     "verify": "npm test && npm run build && cd project && node tests/bundle.mjs",
-    "test": "cd project && node tests/route.mjs && node tests/city.mjs && node tests/impact.mjs && node tests/handling.mjs && node tests/energy.mjs && node tests/controls.mjs && node tests/scenery.mjs && node tests/fleet.mjs && node tests/audio.mjs && node tests/boats.mjs && node tests/carrier.mjs && node tests/trip.mjs && node tests/v3.mjs",
-    "build:v3": "node project/build.cjs && powershell.exe -NoProfile -ExecutionPolicy Bypass -File project/desktop/build.ps1 -GameFile Rabat-Rush-V3.2.exe",
+    "test": "cd project && node tests/route.mjs && node tests/city.mjs && node tests/impact.mjs && node tests/handling.mjs && node tests/energy.mjs && node tests/controls.mjs && node tests/scenery.mjs && node tests/fleet.mjs && node tests/audio.mjs && node tests/boats.mjs && node tests/carrier.mjs && node tests/trip.mjs && node tests/v3.mjs && node tests/v33.mjs",
+    "build:v3": "node project/build.cjs && powershell.exe -NoProfile -ExecutionPolicy Bypass -File project/desktop/build.ps1 -GameFile Rabat-Rush-V3.3.exe",
     "build:laptop": "node project/build.cjs && powershell.exe -NoProfile -File project/desktop/build.ps1",
     "release": "semantic-release"
   },

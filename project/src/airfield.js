@@ -98,10 +98,15 @@ export function airfield(scene,models){
   wheel.rotation.z=Math.PI/2;wheel.position.set(x,r-rideHeight,z)
   gear.add(leg,wheel)
  }
- gear.visible=false;jet.add(gear);return gear
+ gear.name='undercarriage';gear.scale.y=.01;gear.visible=false;jet.add(gear);return gear
  })
- return (p)=>{
+ return (p,dt=0)=>{
   group.visible=Math.hypot(p.x-airport.x,p.z-airport.z)<4900
-  gears.forEach((gear,i)=>{if(gear)gear.visible=i===p.plane&&!!p.gearDown})
+  gears.forEach((gear,i)=>{
+   if(!gear)return
+   if(p.type!==2||i!==p.plane){gear.visible=false;gear.scale.y=.01;return}
+   gear.scale.y=p.grounded?1:T.MathUtils.clamp(gear.scale.y+(p.gearDown?1:-1)*dt*1.4,.01,1)
+   gear.visible=gear.scale.y>.01
+  })
  }
 }
