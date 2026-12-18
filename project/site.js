@@ -1,10 +1,18 @@
 import * as T from 'three'
 import {rides,blob} from './src/rides.js'
-import {slots} from './src/vehicles.js'
+import {slots,playable,lineup} from './src/vehicles.js'
 
 // Scroll controls a single continuous camera move. Leave the static photo
 // intact on low power devices, and stop rendering when the page is still.
 const stage=document.querySelector('.journey')
+let collection
+const id=name=>document.getElementById(name)
+const garage=id('garage')
+new IntersectionObserver(([entry],observer)=>{
+ if(!entry.isIntersecting)return
+ observer.disconnect()
+ showroom()
+},{rootMargin:'350px'}).observe(garage)
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!navigator.connection?.saveData){
  try{coast()}catch(error){stage.classList.remove('live');console.warn('3D preview unavailable',error)}
 }
@@ -16,7 +24,7 @@ function coast(){
  scene.add(new T.HemisphereLight(0xfff2e7,0xab8292,1.68))
  const sun=new T.DirectionalLight(0xffc791,2.55)
  sun.position.set(42,22,15);scene.add(sun)
- const {models}=rides()
+ const {models}=collection??=rides()
  const car=models[0],jet=models[slots.findIndex(([type,id])=>type===2&&id===0)]
  const shadow=blob(4.7,7.4)
  car.add(shadow);shadow.position.y=.024
@@ -106,7 +114,16 @@ function coast(){
   return strip
  })
  const mix=T.MathUtils.lerp,smooth=T.MathUtils.smoothstep
- let queued=false
+ // Use the real jet model for the distant pass before the chase camera catches it.
+ const flyby=jet.clone()
+ flyby.scale.setScalar(.16)
+ flyby.rotation.set(.15,1.12,-.34)
+ scene.add(flyby)
+ let queued=false,pan=0
+ stage.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse')return
+  pan=(e.clientX/innerWidth-.5)*.54;schedule()
+ })
  function frame(){
   queued=false
   const rect=stage.getBoundingClientRect(),w=canvas.clientWidth,h=canvas.clientHeight
@@ -117,7 +134,7 @@ function coast(){
    renderer.setPixelRatio(Math.min(devicePixelRatio,1.45,Math.sqrt(2200000/(w*h))))
    renderer.setSize(w,h,false);canvas.dataset.sized=1;camera.aspect=w/h;camera.updateProjectionMatrix()
   }
-  const mobile=w/h<1.05
+  const mobile=w/h<=1||w<=760
   const drift=Math.sin(t*9+.7)
   car.rotation.y=.48*drift;car.position.set(2.12+.86*drift,0,-34*t)
   for(const wheel of car.userData.wheels)wheel.rotation.x=-90*t
@@ -134,11 +151,19 @@ function coast(){
   jet.position.set(7+distance*5,10+rise*14+distance*24,z)
   jet.rotation.set(.18,.02,Math.sin(t*10)*.55)
   const offset=mobile?5.35:0
-  camera.position.set(mix(mobile?.25:-.36,4+distance*14,rise),mix(1.97,17+distance*37,rise),mix(car.position.z+7.7+offset,z+32+offset*5,rise))
+  camera.position.set(mix(mobile?.25:-.36+pan,4+distance*14+pan*3,rise),mix(1.97,17+distance*37,rise),mix(car.position.z+7.7+offset,z+32+offset*5,rise))
   camera.lookAt(mix(mobile?car.position.x+.3:1.13,mobile?jet.position.x:1,rise),mix(mobile?-1.1:1.1,jet.position.y-1,rise),mix(car.position.z,z-3,rise))
+  flyby.visible=t<.32&&!mobile
+  flyby.position.set(.8-22*t,4.45+5*t,-8-40*t)
   renderer.render(scene,camera)
   stage.classList.add('live')
-  stage.classList.toggle('flying',t>.355)
+  const flying=t>.355
+  if(stage.classList.toggle('flying',flying)!==(id('air').getAttribute('aria-pressed')==='true')){
+   id('air').setAttribute('aria-pressed',flying);id('road').setAttribute('aria-pressed',!flying)
+   stage.querySelector('.locator strong').textContent=flying?'F-22 Raptor':'Veloce GT'
+   stage.querySelector('.locator span').textContent=flying?'Hassan Tower':'The Oudayas'
+   stage.querySelector('.scroll').lastChild.textContent=flying?'Explore garage':'Scroll to fly'
+  }
  }
  function schedule(){if(!queued){queued=true;requestAnimationFrame(frame)}}
  addEventListener('scroll',schedule,{passive:true})
@@ -146,4 +171,90 @@ function coast(){
  canvas.addEventListener('webglcontextlost',()=>stage.classList.remove('live'))
  stage.classList.add('live')
  frame()
+}
+
+function showroom(){
+ const canvas=garage.querySelector('canvas'),studio=canvas.parentElement
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(35,1,.05,150)
+ const display=new T.Group(),body=new T.Group(),shadow=blob(4.9,7.4)
+ display.add(body,shadow);scene.add(display)
+ scene.add(new T.HemisphereLight(0xf2f6ff,0xbdafae,1.98))
+ for(const [x,y,z,color] of [[4,8,-6,0xfff3cf],[-3,3,5,0x98b5ff]]){
+  const key=new T.DirectionalLight(color,2.35)
+  key.position.set(x,y,z);scene.add(key)
+ }
+ let renderer,index=0,list=[],angle=0,drag,dragStart
+ try{
+  renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'})
+  collection??=rides()
+  studio.classList.add('ready')
+ }catch{
+  studio.hidden=true
+  garage.querySelector('.showcase').style.gridTemplateColumns='1fr'
+ }
+ function draw(){
+  if(!renderer||!canvas.clientHeight)return
+  const w=canvas.clientWidth,h=canvas.clientHeight
+  if(cam.aspect!==w/h||canvas.height!==Math.floor(h*renderer.getPixelRatio())){
+   renderer.setPixelRatio(Math.min(devicePixelRatio,1.65))
+   renderer.setSize(w,h,false)
+   cam.aspect=w/h;cam.updateProjectionMatrix()
+  }
+  const air=slots[list[index]][0]===2
+  const dist=Math.max(air?6.1:5.65,(air?11.7:10.4)/cam.aspect)
+  cam.position.set(0,air?dist*.6:1+dist*.24,dist)
+  cam.lookAt(0,air?1: .7,0)
+  display.rotation.y=angle
+  renderer.render(scene,cam)
+ }
+ function show(n){
+  index=(n+list.length)%list.length
+  const slot=list[index],air=slots[slot][0]===2
+  const [name,kind,note,...stats]=lineup[slot]
+  for(const [key,text] of Object.entries({model:name,category:kind,note,position:String(index+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0')}))id(key).textContent=text
+  id('stats').replaceChildren(...stats.map(stat=>Object.assign(document.createElement('span'),{textContent:stat})))
+  Array.from(id('roster').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
+  if(!renderer)return
+  body.clear();body.scale.setScalar(1);body.position.set(0,0,0)
+  for(const child of collection.models[slot].children){
+   if(['nitro','condensation'].includes(child.name))continue
+   const part=child.clone()
+   if(part.userData.radius)part.rotation.set(0,0,0)
+   body.add(part)
+  }
+  display.rotation.y=0
+  const bounds=new T.Box3().setFromObject(body),size=bounds.getSize(new T.Vector3())
+  const center=bounds.getCenter(new T.Vector3()),scale=(air?6.25:5.5)/Math.max(size.x,size.z)
+  body.scale.setScalar(scale)
+  body.position.set(-center.x*scale,(air?.69:0)-bounds.min.y*scale,-center.z*scale)
+  shadow.position.y=-.01;shadow.material.opacity=air?.45:.95
+  angle=air?2.48:2.21
+  draw()
+ }
+ function category(type){
+  list=playable.filter(i=>slots[i][0]===type)
+  id('cars').setAttribute('aria-pressed',type===0)
+  id('jets').setAttribute('aria-pressed',type===2)
+  id('roster').replaceChildren(...list.map((slot,i)=>{
+   const b=document.createElement('button')
+   b.textContent=lineup[slot][0];b.onclick=()=>show(i)
+   return b
+  }))
+  show(0)
+ }
+ id('cars').onclick=()=>category(0);id('jets').onclick=()=>category(2)
+ id('next').onclick=()=>show(index+1);id('prev').onclick=()=>show(index-1)
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e.clientX;dragStart=angle}
+ canvas.onpointermove=e=>{
+  if(drag==null)return
+  angle=dragStart+(e.clientX-drag)*.012;draw()
+ }
+ canvas.onlostpointercapture=()=>{drag=null}
+ canvas.onkeydown=e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+   e.preventDefault();angle+=e.key==='ArrowLeft'?-.22:.22;draw()
+  }
+ }
+ category(0)
+ new ResizeObserver(draw).observe(studio)
 }

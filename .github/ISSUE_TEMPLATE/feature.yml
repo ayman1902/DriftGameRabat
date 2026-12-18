@@ -1,0 +1,23 @@
+name: Game idea
+description: Suggest a vehicle, mechanic, location or quality-of-life improvement.
+title: "[Idea] "
+body:
+  - type: textarea
+    id: player
+    attributes:
+      label: What would you like to do in the game?
+      description: Describe a specific moment, vehicle or location.
+    validations:
+      required: true
+  - type: textarea
+    id: interaction
+    attributes:
+      label: How should it work?
+      description: Which controls would you use, and what should you see or hear?
+    validations:
+      required: true
+  - type: textarea
+    id: success
+    attributes:
+      label: What would make it feel right?
+      description: Give a short example we could use in a playtest.

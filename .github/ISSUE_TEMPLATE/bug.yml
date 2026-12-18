@@ -1,0 +1,51 @@
+name: Gameplay bug
+description: Report a crash, handling issue, rendering problem or broken control.
+title: "[Bug] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Game version and platform
+      placeholder: V3.2 preview, Windows 11 x64, desktop EXE
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Driving and drifting
+        - Flight and air combat
+        - City and map
+        - Menus and controls
+        - Graphics or performance
+        - Audio and external player
+        - Windows build or startup
+        - Website
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Vehicle, location and controls
+      placeholder: F-22, Free Flight over the coast, AZERTY
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include relevant settings, speed or altitude, keys pressed and how long you held them.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior
+      description: What did you expect to happen? What happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots, clips or performance data
+      description: Include GPU, resolution and FPS for graphics issues. Remove account information and personal file paths.
